@@ -2077,3 +2077,175 @@
     transition: none !important;
   }
 }
+
+
+/* Wippix Lock Screen refresh — shared optical glass, calmer surfaces, sharper hierarchy.
+   These overrides are deliberately scoped to the lock screen only. */
+#lockScreen.wippix-lock-screen-051 .comet-lock-glass {
+  -webkit-backdrop-filter: blur(1px) saturate(165%) contrast(1.08) !important;
+  backdrop-filter: blur(1px) saturate(165%) contrast(1.08) !important;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.085), rgba(255,255,255,.018) 58%, rgba(180,210,245,.035)),
+    rgba(15,24,38,.12) !important;
+  border: 1px solid rgba(255,255,255,.32) !important;
+  box-shadow:
+    0 18px 48px rgba(0,0,0,.22),
+    inset 0 1px 0 rgba(255,255,255,.48),
+    inset 0 -1px 0 rgba(0,0,0,.15),
+    inset 1px 0 0 rgba(255,255,255,.10) !important;
+}
+#lockScreen.wippix-lock-screen-051 #lockStatusBar.comet-lock-glass {
+  gap: 7px !important;
+  padding: 5px !important;
+  border-radius: 999px !important;
+}
+#lockScreen.wippix-lock-screen-051 #lockStatusBar .lock-status-toggle {
+  border-color: rgba(255,255,255,.16) !important;
+  background: rgba(255,255,255,.055) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18) !important;
+}
+#lockScreen.wippix-lock-screen-051 #lockStatusBar .lock-status-toggle:hover,
+#lockScreen.wippix-lock-screen-051 #lockQuickBar button:hover,
+#lockScreen.wippix-lock-screen-051 .lock-screen-footer button:hover {
+  transform: translateY(-2px) scale(1.035) !important;
+  background: rgba(255,255,255,.18) !important;
+  border-color: rgba(255,255,255,.55) !important;
+}
+#lockScreen.wippix-lock-screen-051 #lockNotifications.comet-lock-glass {
+  width: min(410px, calc(100vw - 32px)) !important;
+  max-width: min(410px, calc(100vw - 32px)) !important;
+  padding: 13px !important;
+  border-radius: 25px !important;
+  border: 1px solid rgba(255,255,255,.30) !important;
+  background: rgba(13,22,36,.12) !important;
+  box-shadow: 0 22px 58px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.42) !important;
+}
+#lockScreen.wippix-lock-screen-051 #lockNotifications .lock-notifications-heading {
+  padding: 1px 2px 10px !important;
+}
+#lockScreen.wippix-lock-screen-051 #lockNotifications .lock-notification {
+  min-height: 62px !important;
+  padding: 11px 12px !important;
+  border-radius: 17px !important;
+  border: 1px solid rgba(255,255,255,.13) !important;
+  background: linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.035)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 5px 14px rgba(0,0,0,.08) !important;
+  transition: background .2s ease, border-color .2s ease, transform .2s ease !important;
+}
+#lockScreen.wippix-lock-screen-051 #lockNotifications.notifications-expanded .lock-notification:hover {
+  background: linear-gradient(145deg,rgba(255,255,255,.17),rgba(255,255,255,.065)) !important;
+  border-color: rgba(255,255,255,.30) !important;
+}
+#lockScreen.wippix-lock-screen-051 #lockNotifications .notification-app-icon {
+  width: 34px !important;
+  height: 34px !important;
+  flex: 0 0 34px !important;
+  border-radius: 11px !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.35) !important;
+}
+#lockScreen.wippix-lock-screen-051 #lockNotifications .lock-notification-meta strong {
+  font-size: 12px !important;
+  letter-spacing: -.012em !important;
+}
+#lockScreen.wippix-lock-screen-051 #lockNotifications .lock-notification-content p {
+  color: rgba(248,251,255,.82) !important;
+  line-height: 1.4 !important;
+}
+#lockScreen.wippix-lock-screen-051 #lockAccountButton.comet-lock-glass {
+  border-radius: 999px !important;
+  background: rgba(255,255,255,.07) !important;
+  border-color: rgba(255,255,255,.38) !important;
+  box-shadow: 0 12px 34px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.58) !important;
+}
+#lockScreen.wippix-lock-screen-051 #lockAccountButton:hover {
+  transform: translateY(-2px) scale(1.015) !important;
+  border-color: rgba(255,255,255,.62) !important;
+}
+#lockScreen.wippix-lock-screen-051 .lock-account-copy strong {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: -.018em !important;
+}
+#lockScreen.wippix-lock-screen-051 .lock-account-copy small {
+  color: rgba(255,255,255,.68) !important;
+  font-size: 10px !important;
+}
+#lockScreen.wippix-lock-screen-051 #lockWidgets.comet-lock-glass {
+  gap: 8px !important;
+  padding: 8px !important;
+  border-radius: 25px !important;
+  border: 1px solid rgba(255,255,255,.27) !important;
+  background: rgba(13,22,36,.12) !important;
+  box-shadow: 0 18px 48px rgba(0,0,0,.20), inset 0 1px 0 rgba(255,255,255,.42) !important;
+}
+#lockScreen.wippix-lock-screen-051 #lockWidgets .lock-widget {
+  min-height: 58px !important;
+  padding: 10px 12px !important;
+  border: 1px solid rgba(255,255,255,.13) !important;
+  border-radius: 17px !important;
+  background: linear-gradient(145deg,rgba(255,255,255,.10),rgba(255,255,255,.035)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.15) !important;
+}
+#lockScreen.wippix-lock-screen-051 #lockWidgets .lock-widget:hover {
+  transform: translateX(2px) !important;
+  border-color: rgba(255,255,255,.32) !important;
+}
+#lockScreen.wippix-lock-screen-051 #lockCustomizePanel.comet-lock-glass {
+  background: rgba(18,27,42,.18) !important;
+  border-color: rgba(255,255,255,.42) !important;
+  box-shadow: 0 30px 90px rgba(0,0,0,.42), inset 0 1.5px 0 rgba(255,255,255,.58), inset 0 -1px 0 rgba(0,0,0,.18) !important;
+  -webkit-backdrop-filter: blur(2px) saturate(175%) contrast(1.08) !important;
+  backdrop-filter: blur(2px) saturate(175%) contrast(1.08) !important;
+}
+#lockScreen.wippix-lock-screen-051 .lock-time {
+  letter-spacing: -.082em !important;
+  font-weight: 650 !important;
+  text-shadow: 0 8px 38px rgba(0,0,0,.20), 0 1px 2px rgba(0,0,0,.20) !important;
+}
+#lockScreen.wippix-lock-screen-051 .lock-date {
+  letter-spacing: .005em !important;
+  font-weight: 620 !important;
+  text-shadow: 0 2px 16px rgba(0,0,0,.28) !important;
+}
+#lockScreen.wippix-lock-screen-051 .lock-unlock-hint {
+  color: rgba(255,255,255,.72) !important;
+  letter-spacing: .015em !important;
+  text-shadow: 0 2px 14px rgba(0,0,0,.48) !important;
+}
+#lockScreen.wippix-lock-screen-051 .lock-screen-footer button,
+#lockScreen.wippix-lock-screen-051 #lockQuickBar button {
+  border: 1px solid rgba(255,255,255,.34) !important;
+  background: rgba(255,255,255,.085) !important;
+  box-shadow: 0 10px 28px rgba(0,0,0,.20), inset 0 1px 0 rgba(255,255,255,.38) !important;
+}
+#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-customize-heading {
+  padding-bottom: 14px !important;
+  border-bottom: 1px solid rgba(255,255,255,.13) !important;
+  margin-bottom: 14px !important;
+}
+#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-customize-section {
+  padding: 12px 0 !important;
+  border-bottom: 1px solid rgba(255,255,255,.085) !important;
+}
+#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-customize-done {
+  min-height: 42px !important;
+  border-radius: 14px !important;
+  box-shadow: 0 8px 22px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.24) !important;
+}
+#lockScreen.wippix-lock-screen-051 .lock-pin-panel {
+  border: 1px solid rgba(255,255,255,.38) !important;
+  background: linear-gradient(145deg,rgba(255,255,255,.15),rgba(255,255,255,.045)),rgba(16,26,42,.68) !important;
+  box-shadow: 0 28px 78px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.52) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(180%) !important;
+  backdrop-filter: blur(26px) saturate(180%) !important;
+}
+@media (max-width: 700px) {
+  #lockScreen.wippix-lock-screen-051 #lockNotifications.comet-lock-glass {
+    padding: 10px !important;
+    border-radius: 21px !important;
+  }
+  #lockScreen.wippix-lock-screen-051 #lockWidgets.comet-lock-glass {
+    padding: 6px !important;
+    border-radius: 19px !important;
+  }
+}
