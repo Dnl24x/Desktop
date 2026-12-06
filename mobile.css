@@ -1740,3 +1740,50 @@ body[data-device="mobile"] .dock-area:has(.comet-search.comet-collapsed) .comet-
   padding: 0 !important;
   margin: 0 !important;
 }
+
+
+/* Pass 1 — compact phone dock: reduce its footprint and tighten the Trash end. */
+@media (max-width: 760px) {
+  body[data-device="mobile"] .desktop-shell .dock {
+    grid-template-rows: minmax(34px, auto) !important;
+    column-gap: 3px !important;
+    padding: 5px !important;
+    min-height: 0 !important;
+  }
+
+  body[data-device="mobile"] .desktop-shell .dock > .dock-apps {
+    gap: 3px !important;
+  }
+
+  body[data-device="mobile"] .desktop-shell .dock-area .dock .dock-app,
+  body[data-device="mobile"] .desktop-shell .dock-area .dock .dock-apps > .dock-app,
+  body[data-device="mobile"] .desktop-shell .dock-area .dock > #startMenuButton,
+  body[data-device="mobile"] .desktop-shell .dock-area .dock > #dockBinButton {
+    flex-basis: 31px !important;
+    width: 31px !important;
+    min-width: 31px !important;
+    max-width: 31px !important;
+    height: 31px !important;
+    min-height: 31px !important;
+    max-height: 31px !important;
+  }
+
+  body[data-device="mobile"] .desktop-shell .dock > .dock-divider {
+    height: 23px !important;
+  }
+
+  body[data-device="mobile"] .dock-area:has(.comet-search.comet-collapsed) .dock {
+    grid-template-rows: 38px !important;
+    min-height: 0 !important;
+    padding: 5px !important;
+  }
+
+  body[data-device="mobile"] .dock-area:has(.comet-search.comet-collapsed) .comet-search.comet-collapsed {
+    width: 38px !important;
+    min-width: 38px !important;
+    max-width: 38px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+  }
+}
