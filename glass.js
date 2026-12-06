@@ -519,20 +519,32 @@
   // Apply it to individual notification cards and lock controls, never the
   // Notification Centre wrapper or the status-bar container (which creates
   // the unwanted large outline around the whole notification area).
+  const installLockGlassSurface=surface=>{
+    if(!surface) return;
+    surface.classList.add("comet-lock-glass");
+    installOpticalGlass(surface);
+  };
   const lockGlassSelectors=[
     "#lockAccountButton",
     "#lockNotifications .lock-notification",
+    "#lockNotifications .lock-notification-actions button",
+    "#lockNotifications .lock-notification-dismiss",
     "#lockStatusBar .lock-status-toggle",
     ".lock-screen-footer button",
     "#lockWidgets",
     "#lockCustomizePanel"
   ];
   lockGlassSelectors.forEach(selector=>{
-    document.querySelectorAll(selector).forEach(surface=>{
-      surface.classList.add("comet-lock-glass");
-      installOpticalGlass(surface);
-    });
+    document.querySelectorAll(selector).forEach(installLockGlassSurface);
   });
+  // Notifications can arrive after startup; give each new card the same lens.
+  const lockNotificationFeed=document.getElementById("lockNotificationFeed");
+  if(lockNotificationFeed){
+    const lockNotificationObserver=new MutationObserver(()=>{
+      lockNotificationFeed.querySelectorAll(".lock-notification").forEach(installLockGlassSurface);
+    });
+    lockNotificationObserver.observe(lockNotificationFeed,{childList:true});
+  }
 
   const settingsBackdrop=document.getElementById("settingsBackdrop");
   const settingsSurface=settingsBackdrop?.querySelector(".settings-modal");
