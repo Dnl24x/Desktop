@@ -515,8 +515,9 @@
   }
 
 
-  // Build a live backdrop snapshot from the lock-screen wallpaper itself.
-  // This keeps refraction aligned when the user chooses a custom lock wallpaper.
+  // Reuse the exact optical Liquid Glass renderer used by the Dnl24x account pill.
+  // Keep the notification centre as one continuous glass surface (not separate
+  // WebGL cards), and render the four side controls individually.
   const lockScreen=document.getElementById("lockScreen");
   const lockWallpaper=lockScreen?.querySelector(".lock-screen-wallpaper");
   const lockBackdropCanvas=document.createElement("canvas");
@@ -533,7 +534,7 @@
     if(!lockWallpaper||!lockBackdropContext){paintLockBackdropFallback();return;}
     const request=++lockBackdropRequest;
     const backgroundImage=getComputedStyle(lockWallpaper).backgroundImage||"";
-    const match=backgroundImage.match(/url\((?:"([^"]+)"|'([^']+)'|([^)]*))\)/);
+    const match=backgroundImage.match(/url\\((?:"([^"]+)"|'([^']+)'|([^)]*))\\)/);
     const imageUrl=match?(match[1]||match[2]||match[3]||"").trim():"";
     if(!imageUrl){paintLockBackdropFallback();}
     else{
@@ -558,15 +559,12 @@
   };
   paintLockBackdropFallback();
 
-  // Use the shared optical Liquid Glass renderer on a small set of
-  // lock-screen parent surfaces. One canvas per major surface keeps the
-  // WebGL context count controlled; individual controls remain CSS glass.
   const lockGlassSelectors=[
-    "#lockNotifications .lock-notification",
+    "#lockNotifications",
     "#lockStatusBar .lock-status-toggle",
-    ".lock-screen-footer button",
-    "#lockAccountButton",
-    "#lockAccountMenuToggle"
+    "#lockQuickSettings",
+    "#lockPowerButton",
+    "#lockAccountButton"
   ];
   lockGlassSelectors.forEach(selector=>{
     document.querySelectorAll(selector).forEach(surface=>{
