@@ -1439,7 +1439,9 @@ body[data-device="mobile"] .settings-backdrop[hidden] {
   body[data-device="mobile"] .desktop-shell .dock {
     display: grid !important;
     grid-auto-flow: column !important;
-    grid-template-columns: max-content max-content 1px max-content clamp(72px, 22vw, 88px) !important;
+    /* The live dock has four direct children: app group, Start, divider, Trash.
+       Do not reserve a fifth, empty AI track — Wippix AI is a separate panel. */
+    grid-template-columns: max-content max-content 1px max-content !important;
     grid-template-rows: minmax(40px, auto) !important;
     align-items: center !important;
     justify-items: center !important;
@@ -1642,7 +1644,7 @@ body[data-device="mobile"] .settings-backdrop[hidden] {
 
 @media (max-width: 370px) {
   body[data-device="mobile"] .desktop-shell .dock {
-    grid-template-columns: max-content max-content 1px max-content clamp(68px, 21vw, 76px) !important;
+    grid-template-columns: max-content max-content 1px max-content !important;
     column-gap: 4px !important;
     padding-inline: 5px !important;
   }
