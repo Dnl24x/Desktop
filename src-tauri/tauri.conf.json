@@ -1,15 +1,18 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Desktop",
+  "productName": "Wippix Desktop",
   "version": "0.1.0",
-  "identifier": "dev.dnl24x.desktop",
+  "identifier": "dev.dnl24x.wippixdesktop",
   "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:3000",
+    "beforeBuildCommand": "npm run check",
     "frontendDist": "../"
   },
   "app": {
     "windows": [
       {
-        "title": "Desktop",
+        "title": "Wippix Desktop",
         "width": 1440,
         "height": 900,
         "minWidth": 900,
