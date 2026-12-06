@@ -515,13 +515,15 @@
   }
 
 
-  // Use the shared optical Liquid Glass renderer on a small set of
-  // lock-screen parent surfaces. One canvas per major surface keeps the
-  // WebGL context count controlled; individual controls remain CSS glass.
+  // Reuse the exact optical renderer from the Dnl24x account capsule.
+  // Apply it to individual notification cards and lock controls, never the
+  // Notification Centre wrapper or the status-bar container (which creates
+  // the unwanted large outline around the whole notification area).
   const lockGlassSelectors=[
-    "#lockStatusBar",
-    "#lockNotifications",
     "#lockAccountButton",
+    "#lockNotifications .lock-notification",
+    "#lockStatusBar .lock-status-toggle",
+    ".lock-screen-footer button",
     "#lockWidgets",
     "#lockCustomizePanel"
   ];
