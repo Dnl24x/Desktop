@@ -2249,3 +2249,12 @@
     border-radius: 19px !important;
   }
 }
+
+#lockScreen.wippix-lock-screen-051 #lockStatusBar.comet-lock-glass,
+#lockScreen.wippix-lock-screen-051 #lockNotifications.comet-lock-glass,
+#lockScreen.wippix-lock-screen-051 #lockWidgets.comet-lock-glass {
+  overflow: hidden !important;
+}
+#lockScreen.wippix-lock-screen-051 .comet-lock-glass > canvas.comet-optical-glass {
+  border-radius: inherit !important;
+}
