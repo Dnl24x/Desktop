@@ -515,70 +515,22 @@
   }
 
 
-  // Reuse the exact optical Liquid Glass renderer used by the Dnl24x account pill.
-  // Keep the notification centre as one continuous glass surface (not separate
-  // WebGL cards), and render the four side controls individually.
-  const lockScreen=document.getElementById("lockScreen");
-  const lockWallpaper=lockScreen?.querySelector(".lock-screen-wallpaper");
-  const lockBackdropCanvas=document.createElement("canvas");
-  const lockBackdropContext=lockBackdropCanvas.getContext("2d");
-  const lockGlassSurfaces=[];
-  let lockBackdropRequest=0;
-  const paintLockBackdropFallback=()=>{
-    if(!wallpaperSource||!wallpaperSource.width||!wallpaperSource.height) return;
-    lockBackdropCanvas.width=wallpaperSource.width;
-    lockBackdropCanvas.height=wallpaperSource.height;
-    lockBackdropContext.drawImage(wallpaperSource,0,0);
-  };
-  const updateLockBackdrop=()=>{
-    if(!lockWallpaper||!lockBackdropContext){paintLockBackdropFallback();return;}
-    const request=++lockBackdropRequest;
-    const backgroundImage=getComputedStyle(lockWallpaper).backgroundImage||"";
-    const match=backgroundImage.match(/url\((?:"([^"]+)"|'([^']+)'|([^)]*))\)/);
-    const imageUrl=match?(match[1]||match[2]||match[3]||"").trim():"";
-    if(!imageUrl){paintLockBackdropFallback();}
-    else{
-      const image=new Image();
-      image.onload=()=>{
-        if(request!==lockBackdropRequest)return;
-        const width=Math.max(1,wallpaperSource?.width||Math.round(innerWidth*(devicePixelRatio||1)));
-        const height=Math.max(1,wallpaperSource?.height||Math.round(innerHeight*(devicePixelRatio||1)));
-        lockBackdropCanvas.width=width;
-        lockBackdropCanvas.height=height;
-        lockBackdropContext.fillStyle=getComputedStyle(lockWallpaper).backgroundColor||"#071a35";
-        lockBackdropContext.fillRect(0,0,width,height);
-        const scale=Math.max(width/image.width,height/image.height);
-        const drawWidth=image.width*scale,drawHeight=image.height*scale;
-        lockBackdropContext.drawImage(image,(width-drawWidth)/2,(height-drawHeight)/2,drawWidth,drawHeight);
-        lockGlassSurfaces.forEach(surface=>opticalSurfaces.get(surface)?.());
-      };
-      image.onerror=()=>{if(request===lockBackdropRequest)paintLockBackdropFallback();};
-      image.src=imageUrl;
-    }
-    lockGlassSurfaces.forEach(surface=>opticalSurfaces.get(surface)?.());
-  };
-  paintLockBackdropFallback();
-
+  // Use the shared optical Liquid Glass renderer on a small set of
+  // lock-screen parent surfaces. One canvas per major surface keeps the
+  // WebGL context count controlled; individual controls remain CSS glass.
   const lockGlassSelectors=[
+    "#lockStatusBar",
     "#lockNotifications",
-    "#lockStatusBar .lock-status-toggle",
-    "#lockQuickSettings",
-    "#lockPowerButton",
-    "#lockAccountButton"
+    "#lockAccountButton",
+    "#lockWidgets",
+    "#lockCustomizePanel"
   ];
   lockGlassSelectors.forEach(selector=>{
     document.querySelectorAll(selector).forEach(surface=>{
       surface.classList.add("comet-lock-glass");
-      installOpticalGlass(surface,lockScreen||surface,lockBackdropCanvas);
-      lockGlassSurfaces.push(surface);
+      installOpticalGlass(surface);
     });
   });
-  if(lockScreen&&lockWallpaper){
-    const lockWallpaperObserver=new MutationObserver(updateLockBackdrop);
-    lockWallpaperObserver.observe(lockScreen,{attributes:true,attributeFilter:["class"]});
-    lockWallpaperObserver.observe(lockWallpaper,{attributes:true,attributeFilter:["style"]});
-    window.addEventListener("resize",updateLockBackdrop);
-  }
 
   const settingsBackdrop=document.getElementById("settingsBackdrop");
   const settingsSurface=settingsBackdrop?.querySelector(".settings-modal");
