@@ -892,31 +892,33 @@ body[data-device="mobile"] .settings-backdrop[hidden] {
     font-size: 13px !important;
   }
 
-  /* App windows and settings use the full usable phone area. */
+  /* Mobile app windows keep a visible margin so touch-drag has room to move. */
   body[data-device="mobile"] .app-window-backdrop {
     position: fixed !important;
     inset: 0 !important;
     display: grid !important;
-    place-items: stretch !important;
+    place-items: center !important;
     padding:
-      max(5px, env(safe-area-inset-top))
-      max(5px, env(safe-area-inset-right))
-      max(5px, env(safe-area-inset-bottom))
-      max(5px, env(safe-area-inset-left)) !important;
+      max(12px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left)) !important;
     z-index: 10100 !important;
   }
   body[data-device="mobile"] .app-window {
     position: relative !important;
-    width: 100% !important;
+    width: min(100%, 620px) !important;
     min-width: 0 !important;
     max-width: none !important;
-    height: 100% !important;
+    height: calc(100% - 88px) !important;
     min-height: 0 !important;
-    max-height: 100% !important;
+    max-height: calc(100% - 88px) !important;
     margin: 0 !important;
     border-radius: 19px !important;
     transform: none !important;
-    translate: none !important;
+    /* app.js moves the window with the CSS translate property. */
+    translate: var(--window-drag-x, 0px) var(--window-drag-y, 0px) !important;
+    will-change: translate;
   }
   body[data-device="mobile"] .app-window-content {
     min-height: 0 !important;
