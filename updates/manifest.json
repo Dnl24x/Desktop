@@ -1,9 +1,9 @@
 {
   "product": "Wippix Desktop",
   "channel": "stable",
-  "latestVersion": "4.5",
+  "latestVersion": "0.5.0.1",
   "minimumSupportedVersion": "0.1.0",
-  "publishedAt": "2026-12-05",
-  "notes": "Wippix 4.5: Lock screen fix. Refined the lock-screen presentation, clock, controls and Liquid Glass treatment. Includes the latest selected Wippix Desktop Test changes.",
+  "publishedAt": "2026-12-06",
+  "notes": "Wippix 0.5.0.1 hotfix: introduced the official Wippix glass logo on startup and the desktop brand button, removed the startup sound prompt, and refined the startup animation.",
   "releaseUrl": "https://github.com/Dnl24x/Desktop/releases"
 }

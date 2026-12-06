@@ -2,7 +2,7 @@
   "use strict";
   const ROOT = "https://api.github.com/repos/Dnl24x/Desktop";
   const RAW = "https://raw.githubusercontent.com/Dnl24x/Desktop/main/updates";
-  const CURRENT_VERSION = "4.5";
+  const CURRENT_VERSION = "0.5.0.1";
   const FIRST_INSTALL_BASELINE = "a15ebddf92da1d9a3cde419de6c7fc3790e3caa0";
   const KEYS = {
     seenCommit: "desktop.updates.seen-commit.v1",
@@ -19,9 +19,13 @@
   const RELEASE_INTRO_KEY = "desktop.updates.last-intro-version.v1";
 
   function compareVersions(a, b) {
-    const parse = value => String(value || "0").split(/[.+-]/).slice(0, 3).map(part => Number.parseInt(part, 10) || 0);
+    const parse = value => String(value || "0").split(/[.+-]/).map(part => Number.parseInt(part, 10) || 0);
     const left = parse(a), right = parse(b);
-    for (let i = 0; i < 3; i++) if (left[i] !== right[i]) return left[i] - right[i];
+    const length = Math.max(left.length, right.length);
+    for (let i = 0; i < length; i++) {
+      const difference = (left[i] || 0) - (right[i] || 0);
+      if (difference) return difference;
+    }
     return 0;
   }
   function sectionFor(commit) {

@@ -20,45 +20,10 @@
   const boot = document.createElement("div");
   boot.className = "comet-boot-screen";
   boot.setAttribute("aria-label", "Wippix Desktop startup");
-  boot.innerHTML = '<div class="boot-brand"><span class="boot-symbol" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="m32 4 6.1 21.9L60 32l-21.9 6.1L32 60l-6.1-21.9L4 32l21.9-6.1L32 4Z" fill="currentColor"/><path d="m50 5 2.2 6.8L59 14l-6.8 2.2L50 23l-2.2-6.8L41 14l6.8-2.2L50 5Z" fill="currentColor" opacity=".72"/></svg></span><span class="boot-wordmark">Wippix Desktop</span></div><div class="boot-credit"><span>Created by</span><strong>Dnl24x</strong></div>';
+  boot.innerHTML = '<div class="boot-brand"><span class="boot-symbol" aria-hidden="true"><img src="Icon%20(1)-Photoroom.png" alt=""></span><span class="boot-wordmark">Wippix Desktop</span></div><div class="boot-credit"><span>Created by</span><strong>Dnl24x</strong></div>';
   document.body.appendChild(boot);
 
-  // Browsers only allow startup audio after an explicit visitor gesture.
   const bootBrand = $(".boot-brand", boot);
-  const bootSoundButton = document.createElement("button");
-  bootSoundButton.className = "boot-sound-toggle";
-  bootSoundButton.type = "button";
-  bootSoundButton.textContent = "♫ Enable sound";
-  bootSoundButton.setAttribute("aria-label", "Enable the Wippix Desktop startup swoosh");
-  boot.appendChild(bootSoundButton);
-
-  let bootDepartureStarted = false;
-  let startupReplayPromise = null;
-  bootSoundButton.addEventListener("click", async () => {
-    bootSoundButton.disabled = true;
-    const ready = await window.enableCometAudio?.();
-    if (!ready) {
-      bootSoundButton.textContent = "Sound unavailable";
-      return;
-    }
-    if (!bootDepartureStarted) {
-      bootSoundButton.textContent = "♫ Sound enabled";
-      return;
-    }
-
-    startupReplayPromise = (async () => {
-      bootBrand.classList.remove("boot-brand-away");
-      boot.classList.remove("show-credits");
-      void bootBrand.offsetWidth;
-      await wait(560);
-      if (!boot.isConnected) return;
-      const played = window.playUISound?.("startup");
-      bootBrand.classList.add("boot-brand-away");
-      boot.classList.add("show-credits");
-      if (played) bootSoundButton.hidden = true;
-      await wait(560);
-    })();
-  });
 
   runStartup();
 
@@ -133,14 +98,9 @@
   async function runStartup() {
     try {
       await wait(1550);
-      bootDepartureStarted = true;
-      const played = window.playUISound?.("startup");
-      if (played) bootSoundButton.hidden = true;
       bootBrand.classList.add("boot-brand-away");
       boot.classList.add("show-credits");
       await wait(1500);
-      if (startupReplayPromise) await startupReplayPromise;
-      bootSoundButton.disabled = true;
       boot.classList.add("boot-fade-out");
       await wait(500);
       boot.remove();

@@ -1,5 +1,25 @@
 [
   {
+    "version": "0.5.0.1",
+    "date": "2026-12-06",
+    "sections": [
+      {
+        "title": "Official Wippix identity",
+        "items": [
+          "Replaced the old star mark on the startup screen with the official Wippix glass logo",
+          "Updated the top-left Wippix desktop button to use the same official logo"
+        ]
+      },
+      {
+        "title": "Startup experience",
+        "items": [
+          "Removed the Enable sound prompt from startup",
+          "Added a cinematic logo reveal, expanding glass halo, ambient blue light and a smoother transition into the desktop"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.4.5",
     "date": "2026-12-05",
     "sections": [
