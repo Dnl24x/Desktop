@@ -2260,8 +2260,10 @@
 }
 
 
-/* Optical-glass correction: the notification stack itself is unframed;
-   the individual cards and controls carry the real refractive material. */
+
+
+/* Match the original Dnl24x account capsule material across notifications and side controls.
+   Keep the Notification Centre wrapper completely unframed. */
 #lockScreen.wippix-lock-screen-051 #lockNotifications,
 #lockScreen.wippix-lock-screen-051 #lockNotifications.comet-lock-glass {
   border: 0 !important;
@@ -2277,91 +2279,41 @@
   content: none !important;
   display: none !important;
 }
-#lockScreen.wippix-lock-screen-051 #lockNotifications .lock-notification.comet-lock-glass {
-  position: relative !important;
-  isolation: isolate !important;
-  overflow: hidden !important;
-  border: 1px solid rgba(255,255,255,.42) !important;
-  border-radius: 19px !important;
-  background: rgba(255,255,255,.035) !important;
-  box-shadow:
-    0 12px 34px rgba(0,0,0,.20),
-    inset 0 1.2px 0 rgba(255,255,255,.64),
-    inset 0 -1px 0 rgba(255,255,255,.10),
-    inset 1px 0 0 rgba(255,255,255,.22),
-    inset -1px 0 0 rgba(255,255,255,.12) !important;
+#lockScreen.wippix-lock-screen-051 #lockNotifications .lock-notification.comet-lock-glass,
+#lockScreen.wippix-lock-screen-051 #lockAccountButton.comet-lock-glass {
+  border-radius: 999px !important;
+  background: rgba(255,255,255,.07) !important;
+  border: 1px solid rgba(255,255,255,.38) !important;
+  box-shadow: 0 12px 34px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.58) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-#lockScreen.wippix-lock-screen-051 #lockNotifications .lock-notification.comet-lock-glass::before {
-  content: "" !important;
-  position: absolute !important;
-  inset: 1px !important;
-  z-index: 0 !important;
-  border-radius: inherit !important;
-  pointer-events: none !important;
-  background:
-    linear-gradient(112deg,rgba(255,255,255,.24),rgba(255,255,255,.045) 34%,transparent 66%),
-    linear-gradient(180deg,rgba(255,255,255,.15),transparent 42%,rgba(255,255,255,.045)) !important;
-  opacity: .62 !important;
-}
-#lockScreen.wippix-lock-screen-051 #lockNotifications .lock-notification-content,
-#lockScreen.wippix-lock-screen-051 #lockNotifications .notification-app-icon,
-#lockScreen.wippix-lock-screen-051 #lockNotifications .lock-notification-dismiss {
-  position: relative !important;
-  z-index: 2 !important;
+#lockScreen.wippix-lock-screen-051 #lockNotifications .lock-notification.comet-lock-glass {
+  border-radius: 19px !important;
 }
 #lockScreen.wippix-lock-screen-051 #lockNotifications .lock-notification {
   background: transparent !important;
+  border-color: rgba(255,255,255,.38) !important;
 }
-#lockScreen.wippix-lock-screen-051 #lockAccountButton.comet-lock-glass {
-  background: rgba(255,255,255,.025) !important;
-  border: 1px solid rgba(255,255,255,.52) !important;
-  box-shadow:
-    0 14px 38px rgba(0,0,0,.23),
-    inset 0 1.3px 0 rgba(255,255,255,.76),
-    inset 0 -1px 0 rgba(255,255,255,.12),
-    inset 1px 0 0 rgba(255,255,255,.30),
-    inset -1px 0 0 rgba(255,255,255,.16) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
+#lockScreen.wippix-lock-screen-051 #lockNotifications .lock-notification.comet-lock-glass::before,
+#lockScreen.wippix-lock-screen-051 #lockAccountButton.comet-lock-glass::before {
+  background: linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.04) 42%,transparent 76%) !important;
+  opacity: .82 !important;
 }
-#lockScreen.wippix-lock-screen-051 #lockAccountButton.comet-lock-glass::before,
-#lockScreen.wippix-lock-screen-051 #lockAccountMenuToggle.comet-lock-glass::before,
-#lockScreen.wippix-lock-screen-051 .lock-status-toggle.comet-lock-glass::before,
-#lockScreen.wippix-lock-screen-051 .lock-screen-footer button.comet-lock-glass::before {
-  content: none !important;
-  display: none !important;
-}
-#lockScreen.wippix-lock-screen-051 #lockAccountMenuToggle.comet-lock-glass,
 #lockScreen.wippix-lock-screen-051 .lock-status-toggle.comet-lock-glass,
-#lockScreen.wippix-lock-screen-051 .lock-screen-footer button.comet-lock-glass {
-  background: rgba(255,255,255,.035) !important;
-  border: 1px solid rgba(255,255,255,.46) !important;
-  box-shadow:
-    0 9px 26px rgba(0,0,0,.22),
-    inset 0 1.2px 0 rgba(255,255,255,.68),
-    inset 0 -1px 0 rgba(255,255,255,.12),
-    inset 1px 0 0 rgba(255,255,255,.24),
-    inset -1px 0 0 rgba(255,255,255,.13) !important;
+#lockScreen.wippix-lock-screen-051 .lock-screen-footer button.comet-lock-glass,
+#lockScreen.wippix-lock-screen-051 #lockQuickBar button.comet-lock-glass,
+#lockScreen.wippix-lock-screen-051 #lockAccountMenuToggle.comet-lock-glass {
+  border: 1px solid rgba(255,255,255,.38) !important;
+  background: rgba(255,255,255,.07) !important;
+  box-shadow: 0 12px 34px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.58) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-#lockScreen.wippix-lock-screen-051 #lockAccountButton.comet-lock-glass > canvas.comet-optical-glass,
-#lockScreen.wippix-lock-screen-051 #lockAccountMenuToggle.comet-lock-glass > canvas.comet-optical-glass,
-#lockScreen.wippix-lock-screen-051 .lock-status-toggle.comet-lock-glass > canvas.comet-optical-glass,
-#lockScreen.wippix-lock-screen-051 .lock-screen-footer button.comet-lock-glass > canvas.comet-optical-glass,
-#lockScreen.wippix-lock-screen-051 #lockNotifications .lock-notification.comet-lock-glass > canvas.comet-optical-glass {
-  border-radius: inherit !important;
-  overflow: hidden !important;
-}
-#lockScreen.wippix-lock-screen-051 #lockAccountButton.comet-lock-glass:hover,
-#lockScreen.wippix-lock-screen-051 #lockAccountMenuToggle.comet-lock-glass:hover,
-#lockScreen.wippix-lock-screen-051 .lock-status-toggle.comet-lock-glass:hover,
-#lockScreen.wippix-lock-screen-051 .lock-screen-footer button.comet-lock-glass:hover {
-  border-color: rgba(255,255,255,.78) !important;
-  box-shadow:
-    0 12px 32px rgba(0,0,0,.25),
-    inset 0 1.4px 0 rgba(255,255,255,.88),
-    inset 0 -1px 0 rgba(255,255,255,.16) !important;
+#lockScreen.wippix-lock-screen-051 .lock-status-toggle.comet-lock-glass::before,
+#lockScreen.wippix-lock-screen-051 .lock-screen-footer button.comet-lock-glass::before,
+#lockScreen.wippix-lock-screen-051 #lockQuickBar button.comet-lock-glass::before,
+#lockScreen.wippix-lock-screen-051 #lockAccountMenuToggle.comet-lock-glass::before {
+  background: linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.04) 42%,transparent 76%) !important;
+  opacity: .82 !important;
 }
