@@ -533,7 +533,7 @@
     if(!lockWallpaper||!lockBackdropContext){paintLockBackdropFallback();return;}
     const request=++lockBackdropRequest;
     const backgroundImage=getComputedStyle(lockWallpaper).backgroundImage||"";
-    const match=backgroundImage.match(/url\\((?:"([^"]+)"|'([^']+)'|([^)]*))\\)/);
+    const match=backgroundImage.match(/url\((?:"([^"]+)"|'([^']+)'|([^)]*))\)/);
     const imageUrl=match?(match[1]||match[2]||match[3]||"").trim():"";
     if(!imageUrl){paintLockBackdropFallback();}
     else{
