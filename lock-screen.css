@@ -2317,3 +2317,66 @@
   background: linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.04) 42%,transparent 76%) !important;
   opacity: .82 !important;
 }
+
+/* Lock-screen glass correction: one continuous optical Notification Centre,
+   using the same renderer/material as the unchanged Dnl24x account capsule. */
+#lockScreen.wippix-lock-screen-051 #lockNotifications.comet-lock-glass {
+  position: relative !important;
+  isolation: isolate !important;
+  width: min(394px, calc(100vw - 32px)) !important;
+  padding: 10px !important;
+  border: 0 !important;
+  border-radius: 24px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  overflow: hidden !important;
+}
+
+#lockScreen.wippix-lock-screen-051 #lockNotifications .lock-notifications-heading {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+#lockScreen.wippix-lock-screen-051 #lockNotifications .lock-notification {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+#lockScreen.wippix-lock-screen-051 #lockNotifications .lock-notification + .lock-notification {
+  border-top: 1px solid rgba(255, 255, 255, .12) !important;
+  border-radius: 0 !important;
+}
+
+#lockScreen.wippix-lock-screen-051 #lockNotifications > canvas.comet-optical-glass {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none !important;
+}
+
+#lockScreen.wippix-lock-screen-051 #lockNotifications > :not(canvas.comet-optical-glass) {
+  position: relative !important;
+  z-index: 1 !important;
+}
+
+/* Side controls use the same optical lens treatment as the account capsule. */
+#lockScreen.wippix-lock-screen-051 #lockStatusBar .lock-status-toggle,
+#lockScreen.wippix-lock-screen-051 #lockQuickSettings,
+#lockScreen.wippix-lock-screen-051 #lockPowerButton {
+  isolation: isolate !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
