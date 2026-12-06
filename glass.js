@@ -515,24 +515,20 @@
   }
 
 
-  // The lock screen is intentionally CSS-only Liquid Glass.
-  // Do not allocate a separate WebGL context for every lock-screen card/button:
-  // those canvases are hidden by the lock-screen CSS and can exhaust the
-  // browser's WebGL context budget, taking the actual wallpaper renderer down.
+  // Use the shared optical Liquid Glass renderer on a small set of
+  // lock-screen parent surfaces. One canvas per major surface keeps the
+  // WebGL context count controlled; individual controls remain CSS glass.
   const lockGlassSelectors=[
     "#lockStatusBar",
-    "#lockWidgets .lock-widget",
+    "#lockNotifications",
     "#lockAccountButton",
-    "#lockNotifications .lock-notification",
-    "#lockQuickBar button",
-    ".lock-screen-footer button",
-    "#lockAccountMenu",
-    "#lockCustomizePanel",
-    "#lockPinPanel"
+    "#lockWidgets",
+    "#lockCustomizePanel"
   ];
   lockGlassSelectors.forEach(selector=>{
     document.querySelectorAll(selector).forEach(surface=>{
       surface.classList.add("comet-lock-glass");
+      installOpticalGlass(surface);
     });
   });
 
