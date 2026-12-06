@@ -562,11 +562,11 @@
   // lock-screen parent surfaces. One canvas per major surface keeps the
   // WebGL context count controlled; individual controls remain CSS glass.
   const lockGlassSelectors=[
-    "#lockStatusBar",
-    "#lockNotifications",
+    "#lockStatusBar .lock-status-toggle",
+    "#lockNotifications .lock-notification",
     "#lockAccountButton",
-    "#lockWidgets",
-    "#lockCustomizePanel"
+    "#lockAccountMenuToggle",
+    ".lock-screen-footer button"
   ];
   lockGlassSelectors.forEach(selector=>{
     document.querySelectorAll(selector).forEach(surface=>{
