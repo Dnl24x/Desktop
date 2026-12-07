@@ -39,6 +39,16 @@ public sealed class WindowsSystemBridge
         return JsonSerializer.Serialize(processes);
     }
 
+    public void OpenTaskManager()
+    {
+        Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true });
+    }
+
+    public void OpenWindowsSecurity()
+    {
+        Process.Start(new ProcessStartInfo("windowsdefender:") { UseShellExecute = true });
+    }
+
     public string GetDefenderStatusJson()
     {
         const string command =
