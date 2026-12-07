@@ -25,6 +25,30 @@ public sealed class WindowsSystemBridge
     private readonly Dictionary<string, string> _installedAppShortcuts = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _appCatalogLock = new();
 
+    public string GetLatestReleaseJson()
+    {
+        using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("WippixDesktop/1.0");
+        client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+        using var response = client.GetAsync("https://api.github.com/repos/Dnl24x/Desktop/releases/latest").GetAwaiter().GetResult();
+        response.EnsureSuccessStatusCode();
+        using var document = JsonDocument.Parse(response.Content.ReadAsStringAsync().GetAwaiter().GetResult());
+        var root = document.RootElement;
+        if (root.TryGetProperty("draft", out var draft) && draft.GetBoolean()) throw new InvalidOperationException("The latest Wippix release is still a draft.");
+        if (root.TryGetProperty("prerelease", out var prerelease) && prerelease.GetBoolean()) throw new InvalidOperationException("The latest Wippix release is a prerelease.");
+        var version = root.GetProperty("tag_name").GetString()?.TrimStart('v', 'V') ?? "";
+        if (!Regex.IsMatch(version, "^\\d+\\.\\d+\\.\\d+(?:\\.\\d+)?$")) throw new InvalidOperationException("GitHub returned an invalid Wippix release version.");
+        var assets = root.GetProperty("assets").EnumerateArray().ToArray();
+        var installer = assets.FirstOrDefault(a => string.Equals(a.GetProperty("name").GetString(), "Wippix-Desktop-Setup.exe", StringComparison.Ordinal));
+        if (installer.ValueKind == JsonValueKind.Undefined) throw new InvalidOperationException("The latest release does not include the Wippix installer.");
+        var installerUrl = installer.GetProperty("browser_download_url").GetString() ?? "";
+        var digest = installer.TryGetProperty("digest", out var digestElement) ? digestElement.GetString() ?? "" : "";
+        if (digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)) digest = digest.Substring(7);
+        if (!Regex.IsMatch(digest, "^[a-fA-F0-9]{64}$")) throw new InvalidOperationException("GitHub did not provide a valid SHA-256 digest for the installer.");
+        var notes = root.TryGetProperty("body", out var body) ? body.GetString() ?? "" : "";
+        return JsonSerializer.Serialize(new { product = "Wippix Desktop", version, installerUrl, sha256 = digest.ToLowerInvariant(), notes });
+    }
+
     public string BeginUpdateDownload(string installerUrl, string expectedSha256, string version)
     {
         if (!Uri.TryCreate(installerUrl, UriKind.Absolute, out var uri) ||
