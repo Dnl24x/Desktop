@@ -1,5 +1,28 @@
 [
   {
+    "version": "0.5.8",
+    "date": "2026-12-07",
+    "sections": [
+      {
+        "title": "Full-screen desktop foundation",
+        "items": [
+          "Expands the Windows desktop work area when Wippix hides the taskbar so maximized external apps can use the reclaimed screen space",
+          "Restores the original Windows work area and taskbar if Wippix exits or crashes",
+          "Refreshes the desktop work area when the primary display changes"
+        ]
+      },
+      {
+        "title": "Smoother updates",
+        "items": [
+          "Reuses a previously downloaded installer after verifying its SHA-256 checksum",
+          "Installs updates silently in the existing Wippix folder without repeating first-time setup or applying Windows appearance changes again",
+          "Preserves the original Windows appearance backup and user settings during updates",
+          "Shows a clear Install update & restart action after the installer is downloaded and verified"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.5.7.1",
     "date": "2026-12-07",
     "sections": [
