@@ -1844,6 +1844,13 @@ function openStartMenu() {
     </div>
   `;
   document.body.appendChild(startMenuPanel);
+  const installedApps = window.WippixWindowsApps?.list?.() || [];
+  if (installedApps.length) {
+    const heading = document.createElement("div"); heading.className = "start-menu-section-title"; heading.innerHTML = "<strong>Windows apps</strong><span>Installed</span>";
+    const grid = document.createElement("div"); grid.className = "start-menu-apps start-menu-windows-apps";
+    installedApps.forEach(app => { const item = document.createElement("button"); item.className = "start-menu-app"; item.type = "button"; item.dataset.startItem = ""; item.dataset.windowsAppId = app.id; item.dataset.search = app.name.toLowerCase(); const art = document.createElement("span"); art.className = "start-menu-app-icon"; if (app.icon) { const img = document.createElement("img"); img.src = app.icon; img.alt = ""; art.append(img); } else art.textContent = "▣"; const label = document.createElement("span"); label.textContent = app.name; item.append(art,label); grid.append(item); });
+    $(".start-menu-footer", startMenuPanel).before(heading, grid);
+  }
   // Commit the hidden starting styles before applying the open state.
   void startMenuPanel.offsetWidth;
   startMenuButton.setAttribute("aria-expanded", "true");
@@ -1853,6 +1860,8 @@ function openStartMenu() {
     showIconContextMenu(event, item.dataset.startApp, pinnedApps.includes(item.dataset.startApp));
   });
   startMenuPanel.addEventListener("click", event => {
+    const windowsApp = event.target.closest("[data-windows-app-id]");
+    if (windowsApp) { closeStartMenu(); window.chrome?.webview?.hostObjects?.wippixSystem?.LaunchInstalledApp(windowsApp.dataset.windowsAppId); return; }
     const item = event.target.closest("[data-start-app], [data-start-action]");
     if (!item) return;
     closeStartMenu();
@@ -1883,7 +1892,7 @@ function openStartMenu() {
 
 startMenuButton.addEventListener("click", event => {
   event.stopPropagation();
-  openApp("Files", startMenuButton);
+  openStartMenu();
 });
 
 document.addEventListener("click", event => {
