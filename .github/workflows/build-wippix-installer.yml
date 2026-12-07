@@ -6,6 +6,12 @@ on:
     branches: [main]
     paths:
       - "installer/**"
+      - "desktop-host/**"
+      - "index.html"
+      - "*.js"
+      - "*.css"
+      - "assets/**"
+      - "public/assets/**"
       - ".github/workflows/build-wippix-installer.yml"
 
 permissions:
@@ -17,6 +23,24 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish Wippix desktop renderer
+        shell: pwsh
+        run: |
+          dotnet publish "desktop-host/WippixDesktopHost.csproj" --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output "installer/HostBuild"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Wippix desktop renderer build failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Download WebView2 Runtime bootstrapper
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile "installer/WebView2Setup.exe"
 
       - name: Install Inno Setup
         shell: pwsh
