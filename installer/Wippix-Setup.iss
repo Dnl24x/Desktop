@@ -69,13 +69,13 @@ var
 begin
   if CurStep = ssPostInstall then
   begin
-    PowerShellPath := ExpandConstant('{sys}\\WindowsPowerShell\\v1.0\\powershell.exe');
+    PowerShellPath := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
 
     WizardForm.StatusLabel.Caption := 'Checking Windows 11 compatibility...';
     Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
-      ExpandConstant('{app}\\scripts\\Test-WippixCompatibility.ps1') + '"';
+      ExpandConstant('{app}\scripts\\Test-WippixCompatibility.ps1') + '"';
 
-    if not Exec(PowerShellPath, Params, ExpandConstant('{app}\\scripts'),
+    if not Exec(PowerShellPath, Params, ExpandConstant('{app}\scripts'),
       SW_HIDE, ewWaitUntilTerminated, ResultCode) then
       RaiseException('The Wippix Windows compatibility check could not be started.');
 
@@ -84,9 +84,9 @@ begin
 
     WizardForm.StatusLabel.Caption := 'Requesting permission to create a Windows recovery point...';
     Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
-      ExpandConstant('{app}\\scripts\\Create-WindowsRestorePoint.ps1') + '"';
+      ExpandConstant('{app}\scripts\\Create-WindowsRestorePoint.ps1') + '"';
 
-    if not ShellExec('runas', PowerShellPath, Params, ExpandConstant('{app}\\scripts'),
+    if not ShellExec('runas', PowerShellPath, Params, ExpandConstant('{app}\scripts'),
       SW_HIDE, ewWaitUntilTerminated, ResultCode) then
       RaiseException('Windows System Restore point creation was not approved or could not be started. Wippix has not applied appearance changes.');
 
