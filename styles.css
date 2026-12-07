@@ -2587,3 +2587,20 @@ body.dock-magnification-off .dock-app:hover { transform: none !important; box-sh
   white-space: nowrap;
 }
 #windowsBattery[hidden] { display: none; }
+
+/* Windows-backed system area built into the Wippix dock */
+.dock-area { width: min(940px, 95%); }
+.dock { width: 100%; gap: 13px; }
+.dock-system-tray { display:flex; align-items:center; gap:8px; margin-left:auto; padding-left:12px; border-left:1px solid rgba(255,255,255,.24); min-width:0; }
+.dock-system-control { width:31px; height:34px; padding:5px; border:0; border-radius:10px; color:rgba(255,255,255,.94); background:rgba(255,255,255,.10); display:grid; place-items:center; font-size:18px; cursor:pointer; }
+.dock-system-control:hover { background:rgba(255,255,255,.22); }
+.dock-system-control svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.dock-system-meta { color:rgba(255,255,255,.92); font:700 10px Manrope,sans-serif; white-space:nowrap; }
+.dock-system-meta[hidden] { display:none; }
+.dock-clock-control { min-width:58px; padding:3px 5px; border:0; border-radius:9px; color:white; background:transparent; display:flex; flex-direction:column; align-items:flex-end; gap:1px; cursor:pointer; }
+.dock-clock-control:hover { background:rgba(255,255,255,.14); }
+.dock-clock-control strong { font:700 11px Manrope,sans-serif; }
+.dock-clock-control small { color:rgba(255,255,255,.72); font:500 8px Manrope,sans-serif; }
+.dock-power-control { font-size:21px; }
+@media (max-width:850px) { .dock-area { width:96%; } .dock-system-tray { gap:4px; padding-left:7px; } .dock-system-control { width:27px; } .dock-system-meta { font-size:9px; } }
+@media (max-width:620px) { .dock-system-tray { gap:2px; padding-left:5px; } .dock-system-meta { display:none; } .dock-clock-control { min-width:48px; } .dock-system-control { width:24px; } }

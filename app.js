@@ -154,6 +154,8 @@ function updateClock() {
   $("#clockDate").textContent = date;
   $("#topDate").textContent = `${weekday}, ${date}`;
   $("#dayLabel").textContent = weekday.toUpperCase();
+  if ($("#dockTime")) $("#dockTime").textContent = time;
+  if ($("#dockDate")) $("#dockDate").textContent = date;
 }
 
 updateClock();
@@ -819,6 +821,12 @@ async function refreshWindowsSystemStatus() {
     const language = nativeSystemStatus.inputLanguage || nativeSystemStatus.locale || "—";
     const languageNode = $("#windowsLanguage");
     if (languageNode) languageNode.textContent = language.split("-")[0].toUpperCase();
+    if ($("#dockLanguage")) $("#dockLanguage").textContent = language.split("-")[0].toUpperCase();
+    const dockBatteryNode = $("#dockBattery");
+    if (dockBatteryNode) {
+      dockBatteryNode.hidden = !nativeSystemStatus.hasBattery;
+      dockBatteryNode.textContent = nativeSystemStatus.hasBattery ? (nativeSystemStatus.batteryCharging ? "⚡ " : "▰ ") + nativeSystemStatus.batteryPercent + "%" : "";
+    }
     const batteryNode = $("#windowsBattery");
     if (batteryNode) {
       batteryNode.hidden = !nativeSystemStatus.hasBattery;
@@ -842,6 +850,14 @@ async function refreshWindowsSystemStatus() {
 }
 
 wifiButton.addEventListener("click", () => openWindowsSettingsPage("network"));
+$("#dockWifiButton")?.addEventListener("click", () => openWindowsSettingsPage("network"));
+$("#dockBluetoothButton")?.addEventListener("click", () => openWindowsSettingsPage("bluetooth"));
+$("#dockPowerButton")?.addEventListener("click", () => $("#brandButton").click());
+$("#dockClockButton")?.addEventListener("click", () => openWindowsSettingsPage("time"));
+document.addEventListener("click", event => {
+  const shortcut = event.target.closest("[data-windows-setting]");
+  if (shortcut) openWindowsSettingsPage(shortcut.dataset.windowsSetting);
+});
 bluetoothStatusButton.addEventListener("click", () => openWindowsSettingsPage("bluetooth"));
 controlWifiToggle.addEventListener("click", () => openWindowsSettingsPage("wifi"));
 $("#bluetoothToggle").addEventListener("click", () => openWindowsSettingsPage("bluetooth"));
