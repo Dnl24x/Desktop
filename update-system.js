@@ -1,6 +1,6 @@
 (() => {
 "use strict";
-const CURRENT_VERSION="0.5.8.2", RELEASE_API="https://api.github.com/repos/Dnl24x/Desktop/releases/latest", RAW="https://raw.githubusercontent.com/Dnl24x/Desktop/main/updates";
+const CURRENT_VERSION="0.5.8.3", RELEASE_API="https://api.github.com/repos/Dnl24x/Desktop/releases/latest", RAW="https://raw.githubusercontent.com/Dnl24x/Desktop/main/updates";
 const K={installed:"wippix.updates.installed-version.v2",newsVersion:"wippix.updates.whats-new-version.v1",newsUntil:"wippix.updates.whats-new-until.v1",dismissed:"wippix.updates.dismissed-version.v1"};
 let latest=null,checking=false,downloading=false,ready=false,modal=null,expiryTimer=null;
 const $=(s,r=document)=>r.querySelector(s);
