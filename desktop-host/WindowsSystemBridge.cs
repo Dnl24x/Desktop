@@ -350,13 +350,19 @@ public sealed class WindowsSystemBridge
         AddKnownFolder(roots, knownPaths, Environment.SpecialFolder.MyPictures, "Pictures");
         AddKnownFolder(roots, knownPaths, Environment.SpecialFolder.MyMusic, "Music");
         AddKnownFolder(roots, knownPaths, Environment.SpecialFolder.MyVideos, "Videos");
-        AddKnownFolder(roots, knownPaths, Environment.SpecialFolder.Downloads, "Downloads");
+        AddKnownFolderPath(roots, knownPaths, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"), "Downloads");
         return JsonSerializer.Serialize(roots);
     }
 
     private static void AddKnownFolder(List<object> roots, HashSet<string> knownPaths, Environment.SpecialFolder folder, string name)
     {
         var path = Environment.GetFolderPath(folder);
+        if (!string.IsNullOrWhiteSpace(path) && Directory.Exists(path) && knownPaths.Add(path))
+            roots.Add(new { name, path, kind = "folder", detail = "User folder" });
+    }
+
+    private static void AddKnownFolderPath(List<object> roots, HashSet<string> knownPaths, string path, string name)
+    {
         if (!string.IsNullOrWhiteSpace(path) && Directory.Exists(path) && knownPaths.Add(path))
             roots.Add(new { name, path, kind = "folder", detail = "User folder" });
     }
