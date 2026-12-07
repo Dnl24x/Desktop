@@ -788,73 +788,67 @@ window.addEventListener("resize", () => {
   });
 });
 
-// Wi-Fi and Control Centre are local desktop UI toggles (not hardware controls).
+// Connectivity and status are read from the Windows session in the installed desktop host.
 const wifiButton = $("#wifiButton");
 const bluetoothStatusButton = $("#bluetoothStatusButton");
 const networkStatusIsland = $("#networkStatusIsland");
 const controlWifiToggle = $("#controlWifiToggle");
 const controlCentreButton = $("#controlCentreButton");
 const controlCentre = $("#controlCentre");
-let wifiEnabled = localStorage.getItem("desktop.wifi") !== "off";
-let bluetoothEnabled = localStorage.getItem("desktop.bluetooth") !== "off";
-function renderNetworkStatus() {
-  wifiButton.classList.toggle("is-disabled", !wifiEnabled);
-  wifiButton.setAttribute("aria-pressed", String(wifiEnabled));
-  wifiButton.setAttribute("aria-label", wifiEnabled ? "Turn Wi-Fi off" : "Turn Wi-Fi on");
-  bluetoothStatusButton.classList.toggle("is-disabled", !bluetoothEnabled);
-  bluetoothStatusButton.setAttribute("aria-pressed", String(bluetoothEnabled));
-  bluetoothStatusButton.setAttribute("aria-label", bluetoothEnabled ? "Turn Bluetooth off" : "Turn Bluetooth on");
-  networkStatusIsland.classList.toggle("is-empty", !wifiEnabled && !bluetoothEnabled);
-}
-function renderWifi() {
-  controlWifiToggle.classList.toggle("active", wifiEnabled);
-  controlWifiToggle.setAttribute("aria-pressed", String(wifiEnabled));
-  $("#controlWifiLabel").textContent = wifiEnabled ? "Connected" : "Off";
-  const lockToggle = $("#lockWifiToggle");
-  if (lockToggle) {
-    lockToggle.classList.toggle("active", wifiEnabled);
-    lockToggle.setAttribute("aria-pressed", String(wifiEnabled));
-    lockToggle.setAttribute("aria-label", wifiEnabled ? "Turn Wi-Fi off" : "Turn Wi-Fi on");
-    $("#lockStatusBar")?.classList.toggle("is-empty", !wifiEnabled && !bluetoothEnabled);
-    $("#lockStatusBar")?.classList.toggle("one-active", wifiEnabled !== bluetoothEnabled);
+const windowsBridge = window.chrome?.webview?.hostObjects?.wippixSystem;
+let nativeSystemStatus = null;
+
+function openWindowsSettingsPage(page) {
+  if (!windowsBridge) {
+    showToast("Real Windows controls are available in the installed Wippix desktop.");
+    return;
   }
-  renderNetworkStatus();
+  try { windowsBridge.OpenWindowsSettings(page); }
+  catch { showToast("Windows Settings could not be opened."); }
 }
-function renderBluetooth() {
-  $("#bluetoothToggle").classList.toggle("active", bluetoothEnabled);
-  $("#bluetoothToggle").setAttribute("aria-pressed", String(bluetoothEnabled));
-  $("#bluetoothLabel").textContent = bluetoothEnabled ? "On" : "Off";
-  const lockToggle = $("#lockBluetoothToggle");
-  if (lockToggle) {
-    lockToggle.classList.toggle("active", bluetoothEnabled);
-    lockToggle.setAttribute("aria-pressed", String(bluetoothEnabled));
-    lockToggle.setAttribute("aria-label", bluetoothEnabled ? "Turn Bluetooth off" : "Turn Bluetooth on");
-    $("#lockStatusBar")?.classList.toggle("is-empty", !wifiEnabled && !bluetoothEnabled);
-    $("#lockStatusBar")?.classList.toggle("one-active", wifiEnabled !== bluetoothEnabled);
+
+async function refreshWindowsSystemStatus() {
+  if (!windowsBridge) return;
+  try {
+    nativeSystemStatus = JSON.parse(await windowsBridge.GetSystemStatusJson());
+    const wifiConnected = !!(nativeSystemStatus.wifiConnected || nativeSystemStatus.ethernetConnected);
+    wifiButton.classList.toggle("is-disabled", !wifiConnected);
+    wifiButton.setAttribute("aria-label", wifiConnected ? "Open network settings — connected" : "Open network settings — disconnected");
+    wifiButton.title = wifiConnected ? "Network connected · Open settings" : "Not connected · Open settings";
+    networkStatusIsland.classList.toggle("is-empty", !wifiConnected);
+    const language = nativeSystemStatus.inputLanguage || nativeSystemStatus.locale || "—";
+    const languageNode = $("#windowsLanguage");
+    if (languageNode) languageNode.textContent = language.split("-")[0].toUpperCase();
+    const batteryNode = $("#windowsBattery");
+    if (batteryNode) {
+      batteryNode.hidden = !nativeSystemStatus.hasBattery;
+      batteryNode.textContent = nativeSystemStatus.hasBattery
+        ? (nativeSystemStatus.batteryCharging ? "⚡ " : "") + nativeSystemStatus.batteryPercent + "%"
+        : "";
+      batteryNode.title = nativeSystemStatus.hasBattery
+        ? "Windows battery · " + nativeSystemStatus.batteryPercent + "%"
+        : "";
+    }
+    $("#controlWifiLabel").textContent = wifiConnected ? "Connected" : "Not connected";
+    $("#bluetoothLabel").textContent = "Manage in Windows";
+    controlWifiToggle.classList.toggle("active", wifiConnected);
+    controlWifiToggle.setAttribute("aria-pressed", String(wifiConnected));
+    $("#bluetoothToggle").classList.remove("active");
+    $("#bluetoothToggle").setAttribute("aria-pressed", "false");
+    $("#lockStatusBar")?.classList.toggle("is-empty", !wifiConnected);
+  } catch {
+    showToast("Windows system status could not be read.");
   }
-  renderNetworkStatus();
 }
-function toggleWifi() {
-  playUISound("toggle");
-  wifiEnabled = !wifiEnabled;
-  localStorage.setItem("desktop.wifi", wifiEnabled ? "on" : "off");
-  renderWifi();
-}
-function toggleBluetooth() {
-  playUISound("toggle");
-  bluetoothEnabled = !bluetoothEnabled;
-  localStorage.setItem("desktop.bluetooth", bluetoothEnabled ? "on" : "off");
-  renderBluetooth();
-}
-wifiButton.addEventListener("click", toggleWifi);
-bluetoothStatusButton.addEventListener("click", toggleBluetooth);
-controlWifiToggle.addEventListener("click", toggleWifi);
-$("#bluetoothToggle").addEventListener("click", toggleBluetooth);
-// Lock-screen connectivity controls share the same state and actions as Control Centre.
-$("#lockWifiToggle").addEventListener("click", toggleWifi);
-$("#lockBluetoothToggle").addEventListener("click", toggleBluetooth);
-renderWifi();
-renderBluetooth();
+
+wifiButton.addEventListener("click", () => openWindowsSettingsPage("network"));
+bluetoothStatusButton.addEventListener("click", () => openWindowsSettingsPage("bluetooth"));
+controlWifiToggle.addEventListener("click", () => openWindowsSettingsPage("wifi"));
+$("#bluetoothToggle").addEventListener("click", () => openWindowsSettingsPage("bluetooth"));
+$("#lockWifiToggle").addEventListener("click", () => openWindowsSettingsPage("wifi"));
+$("#lockBluetoothToggle").addEventListener("click", () => openWindowsSettingsPage("bluetooth"));
+refreshWindowsSystemStatus();
+window.setInterval(refreshWindowsSystemStatus, 10000);
 controlCentreButton.addEventListener("click", event => {
   event.stopPropagation();
   const opening = controlCentre.hidden;
@@ -2012,7 +2006,7 @@ function closeCometMenu() {
   setCometMenuOpen(false);
 }
 
-function runCometMenuAction(action) {
+async function runCometMenuAction(action) {
   closeCometMenu();
   switch (action) {
     case "settings":
@@ -2025,17 +2019,22 @@ function runCometMenuAction(action) {
       openCreditsPage();
       break;
     case "sleep":
-      showToast("The desktop is going to sleep...");
-      openLockScreen();
-      break;
     case "restart":
-      showToast("Restarting desktop...");
-      window.setTimeout(() => location.reload(), 1000);
+    case "shutdown": {
+      const actionLabel = action === "sleep" ? "put Windows to sleep" : action === "restart" ? "restart Windows" : "shut down Windows";
+      if (!window.confirm("Do you want Wippix to " + actionLabel + "?")) break;
+      if (!windowsBridge) {
+        showToast("Real Windows power actions are available in the installed Wippix desktop.");
+        break;
+      }
+      try {
+        const result = await windowsBridge.ExecutePowerAction(action);
+        showToast(result);
+      } catch {
+        showToast("Windows could not complete that power action.");
+      }
       break;
-    case "shutdown":
-      showToast("The desktop has shut down.");
-      document.body.classList.add("shutdown-screen");
-      break;
+    }
   }
 }
 
