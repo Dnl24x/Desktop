@@ -22,7 +22,7 @@ try {
     if (Get-Process -Id $HostProcessId -ErrorAction SilentlyContinue) { Wait-Process -Id $HostProcessId -Timeout 90 -ErrorAction Stop }
     if (Get-Process -Id $HostProcessId -ErrorAction SilentlyContinue) { throw 'Wippix did not close in time. Installer was not started.' }
     Write-UpdateLog "Starting verified installer: $resolvedInstaller"
-    $installer = Start-Process -FilePath $resolvedInstaller -PassThru -Wait
+    $installer = Start-Process -FilePath $resolvedInstaller -ArgumentList @('/UPDATE', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-') -PassThru -Wait
     Write-UpdateLog "Installer finished with exit code $($installer.ExitCode)."
     if ($installer.ExitCode -ne 0) { throw "Wippix installer returned exit code $($installer.ExitCode)." }
 } catch {
