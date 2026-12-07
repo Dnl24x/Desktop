@@ -249,7 +249,7 @@ public sealed class WindowsSystemBridge
             try
             {
                 if (!drive.IsReady) continue;
-                roots.Add(new { name = drive.Name.TrimEnd('\\\\'), path = drive.RootDirectory.FullName, kind = "drive", detail = drive.DriveType.ToString() });
+                roots.Add(new { name = drive.Name.TrimEnd('\\'), path = drive.RootDirectory.FullName, kind = "drive", detail = drive.DriveType.ToString() });
             }
             catch { }
         }
@@ -334,7 +334,7 @@ public sealed class WindowsSystemBridge
     {
         var fullPath = Path.GetFullPath(path ?? string.Empty);
         var root = Path.GetPathRoot(fullPath);
-        if (string.Equals(fullPath.TrimEnd('\\\\'), root?.TrimEnd('\\\\'), StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(fullPath.TrimEnd('\\'), root?.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("A drive root cannot be deleted.");
         if (Directory.Exists(fullPath)) Directory.Delete(fullPath, true);
         else if (File.Exists(fullPath)) File.Delete(fullPath);
@@ -345,7 +345,7 @@ public sealed class WindowsSystemBridge
         var clean = (name ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(clean) || clean is "." or ".." ||
             clean.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
-            clean.Contains('/') || clean.Contains('\\\\'))
+            clean.Contains('/') || clean.Contains('\\'))
             throw new ArgumentException("Enter a valid file or folder name.", nameof(name));
         return clean;
     }
