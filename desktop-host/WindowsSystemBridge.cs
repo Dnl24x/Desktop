@@ -1,6 +1,9 @@
 using System.Diagnostics;
 using System.Text.Json;
 using System.Runtime.InteropServices;
+using System.Globalization;
+using System.Net.NetworkInformation;
+using System.Windows.Forms;
 
 namespace WippixDesktopHost;
 
@@ -8,6 +11,100 @@ namespace WippixDesktopHost;
 [ClassInterface(ClassInterfaceType.AutoDual)]
 public sealed class WindowsSystemBridge
 {
+
+    public string GetSystemStatusJson()
+    {
+        var wireless = NetworkInterface.GetAllNetworkInterfaces()
+            .Where(item => item.NetworkInterfaceType == NetworkInterfaceType.Wireless80211)
+            .ToArray();
+        var wifiConnected = wireless.Any(item => item.OperationalStatus == OperationalStatus.Up);
+        var ethernetConnected = NetworkInterface.GetAllNetworkInterfaces()
+            .Any(item => item.NetworkInterfaceType == NetworkInterfaceType.Ethernet &&
+                         item.OperationalStatus == OperationalStatus.Up);
+        var power = SystemInformation.PowerStatus;
+        var batteryPercent = power.BatteryChargeStatus == BatteryChargeStatus.NoSystemBattery
+            ? (int?)null
+            : (int)Math.Round(power.BatteryLifePercent * 100);
+        var inputLanguage = InputLanguage.CurrentInputLanguage?.Culture?.Name ?? CultureInfo.CurrentCulture.Name;
+        var culture = CultureInfo.CurrentCulture;
+        return JsonSerializer.Serialize(new
+        {
+            wifiConnected,
+            ethernetConnected,
+            batteryPercent,
+            batteryCharging = power.BatteryChargeStatus.HasFlag(BatteryChargeStatus.Charging),
+            hasBattery = batteryPercent.HasValue,
+            inputLanguage,
+            locale = culture.Name,
+            datePattern = culture.DateTimeFormat.ShortDatePattern,
+            timePattern = culture.DateTimeFormat.ShortTimePattern,
+            timeZone = TimeZoneInfo.Local.StandardName
+        });
+    }
+
+    public void OpenWindowsSettings(string page)
+    {
+        var allowedPages = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["network"] = "ms-settings:network-status",
+            ["wifi"] = "ms-settings:network-wifi",
+            ["bluetooth"] = "ms-settings:bluetooth",
+            ["display"] = "ms-settings:display",
+            ["sound"] = "ms-settings:sound",
+            ["personalization"] = "ms-settings:personalization",
+            ["lockscreen"] = "ms-settings:lockscreen",
+            ["taskbar"] = "ms-settings:taskbar",
+            ["notifications"] = "ms-settings:notifications",
+            ["power"] = "ms-settings:powersleep",
+            ["storage"] = "ms-settings:storagesense",
+            ["apps"] = "ms-settings:appsfeatures",
+            ["accounts"] = "ms-settings:yourinfo",
+            ["privacy"] = "ms-settings:privacy",
+            ["update"] = "ms-settings:windowsupdate",
+            ["language"] = "ms-settings:regionlanguage",
+            ["time"] = "ms-settings:dateandtime",
+            ["accessibility"] = "ms-settings:easeofaccess",
+            ["about"] = "ms-settings:about",
+            ["security"] = "ms-settings:windowsdefender"
+        };
+
+        if (!allowedPages.TryGetValue(page ?? string.Empty, out var uri))
+            throw new ArgumentException("This Windows Settings page is not available through Wippix.", nameof(page));
+
+        Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
+    }
+
+    public string ExecutePowerAction(string action)
+    {
+        switch ((action ?? string.Empty).ToLowerInvariant())
+        {
+            case "shutdown":
+                Process.Start(new ProcessStartInfo("shutdown.exe", "/s /t 30 /c \"Wippix requested Windows shutdown\"") { UseShellExecute = false, CreateNoWindow = true });
+                return "Windows will shut down in 30 seconds. Use shutdown /a in Windows to cancel.";
+            case "restart":
+                Process.Start(new ProcessStartInfo("shutdown.exe", "/r /t 30 /c \"Wippix requested Windows restart\"") { UseShellExecute = false, CreateNoWindow = true });
+                return "Windows will restart in 30 seconds. Use shutdown /a in Windows to cancel.";
+            case "sleep":
+                if (!SetSuspendState(false, false, false))
+                    throw new InvalidOperationException("Windows could not enter sleep mode.");
+                return "Windows is entering sleep mode.";
+            case "lock":
+                if (!LockWorkStation())
+                    throw new InvalidOperationException("Windows could not lock this session.");
+                return "Windows session locked.";
+            default:
+                throw new ArgumentException("Unsupported Windows power action.", nameof(action));
+        }
+    }
+
+    [DllImport("powrprof.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetSuspendState(bool hibernate, bool forceCritical, bool disableWakeEvent);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool LockWorkStation();
+
     public string GetProcessesJson()
     {
         var processes = Process.GetProcesses()
