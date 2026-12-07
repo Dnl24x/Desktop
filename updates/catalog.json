@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.5.8.2",
+    "date": "2026-12-07",
+    "sections": [
+      {
+        "title": "External window sizing",
+        "items": [
+          "Refreshes already-open maximized Windows applications after Wippix hides the taskbar and expands the desktop work area",
+          "Forces maximized apps such as Chrome to recalculate their window bounds instead of retaining the old taskbar-sized height"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.5.8.1",
     "date": "2026-12-07",
     "sections": [
