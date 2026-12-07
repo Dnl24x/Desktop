@@ -174,11 +174,6 @@ internal sealed class DesktopLayerForm : Form
 
             _taskbarHidden = true;
 
-            // Existing maximized applications keep the work-area dimensions they
-            // received before the taskbar was hidden. Force a restore/maximize
-            // cycle so Windows recalculates their maximized bounds.
-            await Task.Delay(180);
-            TaskbarController.RefreshMaximizedWindows(Environment.ProcessId);
         }
         catch (Exception exception)
         {
@@ -329,8 +324,6 @@ internal static class TaskbarController
 {
     private const int SwHide = 0;
     private const int SwShow = 5;
-    private const int SwRestore = 9;
-    private const int SwMaximize = 3;
     private const uint SpiGetWorkArea = 0x0030;
     private const uint SpiSetWorkArea = 0x002F;
     private const uint SpifSendChange = 0x0002;
@@ -361,34 +354,6 @@ internal static class TaskbarController
         }
         finally { Marshal.FreeHGlobal(settingName); }
         return true;
-    }
-
-    public static void RefreshMaximizedWindows(int excludedProcessId)
-    {
-        var excludedClasses = new HashSet<string>(StringComparer.Ordinal)
-        {
-            "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd",
-            "Shell_SecondaryTrayWnd"
-        };
-
-        EnumWindows((window, _) =>
-        {
-            if (!IsWindowVisible(window) || !IsZoomed(window))
-                return true;
-
-            GetWindowThreadProcessId(window, out var processId);
-            if (processId == (uint)excludedProcessId)
-                return true;
-
-            var className = new StringBuilder(128);
-            if (GetClassName(window, className, className.Capacity) <= 0 ||
-                excludedClasses.Contains(className.ToString()))
-                return true;
-
-            ShowWindow(window, SwRestore);
-            ShowWindow(window, SwMaximize);
-            return true;
-        }, IntPtr.Zero);
     }
 
     public static int SetVisible(bool visible)
@@ -437,17 +402,6 @@ internal static class TaskbarController
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool ShowWindow(IntPtr window, int command);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool IsWindowVisible(IntPtr window);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool IsZoomed(IntPtr window);
-
-    [DllImport("user32.dll")]
-    private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
 
     private delegate bool EnumWindowsCallback(IntPtr window, IntPtr lParam);
 }
