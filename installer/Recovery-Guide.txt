@@ -1,15 +1,20 @@
 WIPPIX DESKTOP — RECOVERY GUIDE
 
-BEFORE THE FIRST TEST
-1. Use a Windows 11 virtual machine, not your everyday Windows installation.
-2. Shut down the VM and create a VM snapshot/checkpoint in your virtualization software.
-3. Keep that snapshot until Wippix has been installed, tested, and reverted successfully.
+BEFORE THE FIRST INSTALLATION
+1. Save your work and close important applications.
+2. Setup checks that this is a supported 64-bit Windows 11 installation.
+3. Setup requests administrator approval to create a Windows System Restore point named:
+   Before Wippix Desktop Skin installation
+4. If Windows cannot create that restore point, setup stops before applying Wippix.
+5. After that, Wippix saves the specific appearance settings it changes and, when possible, a copy of the current wallpaper.
 
-WHAT THE WIPPIX INSTALLER BACKS UP
-Wippix saves the specific per-user Windows appearance registry values it changes and, when possible, a copy of the current wallpaper. The backup is stored under:
+IMPORTANT RECOVERY LIMITS
+The Wippix backup is stored under:
 %LOCALAPPDATA%\WippixSkin\Backups
 
-This is NOT a full Windows system image. It does not back up applications, personal files, drivers, or all operating-system data. The VM snapshot is the full-machine rollback for this test.
+The Wippix backup contains only selected per-user appearance settings and a wallpaper copy where possible. It is NOT a full Windows image and does not back up personal files, applications, drivers, or all operating-system data.
+
+The Windows System Restore point is an additional recovery option for Windows system files and settings. It is not a substitute for keeping separate copies of important personal files. System Restore availability depends on Windows System Protection and Windows restore-point limits.
 
 IF WIPPIX'S DESKTOP LAYER FAILS BUT WINDOWS STILL WORKS
 1. Open Start.
@@ -22,7 +27,10 @@ Open this folder in File Explorer:
 %LOCALAPPDATA%\Programs\Wippix Desktop Skin\scripts
 Run Revert-Wippix.ps1 using Windows PowerShell.
 
-IF WINDOWS ITSELF WILL NOT START CORRECTLY
-Do not try random registry edits or delete Windows files. Shut down the virtual machine and restore the VM snapshot using your virtualization software.
+IF YOU NEED WINDOWS SYSTEM RESTORE
+1. Open Start and search for "Create a restore point".
+2. Open System Protection and select System Restore.
+3. Choose the restore point named "Before Wippix Desktop Skin installation", if it is listed.
+4. Follow Windows' instructions.
 
-Keep the Backups folder until you have confirmed that Windows has returned to its original appearance.
+Keep the Wippix Backups folder until you have confirmed that Windows has returned to its original appearance.
