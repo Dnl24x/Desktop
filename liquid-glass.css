@@ -162,7 +162,7 @@ body {
 .folder-icon svg, .bin-icon svg { filter: drop-shadow(0 6px 12px rgba(0,0,0,.35)); }
 
 /* Dock is the main glass object. Icons are simple, bright content sitting on it. */
-.dock-area { width: min(790px, calc(100% - 48px)) !important; bottom: 28px !important; }
+.dock-area { width: min(1120px, calc(100% - 24px)) !important; bottom: 28px !important; }
 .dock {
   min-height: 82px;
   padding: 10px 13px;
