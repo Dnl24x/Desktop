@@ -16,6 +16,17 @@ public static class WippixWindowCloser {
     [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+    private static uint targetPid;
+    private static bool CloseMatchingWindow(IntPtr window, IntPtr state) {
+        uint pid;
+        GetWindowThreadProcessId(window, out pid);
+        if (pid == targetPid) PostMessage(window, 0x0010, IntPtr.Zero, IntPtr.Zero);
+        return true;
+    }
+    public static void CloseProcessWindows(uint pid) {
+        targetPid = pid;
+        EnumWindows(CloseMatchingWindow, IntPtr.Zero);
+    }
 }
 '@
 
@@ -28,17 +39,7 @@ public static class WippixWindowCloser {
 
     foreach ($hostProcess in $hosts) {
         Write-Log "Sending graceful close to Wippix host PID $($hostProcess.ProcessId)."
-        $targetPid = [uint32]$hostProcess.ProcessId
-        $callback = [WippixWindowCloser+EnumWindowsProc]{
-            param([IntPtr]$window, [IntPtr]$state)
-            [uint32]$windowPid = 0
-            [void][WippixWindowCloser]::GetWindowThreadProcessId($window, [ref]$windowPid)
-            if ($windowPid -eq $targetPid) {
-                [void][WippixWindowCloser]::PostMessage($window, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
-            }
-            return $true
-        }
-        [void][WippixWindowCloser]::EnumWindows($callback, [IntPtr]::Zero)
+        [WippixWindowCloser]::CloseProcessWindows([uint32]$hostProcess.ProcessId)
     }
 
     $deadline = (Get-Date).AddSeconds(12)
