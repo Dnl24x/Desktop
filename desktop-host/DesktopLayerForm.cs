@@ -83,6 +83,7 @@ internal sealed class DesktopLayerForm : Form
             await _webView.EnsureCoreWebView2Async(environment);
 
             var core = _webView.CoreWebView2;
+            core.AddHostObjectToScript("wippixSystem", new WindowsSystemBridge());
             core.Settings.AreDefaultContextMenusEnabled = false;
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.IsStatusBarEnabled = false;
