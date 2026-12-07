@@ -10,7 +10,8 @@ $stateFile = Join-Path $env:LOCALAPPDATA 'WippixSkin\installation.json'
 $restoreScript = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) 'Restore-WindowsAppearance.ps1'
 
 if (-not (Test-Path -LiteralPath $stateFile -PathType Leaf)) {
-    throw 'No active Wippix installation record was found. There is nothing to revert.'
+    Write-Output 'No active Wippix appearance changes were found. Windows is already reverted.'
+    return
 }
 if (-not (Test-Path -LiteralPath $restoreScript -PathType Leaf)) {
     throw "The Wippix restore component is missing: $restoreScript"
