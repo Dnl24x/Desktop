@@ -4,6 +4,9 @@ using System.Runtime.InteropServices;
 using System.Globalization;
 using System.Net.NetworkInformation;
 using System.Windows.Forms;
+using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 
 namespace WippixDesktopHost;
 
@@ -11,6 +14,130 @@ namespace WippixDesktopHost;
 [ClassInterface(ClassInterfaceType.AutoDual)]
 public sealed class WindowsSystemBridge
 {
+    private readonly object _updateLock = new();
+    private Task? _updateTask;
+    private string? _downloadedUpdatePath;
+    private string _updateStatus = JsonSerializer.Serialize(new { state = "idle", progress = 0, message = "Ready" });
+
+    public string BeginUpdateDownload(string installerUrl, string expectedSha256, string version)
+    {
+        if (!Uri.TryCreate(installerUrl, UriKind.Absolute, out var uri) ||
+            uri.Scheme != Uri.UriSchemeHttps ||
+            !uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
+            !uri.AbsolutePath.StartsWith("/Dnl24x/Desktop/releases/download/", StringComparison.OrdinalIgnoreCase) ||
+            !uri.AbsolutePath.EndsWith("/Wippix-Desktop-Setup.exe", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("The update URL is not an approved Wippix GitHub release asset.", nameof(installerUrl));
+        if (!Regex.IsMatch(expectedSha256 ?? string.Empty, "^[a-fA-F0-9]{64}$"))
+            throw new ArgumentException("The update manifest does not contain a valid SHA-256 checksum.", nameof(expectedSha256));
+        if (!Regex.IsMatch(version ?? string.Empty, "^\\d+\\.\\d+\\.\\d+(?:\\.\\d+)?$"))
+            throw new ArgumentException("The update version is invalid.", nameof(version));
+
+        lock (_updateLock)
+        {
+            if (_updateTask is { IsCompleted: false }) return _updateStatus;
+            _downloadedUpdatePath = null;
+            _updateStatus = JsonSerializer.Serialize(new { state = "starting", progress = 0, message = "Preparing secure download", version });
+            _updateTask = Task.Run(() => DownloadUpdateAsync(uri, expectedSha256.ToLowerInvariant(), version));
+            return _updateStatus;
+        }
+    }
+
+    public string GetUpdateDownloadStatus()
+    {
+        lock (_updateLock) return _updateStatus;
+    }
+
+    public string PrepareUpdateInstall()
+    {
+        string installerPath;
+        lock (_updateLock)
+        {
+            if (_downloadedUpdatePath is null || !File.Exists(_downloadedUpdatePath))
+                throw new InvalidOperationException("A verified Wippix update has not finished downloading.");
+            installerPath = _downloadedUpdatePath;
+        }
+
+        var scriptPath = Path.Combine(AppContext.BaseDirectory, "scripts", "Install-WippixUpdate.ps1");
+        if (!File.Exists(scriptPath))
+            throw new FileNotFoundException("The Wippix update installer helper is missing.", scriptPath);
+        var powershell = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),
+            "WindowsPowerShell", "v1.0", "powershell.exe");
+        var hostPath = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "WippixDesktopHost.exe");
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = powershell, UseShellExecute = false, CreateNoWindow = true,
+            WindowStyle = ProcessWindowStyle.Hidden
+        };
+        foreach (var argument in new[] {
+            "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", scriptPath,
+            "-InstallerPath", installerPath, "-HostProcessId", Environment.ProcessId.ToString(CultureInfo.InvariantCulture),
+            "-HostExecutablePath", hostPath
+        }) startInfo.ArgumentList.Add(argument);
+
+        Process.Start(startInfo) ?? throw new InvalidOperationException("The Wippix update installer could not be started.");
+        lock (_updateLock)
+            _updateStatus = JsonSerializer.Serialize(new { state = "installing", progress = 100, message = "Closing Wippix and opening the installer" });
+        return GetUpdateDownloadStatus();
+    }
+
+    public void ExitForUpdate() => Application.Exit();
+
+    private async Task DownloadUpdateAsync(Uri uri, string expectedSha256, string version)
+    {
+        var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WippixSkin", "Updates");
+        var safeVersion = Regex.Replace(version, "[^0-9.]", string.Empty);
+        var destination = Path.Combine(directory, "Wippix-Desktop-Setup-" + safeVersion + ".exe");
+        var temporary = destination + ".download";
+        try
+        {
+            Directory.CreateDirectory(directory);
+            if (File.Exists(temporary)) File.Delete(temporary);
+            using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = true }) { Timeout = TimeSpan.FromMinutes(15) };
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("WippixDesktopUpdater/1.0");
+            using var response = await client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead);
+            response.EnsureSuccessStatusCode();
+            var total = response.Content.Headers.ContentLength;
+            if (total is > 1073741824) throw new InvalidOperationException("The update installer exceeds the 1 GB download limit.");
+
+            await using (var input = await response.Content.ReadAsStreamAsync())
+            await using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true))
+            {
+                var buffer = new byte[81920];
+                long received = 0;
+                int read;
+                while ((read = await input.ReadAsync(buffer)) > 0)
+                {
+                    await output.WriteAsync(buffer.AsMemory(0, read));
+                    received += read;
+                    var progress = total is > 0 ? (int)Math.Clamp(received * 100 / total.Value, 0, 99) : 0;
+                    lock (_updateLock)
+                        _updateStatus = JsonSerializer.Serialize(new { state = "downloading", progress, message = "Downloading Wippix installer", version });
+                }
+                await output.FlushAsync();
+            }
+
+            string actualHash;
+            await using (var stream = File.OpenRead(temporary))
+                actualHash = Convert.ToHexString(await SHA256.HashDataAsync(stream)).ToLowerInvariant();
+            if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(actualHash), Convert.FromHexString(expectedSha256)))
+                throw new InvalidDataException("The downloaded installer failed its SHA-256 integrity check.");
+
+            if (File.Exists(destination)) File.Delete(destination);
+            File.Move(temporary, destination);
+            lock (_updateLock)
+            {
+                _downloadedUpdatePath = destination;
+                _updateStatus = JsonSerializer.Serialize(new { state = "ready", progress = 100, message = "Update downloaded and verified", version });
+            }
+        }
+        catch (Exception exception)
+        {
+            try { if (File.Exists(temporary)) File.Delete(temporary); } catch { }
+            lock (_updateLock)
+                _updateStatus = JsonSerializer.Serialize(new { state = "error", progress = 0, message = exception.Message, version });
+        }
+    }
+
 
     public string GetSystemStatusJson()
     {

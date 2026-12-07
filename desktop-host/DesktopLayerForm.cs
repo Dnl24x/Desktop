@@ -23,6 +23,7 @@ internal sealed class DesktopLayerForm : Form
     private const int WsExToolWindow = 0x00000080;
 
     private readonly WebView2 _webView;
+    private readonly WindowsSystemBridge _systemBridge = new();
     private bool _attachedToDesktop;
     private bool _taskbarHidden;
 
@@ -86,7 +87,7 @@ internal sealed class DesktopLayerForm : Form
             await _webView.EnsureCoreWebView2Async(environment);
 
             var core = _webView.CoreWebView2;
-            core.AddHostObjectToScript("wippixSystem", new WindowsSystemBridge());
+            core.AddHostObjectToScript("wippixSystem", _systemBridge);
             core.Settings.AreDefaultContextMenusEnabled = false;
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.IsStatusBarEnabled = false;
