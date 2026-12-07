@@ -18,9 +18,12 @@
   <link rel="stylesheet" href="update-system.css?v=20261207-updater-053">
   <link rel="stylesheet" href="workspace-suite.css?v=20261207-window-layer-2">
   <link rel="stylesheet" href="system-apps.css?v=20261207-1">
+  <link rel="stylesheet" href="native-finder.css?v=20261207-1">
   <link rel="stylesheet" href="system-preferences.css?v=20261207-settings-fix-2">
   <script src="glass.js?v=20261207-performance-1" defer></script>
   <script src="app.js?v=20261207-wallpaper-cancel-reset-1" defer></script>
+  <script src="native-finder.js?v=20261207-1" defer></script>
+  <script src="windows-app-dock.js?v=20261207-1" defer></script>
   <script src="system-preferences.js?v=20261207-settings-fix-3" defer></script>
   <script src="dock.js?v=20261201-3" defer></script>
   <script src="menubar.js?v=20261201-3" defer></script>
@@ -197,17 +200,8 @@
 <div class="dock-area">
   <nav class="dock glass-panel liquid-surface" aria-label="Apps">
     <div class="dock-apps">
-      <button class="dock-app" type="button" data-open="Music" title="Music" aria-label="Music">
-        <span class="wippix-icon wippix-icon-music" role="img" aria-label="Music"><img class="dock-app-icon" src="assets/icons/desktop-music.png?v=20261203-dock-1" alt="" draggable="false"></span>
-      </button>
-      <button class="dock-app" type="button" data-open="Gallery" title="Photos" aria-label="Photos">
-        <span class="wippix-icon wippix-icon-photos" role="img" aria-label="Photos"><img class="dock-app-icon" src="assets/icons/desktop-photos.png?v=20261203-dock-1" alt="" draggable="false"></span>
-      </button>
-      <button class="dock-app" type="button" data-open="Notes" title="Notes" aria-label="Notes">
-        <span class="wippix-icon wippix-icon-notes" role="img" aria-label="Notes"><img class="dock-app-icon" src="assets/icons/desktop-notes.png?v=20261203-dock-1" alt="" draggable="false"></span>
-      </button>
-      <button class="dock-app" type="button" data-open="Browser" title="Safari" aria-label="Safari">
-        <span class="wippix-icon wippix-icon-safari" role="img" aria-label="Safari"><img class="dock-app-icon" src="assets/icons/desktop-safari.png?v=20261203-dock-1" alt="" draggable="false"></span>
+      <button class="dock-app" type="button" data-open="Files" title="Finder" aria-label="Open Finder">
+        <span class="wippix-icon" role="img" aria-label="App library"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="7" width="14" height="14" rx="3" fill="currentColor"/><rect x="27" y="7" width="14" height="14" rx="3" fill="currentColor"/><rect x="7" y="27" width="14" height="14" rx="3" fill="currentColor"/><rect x="27" y="27" width="14" height="14" rx="3" fill="currentColor"/></svg></span>
       </button>
     </div>
     <button class="dock-app start-menu-launcher" id="startMenuButton" type="button" aria-label="Open Start Menu" title="Start Menu" aria-expanded="false">
