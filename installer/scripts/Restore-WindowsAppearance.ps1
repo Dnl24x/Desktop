@@ -38,7 +38,7 @@ foreach ($entry in $backup.Registry) {
         }
 
         try {
-            $kind = [Microsoft.Win32.RegistryValueKind]::$([string]$entry.Kind)
+            $kind = [Microsoft.Win32.RegistryValueKind][Enum]::Parse([Microsoft.Win32.RegistryValueKind], [string]$entry.Kind)
             $value = $entry.Value
 
             switch ($kind) {
