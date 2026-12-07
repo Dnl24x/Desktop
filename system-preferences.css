@@ -18,3 +18,5 @@
 .preferences-shortcut-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px;border-bottom:1px solid rgba(255,255,255,.10);color:rgba(255,255,255,.84);font:12px "DM Sans",sans-serif}
 .preferences-shortcut-row kbd{flex:0 0 auto;padding:5px 8px;border:1px solid rgba(255,255,255,.22);border-radius:7px;background:rgba(255,255,255,.09);color:#fff;font:11px "JetBrains Mono",monospace;white-space:nowrap}
 @media(max-width:620px){.preferences-security-grid{grid-template-columns:1fr}.preferences-shortcut-row{align-items:flex-start;flex-direction:column;gap:7px}}
+
+.preferences-quick-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;margin-bottom:14px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:rgba(255,255,255,.045)}.preferences-quick-tools button{padding:8px 12px;border:1px solid rgba(255,255,255,.2);border-radius:9px;background:rgba(255,255,255,.12);color:#fff;font:600 11px "DM Sans",sans-serif;cursor:pointer}.preferences-quick-tools button:hover{background:rgba(255,255,255,.2)}
