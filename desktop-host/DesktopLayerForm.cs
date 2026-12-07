@@ -332,7 +332,7 @@ internal static class TaskbarController
     public static bool TryGetWorkArea(out Rectangle area)
     {
         area = Rectangle.Empty;
-        if (!SystemParametersInfo(SpiGetWorkArea, 0, out NativeRect rect, 0))
+        if (!SystemParametersInfoGetWorkArea(SpiGetWorkArea, 0, out NativeRect rect, 0))
             return false;
         area = Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
         return area.Width > 0 && area.Height > 0;
@@ -343,7 +343,7 @@ internal static class TaskbarController
         if (area.Width <= 0 || area.Height <= 0)
             return false;
         var rect = new NativeRect { Left = area.Left, Top = area.Top, Right = area.Right, Bottom = area.Bottom };
-        if (!SystemParametersInfo(SpiSetWorkArea, 0, ref rect, SpifSendChange))
+        if (!SystemParametersInfoSetWorkArea(SpiSetWorkArea, 0, ref rect, SpifSendChange))
             return false;
         var settingName = Marshal.StringToHGlobalUni("WorkArea");
         try
@@ -382,11 +382,11 @@ internal static class TaskbarController
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SystemParametersInfo(uint action, uint param, out NativeRect value, uint flags);
+    private static extern bool SystemParametersInfoGetWorkArea(uint action, uint param, out NativeRect value, uint flags);
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SystemParametersInfo(uint action, uint param, ref NativeRect value, uint flags);
+    private static extern bool SystemParametersInfoSetWorkArea(uint action, uint param, ref NativeRect value, uint flags);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr wParam, IntPtr lParam, uint flags, uint timeout, out IntPtr result);
