@@ -11,7 +11,7 @@
   general.dataset.preferencesPane = "general";
   const quickTools = document.createElement("div");
   quickTools.className = "preferences-quick-tools";
-  quickTools.innerHTML = '<span class="eyebrow">SYSTEM TOOLS</span><button type="button" id="launchTaskManagerFromSettings">Open Task Manager</button>';
+  quickTools.innerHTML = '<span class="eyebrow">QUICK ACTIONS</span><div class="preferences-quick-actions"><button type="button" id="chooseWallpaperFromSettings">Choose wallpaper</button><button type="button" id="launchTaskManagerFromSettings">Open Task Manager</button></div>';
   general.appendChild(quickTools);
   originalNodes.forEach(node => general.appendChild(node));
 
@@ -84,6 +84,9 @@
   };
   modal.querySelectorAll("[data-security-tab]").forEach(button => button.addEventListener("click", () => launchSecurity(button.dataset.securityTab)));
   $("#openFullSecurity")?.addEventListener("click", () => launchSecurity("overview"));
+  $("#chooseWallpaperFromSettings")?.addEventListener("click", () => {
+    $("#desktopWallpaperUpload")?.click();
+  });
   $("#launchTaskManagerFromSettings")?.addEventListener("click", () => {
     if (typeof openApp === "function") openApp("Task Manager", $("#openSettings"));
   });
