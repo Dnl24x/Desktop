@@ -25,6 +25,7 @@ public sealed class WindowsSystemBridge
     private string _updateStatus = JsonSerializer.Serialize(new { state = "idle", progress = 0, message = "Ready" });
     private readonly Dictionary<string, string> _installedAppShortcuts = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _installedAppProcessNames = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _installedAppNames = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _appCatalogLock = new();
 
     public string GetLatestReleaseJson()
@@ -204,6 +205,70 @@ public sealed class WindowsSystemBridge
             full.StartsWith(sysWow, StringComparison.OrdinalIgnoreCase);
     }
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint PrivateExtractIcons(string fileName, int iconIndex, int iconWidth, int iconHeight, [Out] IntPtr[] icons, [Out] uint[] iconIds, uint iconCount, uint flags);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool DestroyIcon(IntPtr icon);
+
+    private static string? ExtractIconDataUri(string path, int iconIndex = 0)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return null;
+        foreach (int size in new[] { 256, 128, 64, 32 })
+        {
+            IntPtr[] handles = { IntPtr.Zero };
+            uint[] iconIds = { 0 };
+            try
+            {
+                uint count = PrivateExtractIcons(path, iconIndex, size, size, handles, iconIds, 1, 0);
+                if (count == 0 || handles[0] == IntPtr.Zero) continue;
+                try
+                {
+                    using var icon = Icon.FromHandle(handles[0]);
+                    using var bitmap = icon.ToBitmap();
+                    if (bitmap.Width < 16 || bitmap.Height < 16) continue;
+                    using var stream = new MemoryStream();
+                    bitmap.Save(stream, ImageFormat.Png);
+                    return "data:image/png;base64," + Convert.ToBase64String(stream.ToArray());
+                }
+                finally { DestroyIcon(handles[0]); }
+            }
+            catch { if (handles[0] != IntPtr.Zero) DestroyIcon(handles[0]); }
+        }
+        try
+        {
+            using var extracted = Icon.ExtractAssociatedIcon(path);
+            if (extracted is null) return null;
+            using var bitmap = extracted.ToBitmap();
+            using var stream = new MemoryStream();
+            bitmap.Save(stream, ImageFormat.Png);
+            return "data:image/png;base64," + Convert.ToBase64String(stream.ToArray());
+        }
+        catch { return null; }
+    }
+
+    private static string? ExtractShortcutIcon(string? iconLocation, string target)
+    {
+        try
+        {
+            var location = Environment.ExpandEnvironmentVariables((iconLocation ?? string.Empty).Trim().Trim('"'));
+            int index = 0;
+            int comma = location.LastIndexOf(',');
+            if (comma > 0 && int.TryParse(location[(comma + 1)..].Trim(), out int parsedIndex))
+            {
+                index = parsedIndex;
+                location = location[..comma].Trim().Trim('"');
+            }
+            if (!string.IsNullOrWhiteSpace(location) && File.Exists(location))
+            {
+                var shortcutIcon = ExtractIconDataUri(location, index);
+                if (!string.IsNullOrWhiteSpace(shortcutIcon)) return shortcutIcon;
+            }
+        }
+        catch { }
+        return ExtractIconDataUri(target);
+    }
+
     public string GetInstalledAppsJson()
     {
         var programFolders = new[]
@@ -253,19 +318,7 @@ public sealed class WindowsSystemBridge
                 }
 
                 string id = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(identity)))[..20].ToLowerInvariant();
-                string? icon = null;
-                try
-                {
-                    using var extracted = Icon.ExtractAssociatedIcon(target);
-                    if (extracted is not null)
-                    {
-                        using var bitmap = extracted.ToBitmap();
-                        using var stream = new MemoryStream();
-                        bitmap.Save(stream, ImageFormat.Png);
-                        icon = "data:image/png;base64," + Convert.ToBase64String(stream.ToArray());
-                    }
-                }
-                catch { }
+                string? icon = ExtractShortcutIcon(Convert.ToString(link.IconLocation), target);
 
                 identityToId[identity] = id;
                 entries[id] = (name, icon, taskbarPinned);
@@ -355,10 +408,12 @@ public sealed class WindowsSystemBridge
         {
             _installedAppShortcuts.Clear();
             _installedAppProcessNames.Clear();
+            _installedAppNames.Clear();
             foreach (var pair in selected)
             {
                 if (launchTargets.TryGetValue(pair.Key, out var target)) _installedAppShortcuts[pair.Key] = target;
                 if (processNames.TryGetValue(pair.Key, out var processName)) _installedAppProcessNames[pair.Key] = processName;
+                _installedAppNames[pair.Key] = pair.Value.Name;
             }
         }
 
@@ -373,48 +428,132 @@ public sealed class WindowsSystemBridge
 
     private delegate bool EnumWindowsCallback(IntPtr window, IntPtr lParam);
     private const uint GwOwner = 4;
+    private const int SwRestore = 9;
 
     [DllImport("user32.dll")]
     private static extern bool EnumWindows(EnumWindowsCallback callback, IntPtr lParam);
-
     [DllImport("user32.dll")]
     private static extern bool IsWindowVisible(IntPtr window);
-
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetWindowTextLength(IntPtr window);
-
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowText(IntPtr window, StringBuilder text, int maxCount);
     [DllImport("user32.dll")]
     private static extern IntPtr GetWindow(IntPtr window, uint command);
-
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindowAsync(IntPtr window, int command);
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr window);
+
+    private static string ReadWindowTitle(IntPtr window)
+    {
+        int length = GetWindowTextLength(window);
+        if (length <= 0) return string.Empty;
+        var title = new StringBuilder(Math.Min(length + 1, 2048));
+        GetWindowText(window, title, title.Capacity);
+        return title.ToString().Trim();
+    }
+
+    private static bool WindowTitleMatchesApp(string title, string appName)
+    {
+        if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(appName)) return false;
+        return title.Equals(appName, StringComparison.OrdinalIgnoreCase) ||
+            title.StartsWith(appName + " - ", StringComparison.OrdinalIgnoreCase) ||
+            title.EndsWith(" - " + appName, StringComparison.OrdinalIgnoreCase);
+    }
 
     public string GetRunningAppsJson()
     {
-        var visibleProcessNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var visibleWindows = new List<(string ProcessName, string Title)>();
         EnumWindows((window, _) =>
         {
-            if (!IsWindowVisible(window) || GetWindow(window, GwOwner) != IntPtr.Zero || GetWindowTextLength(window) == 0)
-                return true;
+            if (!IsWindowVisible(window) || GetWindow(window, GwOwner) != IntPtr.Zero) return true;
+            string title = ReadWindowTitle(window);
+            if (string.IsNullOrWhiteSpace(title)) return true;
             GetWindowThreadProcessId(window, out uint processId);
             if (processId == 0) return true;
             try
             {
                 using var process = Process.GetProcessById((int)processId);
                 if (!IsHiddenLauncher(process.ProcessName))
-                    visibleProcessNames.Add(process.ProcessName);
+                    visibleWindows.Add((process.ProcessName, title));
             }
             catch { }
             return true;
         }, IntPtr.Zero);
 
-        List<string> runningIds;
+        var runningIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         lock (_appCatalogLock)
-            runningIds = _installedAppProcessNames
-                .Where(pair => visibleProcessNames.Contains(pair.Value))
-                .Select(pair => pair.Key)
-                .ToList();
+        {
+            foreach (var pair in _installedAppProcessNames)
+                if (visibleWindows.Any(window => window.ProcessName.Equals(pair.Value, StringComparison.OrdinalIgnoreCase)))
+                    runningIds.Add(pair.Key);
+            foreach (var pair in _installedAppNames)
+                if (visibleWindows.Any(window => WindowTitleMatchesApp(window.Title, pair.Value)))
+                    runningIds.Add(pair.Key);
+        }
         return JsonSerializer.Serialize(runningIds);
+    }
+
+    public bool ActivateInstalledApp(string appId)
+    {
+        string processName = string.Empty;
+        string appName = string.Empty;
+        lock (_appCatalogLock)
+        {
+            if (!_installedAppShortcuts.ContainsKey(appId ?? string.Empty))
+                throw new ArgumentException("This application is not in the current Windows app catalogue.", nameof(appId));
+            _installedAppProcessNames.TryGetValue(appId, out processName!);
+            _installedAppNames.TryGetValue(appId, out appName!);
+        }
+
+        var matches = new List<(IntPtr Handle, string Title)>();
+        EnumWindows((window, _) =>
+        {
+            if (!IsWindowVisible(window) || GetWindow(window, GwOwner) != IntPtr.Zero) return true;
+            string title = ReadWindowTitle(window);
+            GetWindowThreadProcessId(window, out uint processId);
+            if (processId == 0) return true;
+            try
+            {
+                using var process = Process.GetProcessById((int)processId);
+                bool processMatch = !string.IsNullOrWhiteSpace(processName) &&
+                    process.ProcessName.Equals(processName, StringComparison.OrdinalIgnoreCase);
+                if (processMatch || WindowTitleMatchesApp(title, appName))
+                    matches.Add((window, title));
+            }
+            catch { }
+            return true;
+        }, IntPtr.Zero);
+
+        var targetWindow = matches.OrderByDescending(match =>
+            string.Equals(match.Title, appName, StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
+        if (targetWindow.Handle != IntPtr.Zero)
+        {
+            ShowWindowAsync(targetWindow.Handle, SwRestore);
+            SetForegroundWindow(targetWindow.Handle);
+            return true;
+        }
+
+        // Avoid starting a second copy while the first process is still opening its window.
+        if (!string.IsNullOrWhiteSpace(processName))
+        {
+            try
+            {
+                foreach (var process in Process.GetProcessesByName(processName))
+                {
+                    using (process)
+                    {
+                        try { if (!process.HasExited) return true; }
+                        catch { }
+                    }
+                }
+            }
+            catch { }
+        }
+        return false;
     }
 
     public bool LaunchInstalledApp(string appId)

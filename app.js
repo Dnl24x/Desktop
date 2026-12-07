@@ -1318,42 +1318,119 @@ function openApp(name, sourceElement, preserveFilesPath = false) {
   playWindowArrival(appOriginElement);
 
   if (name === "App Library") {
-    let installed = window.WippixWindowsApps?.list?.() || [];
+    const cleanApps = list => {
+      const seen = new Set();
+      return (Array.isArray(list) ? list : [])
+        .filter(app => app && typeof app.id === "string" && typeof app.name === "string")
+        .map(app => ({ ...app, name: app.name.trim() }))
+        .filter(app => app.name && !/^unknown(?: app)?$/i.test(app.name) && !/\\?{2,}/.test(app.name))
+        .sort((a,b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }))
+        .filter(app => {
+          const key = app.name.toLocaleLowerCase();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+    };
+    let installed = cleanApps(window.WippixWindowsApps?.list?.() || []);
+    let activeFilter = "all";
     appContent.innerHTML = `
       <section class="windows-app-library">
-        <div class="wippix-app-toolbar"><strong>Installed Windows applications</strong><span>${installed.length} apps</span></div>
-        <input class="finder-search" type="search" data-library-search placeholder="Search installed apps…" aria-label="Search installed apps">
+        <div class="wippix-app-toolbar"><strong>Applications</strong><span data-library-count>${installed.length} apps</span></div>
+        <input class="finder-search" type="search" data-library-search placeholder="Search apps…" aria-label="Search installed apps">
+        <div class="windows-app-library-filters" role="group" aria-label="Filter applications">
+          <button type="button" data-library-filter="all" class="is-active" aria-pressed="true">All</button>
+          <button type="button" data-library-filter="running" aria-pressed="false">Running</button>
+          <button type="button" data-library-filter="pinned" aria-pressed="false">Pinned</button>
+        </div>
         <div class="start-menu-apps windows-app-library-grid" data-library-grid></div>
-        <p class="wippix-library-empty" data-library-empty ${installed.length ? "hidden" : ""}>No installed apps were found on this Windows account.</p>
+        <p class="wippix-library-empty" data-library-empty hidden>No matching apps.</p>
       </section>`;
     const grid = appContent.querySelector("[data-library-grid]");
     const empty = appContent.querySelector("[data-library-empty]");
+    const search = appContent.querySelector("[data-library-search]");
+    const count = appContent.querySelector("[data-library-count]");
+    const filters = [...appContent.querySelectorAll("[data-library-filter]")];
+    const fallbackLetter = name => {
+      const letter = String(name || "").trim().match(/[\\p{L}\\p{N}]/u);
+      return letter ? letter[0].toUpperCase() : "A";
+    };
     const renderLibrary = query => {
+      const running = new Set(window.WippixWindowsApps?.running?.() || []);
+      const pinnedNow = new Set(window.WippixWindowsApps?.pinned?.() || []);
+      let matches = installed.filter(app => !query || app.name.toLocaleLowerCase().includes(query));
+      if (activeFilter === "running") matches = matches.filter(app => running.has(app.id));
+      if (activeFilter === "pinned") matches = matches.filter(app => pinnedNow.has(app.id));
       grid.replaceChildren();
-      const matches = installed.filter(app => !query || app.name.toLowerCase().includes(query));
       matches.forEach(app => {
-        const item = document.createElement("button"); item.type = "button"; item.className = "start-menu-app"; item.dataset.windowsAppId = app.id;
-        const art = document.createElement("span"); art.className = "start-menu-app-icon";
-        if (app.icon) { const img = document.createElement("img"); img.src = app.icon; img.alt = ""; img.onerror = () => { img.remove(); art.textContent = (app.name || "A").trim().slice(0,1).toUpperCase(); }; art.append(img); } else art.textContent = (app.name || "A").trim().slice(0,1).toUpperCase();
-        const label = document.createElement("span"); label.textContent = app.name; item.append(art, label); grid.append(item);
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "start-menu-app" + (running.has(app.id) ? " is-running" : "");
+        item.dataset.windowsAppId = app.id;
+        item.title = app.name + (running.has(app.id) ? " · Running" : "");
+        const art = document.createElement("span");
+        art.className = "start-menu-app-icon";
+        if (app.icon) {
+          const img = document.createElement("img");
+          img.src = app.icon;
+          img.alt = "";
+          img.loading = "lazy";
+          img.decoding = "async";
+          img.onerror = () => { img.remove(); art.textContent = fallbackLetter(app.name); };
+          art.append(img);
+        } else art.textContent = fallbackLetter(app.name);
+        const label = document.createElement("span");
+        label.className = "windows-app-library-label";
+        label.textContent = app.name;
+        item.append(art, label);
+        grid.append(item);
       });
       empty.hidden = matches.length !== 0;
-      empty.textContent = installed.length ? "No matching apps." : "No installed apps were found on this Windows account.";
+      empty.textContent = activeFilter === "running" ? "No apps are currently running." :
+        activeFilter === "pinned" ? "No apps are pinned to the Wippix dock." :
+        installed.length ? "No apps match your search." : "No installed apps were found on this Windows account.";
+      if (count) count.textContent = installed.length + (installed.length === 1 ? " app" : " apps");
     };
+    const setFilter = filter => {
+      activeFilter = filter;
+      filters.forEach(button => {
+        const active = button.dataset.libraryFilter === filter;
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+      renderLibrary(search.value.trim().toLocaleLowerCase());
+    };
+    filters.forEach(button => button.addEventListener("click", () => setFilter(button.dataset.libraryFilter)));
     renderLibrary("");
-    const librarySearch = appContent.querySelector("[data-library-search]");
-    librarySearch.addEventListener("input", event => renderLibrary(event.target.value.trim().toLowerCase()));
+    search.addEventListener("input", event => renderLibrary(event.target.value.trim().toLocaleLowerCase()));
     window.WippixRefreshAppLibrary = () => {
-      installed = window.WippixWindowsApps?.list?.() || [];
-      renderLibrary(librarySearch.value.trim().toLowerCase());
-      const count = appContent.querySelector(".wippix-app-toolbar span");
-      if (count) count.textContent = installed.length + " apps";
+      installed = cleanApps(window.WippixWindowsApps?.list?.() || []);
+      renderLibrary(search.value.trim().toLocaleLowerCase());
     };
+    window.addEventListener("wippix:apps-running", () => {
+      if (activeFilter === "running") renderLibrary(search.value.trim().toLocaleLowerCase());
+      else {
+        const running = new Set(window.WippixWindowsApps?.running?.() || []);
+        grid.querySelectorAll("[data-windows-app-id]").forEach(item => {
+          item.classList.toggle("is-running", running.has(item.dataset.windowsAppId));
+        });
+      }
+    });
     grid.addEventListener("click", async event => {
       const item = event.target.closest("[data-windows-app-id]");
       if (!item) return;
-      try { await window.chrome?.webview?.hostObjects?.wippixSystem?.LaunchInstalledApp(item.dataset.windowsAppId); }
-      catch (error) { showToast("Could not launch app: " + (error?.message || "Windows app unavailable")); }
+      try {
+        const launcher = window.WippixWindowsApps?.launch;
+        if (typeof launcher === "function") await launcher(item.dataset.windowsAppId);
+        else {
+          const host = window.chrome?.webview?.hostObjects?.wippixSystem;
+          if (!host) throw new Error("Windows app launching is unavailable.");
+          if (!(typeof host.ActivateInstalledApp === "function" && await host.ActivateInstalledApp(item.dataset.windowsAppId)))
+            await host.LaunchInstalledApp(item.dataset.windowsAppId);
+        }
+      } catch (error) {
+        showToast("Could not open app: " + (error?.message || "Windows app unavailable"));
+      }
     });
   } else if (name === "Notes") {
     appContent.innerHTML = `

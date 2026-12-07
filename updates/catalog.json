@@ -1,5 +1,33 @@
 [
   {
+    "version": "0.5.6",
+    "date": "2026-12-07",
+    "sections": [
+      {
+        "title": "Dock and window focus",
+        "items": [
+          "Clicking a running desktop app now activates its existing window before considering a new launch",
+          "Improved live app detection using visible window titles as well as executable process names",
+          "Dock running-state refresh is faster and is shared with App Library filters"
+        ]
+      },
+      {
+        "title": "App Library and icons",
+        "items": [
+          "Rebuilt App Library filtering with All, Running and Pinned views and alphabetical ordering",
+          "Removed malformed and duplicate app labels from the visible library",
+          "Extracts larger Windows application icon resources where available and uses clearer fallbacks"
+        ]
+      },
+      {
+        "title": "Wippix window controls",
+        "items": [
+          "Corrected the Wippix window traffic-light buttons so close, minimize and maximize controls render consistently"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.5.5.1",
     "date": "2026-12-07",
     "sections": [

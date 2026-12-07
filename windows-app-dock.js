@@ -31,8 +31,18 @@
     } else art.innerHTML = fallbackIcon(app.name);
     button.append(art);
     button.addEventListener("click", async () => {
-      try { const host = bridge(); if (!host || typeof host.LaunchInstalledApp !== "function") throw new Error("Windows app launching is unavailable."); await host.LaunchInstalledApp(app.id); }
-      catch (error) { window.dispatchEvent(new CustomEvent("wippix:toast",{detail:{message:"Could not launch "+app.name+": "+(error?.message || "Windows app unavailable")}})); }
+      try {
+        const host = bridge();
+        if (!host || typeof host.LaunchInstalledApp !== "function") throw new Error("Windows app launching is unavailable.");
+        if (typeof host.ActivateInstalledApp === "function" && await host.ActivateInstalledApp(app.id)) {
+          await refreshRunning();
+          return;
+        }
+        await host.LaunchInstalledApp(app.id);
+        window.setTimeout(refreshRunning, 900);
+      } catch (error) {
+        window.dispatchEvent(new CustomEvent("wippix:toast",{detail:{message:"Could not open "+app.name+": "+(error?.message || "Windows app unavailable")}}));
+      }
     });
     button.addEventListener("contextmenu", event => {
       event.preventDefault();
@@ -71,6 +81,7 @@
       const ids = JSON.parse(await host.GetRunningAppsJson()) || [];
       running = new Set(Array.isArray(ids) ? ids : []);
       render();
+      window.dispatchEvent(new CustomEvent("wippix:apps-running", { detail: { ids: [...running] } }));
     } catch (error) { console.warn("Could not refresh running Windows apps.", error); }
   }
   async function init() {
@@ -84,11 +95,26 @@
       window.WippixWindowsApps = {
         list: () => catalog.slice(),
         pin: id => { if (catalog.some(app => app.id === id) && !pinned.includes(id)) { pinned.push(id); render(); } },
-        unpin: id => { pinned = pinned.filter(item => item !== id); render(); }
+        unpin: id => { pinned = pinned.filter(item => item !== id); render(); },
+        pinned: () => pinned.slice(),
+        running: () => [...running],
+        launch: async id => {
+          const app = catalog.find(item => item.id === id);
+          if (!app) throw new Error("This app is no longer in the Windows catalogue.");
+          const system = bridge();
+          if (!system || typeof system.LaunchInstalledApp !== "function") throw new Error("Windows app launching is unavailable.");
+          if (typeof system.ActivateInstalledApp === "function" && await system.ActivateInstalledApp(id)) {
+            await refreshRunning();
+            return true;
+          }
+          const result = await system.LaunchInstalledApp(id);
+          window.setTimeout(refreshRunning, 900);
+          return result;
+        }
       };
       window.dispatchEvent(new CustomEvent("wippix:apps-ready",{detail:{count:catalog.length}}));
       await refreshRunning();
-      window.setInterval(refreshRunning, 15000);
+      window.setInterval(refreshRunning, 3000);
     } catch (error) {
       console.warn("Windows app discovery unavailable.", error);
       window.dispatchEvent(new CustomEvent("wippix:toast",{detail:{message:"Windows apps could not be loaded into the dock."}}));
