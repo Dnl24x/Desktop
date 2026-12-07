@@ -1,29 +1,23 @@
 [
   {
-    "version": "0.5.5",
+    "version": "0.5.4.1",
     "date": "2026-12-07",
     "sections": [
       {
-        "title": "Windows apps on the Wippix dock",
+        "title": "Windows app migration",
         "items": [
-          "The dock now discovers installed Windows applications and can launch them directly",
-          "The Start menu includes an installed Windows app library",
-          "Right-click a dock app to unpin it"
+          "Wippix reads installed desktop applications and Microsoft Store apps from Windows",
+          "Apps already pinned to the Windows taskbar are imported into the Wippix dock on first launch",
+          "Currently running desktop apps appear in the dock while they are open",
+          "The App Library lists installed Windows applications and launches them directly",
+          "Existing Windows taskbar pins and shortcuts are left unchanged"
         ]
       },
       {
-        "title": "Finder uses your real Windows files",
+        "title": "Cleaner desktop",
         "items": [
-          "Finder opens your actual Windows folders, drives and files",
-          "Browse folders, search the current folder, create folders and text files, rename items, delete items and open files",
-          "Windows Explorer and the underlying Windows file system remain intact"
-        ]
-      },
-      {
-        "title": "Update check reliability",
-        "items": [
-          "Update checks now retrieve stable release details through the native Windows host",
-          "Installer downloads continue to be verified against the published SHA-256 digest"
+          "Removed the preloaded desktop shortcuts so the Wippix desktop starts without demo app icons",
+          "Removed sample Music, Gallery and Browser shortcuts from the Start menu; installed Windows apps are shown in App Library"
         ]
       }
     ]

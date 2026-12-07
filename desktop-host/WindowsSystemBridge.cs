@@ -23,6 +23,7 @@ public sealed class WindowsSystemBridge
     private string? _downloadedUpdatePath;
     private string _updateStatus = JsonSerializer.Serialize(new { state = "idle", progress = 0, message = "Ready" });
     private readonly Dictionary<string, string> _installedAppShortcuts = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _installedAppProcessNames = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _appCatalogLock = new();
 
     public string GetLatestReleaseJson()
@@ -175,68 +176,159 @@ public sealed class WindowsSystemBridge
 
     public string GetInstalledAppsJson()
     {
-        var folders = new[]
+        var programFolders = new[]
         {
             Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
             Environment.GetFolderPath(Environment.SpecialFolder.Programs)
-        }.Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase);
+        }.Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var taskbarFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "Microsoft", "Internet Explorer", "Quick Launch", "User Pinned", "TaskBar");
         var shellType = Type.GetTypeFromProgID("WScript.Shell");
         if (shellType is null) return "[]";
         dynamic shell = Activator.CreateInstance(shellType)!;
-        var apps = new List<(string Name, object Payload)>();
-        var targets = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var folder in folders)
+        var entries = new Dictionary<string, (string Name, string? Icon, bool TaskbarPinned)>(StringComparer.OrdinalIgnoreCase);
+        var identityToId = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var launchTargets = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var processNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        void AddShortcut(string shortcut, bool taskbarPinned)
         {
-            foreach (var shortcut in Directory.EnumerateFiles(folder, "*.lnk", SearchOption.AllDirectories))
+            try
             {
+                dynamic link = shell.CreateShortcut(shortcut);
+                string target = Convert.ToString(link.TargetPath) ?? string.Empty;
+                string arguments = Convert.ToString(link.Arguments) ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(target)) return;
+                string name = Path.GetFileNameWithoutExtension(shortcut);
+                if (string.IsNullOrWhiteSpace(name) || name.StartsWith("Uninstall", StringComparison.OrdinalIgnoreCase)) return;
+                string identity = (target + "|" + arguments).ToLowerInvariant();
+                if (identityToId.TryGetValue(identity, out string? existingId))
+                {
+                    if (taskbarPinned)
+                    {
+                        var existing = entries[existingId];
+                        entries[existingId] = (existing.Name, existing.Icon, true);
+                    }
+                    return;
+                }
+                string id = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(identity)))[..20].ToLowerInvariant();
+                string? icon = null;
                 try
                 {
-                    dynamic link = shell.CreateShortcut(shortcut);
-                    string target = Convert.ToString(link.TargetPath) ?? string.Empty;
-                    if (string.IsNullOrWhiteSpace(target)) continue;
-                    string name = Path.GetFileNameWithoutExtension(shortcut);
-                    if (string.IsNullOrWhiteSpace(name) || name.StartsWith("Uninstall", StringComparison.OrdinalIgnoreCase)) continue;
-                    string identity = (target + "|" + Convert.ToString(link.Arguments)).ToLowerInvariant();
-                    if (!seen.Add(identity)) continue;
-                    string id = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(shortcut.ToLowerInvariant())))[..20].ToLowerInvariant();
-                    string? icon = null;
-                    try
+                    using var extracted = File.Exists(target) ? Icon.ExtractAssociatedIcon(target) : null;
+                    if (extracted is not null)
                     {
-                        using var extracted = File.Exists(target) ? Icon.ExtractAssociatedIcon(target) : null;
-                        if (extracted is not null)
-                        {
-                            using var bitmap = extracted.ToBitmap();
-                            using var stream = new MemoryStream();
-                            bitmap.Save(stream, ImageFormat.Png);
-                            icon = "data:image/png;base64," + Convert.ToBase64String(stream.ToArray());
-                        }
+                        using var bitmap = extracted.ToBitmap();
+                        using var stream = new MemoryStream();
+                        bitmap.Save(stream, ImageFormat.Png);
+                        icon = "data:image/png;base64," + Convert.ToBase64String(stream.ToArray());
                     }
-                    catch { }
-                    targets[id] = shortcut;
-                    apps.Add((name, (object)new { id, name, icon }));
                 }
                 catch { }
+                identityToId[identity] = id;
+                entries[id] = (name, icon, taskbarPinned);
+                launchTargets[id] = shortcut;
+                if (Path.GetExtension(target).Equals(".exe", StringComparison.OrdinalIgnoreCase))
+                    processNames[id] = Path.GetFileNameWithoutExtension(target);
             }
+            catch { }
         }
+
+        foreach (var folder in programFolders)
+        {
+            try { foreach (var shortcut in Directory.EnumerateFiles(folder, "*.lnk", SearchOption.AllDirectories)) AddShortcut(shortcut, false); }
+            catch { }
+        }
+        // Read the user's existing taskbar shortcuts without modifying or removing them.
+        if (Directory.Exists(taskbarFolder))
+        {
+            try { foreach (var shortcut in Directory.EnumerateFiles(taskbarFolder, "*.lnk", SearchOption.TopDirectoryOnly)) AddShortcut(shortcut, true); }
+            catch { }
+        }
+
+        // Include packaged Microsoft Store apps that do not have ordinary Start Menu shortcuts.
+        try
+        {
+            using var process = new Process
+            {
+                StartInfo = new ProcessStartInfo
+                {
+                    FileName = "powershell.exe",
+                    Arguments = "-NoProfile -NonInteractive -Command \"Get-StartApps | Select-Object Name, AppID | ConvertTo-Json -Compress\"",
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = false
+                }
+            };
+            process.Start();
+            var outputTask = process.StandardOutput.ReadToEndAsync();
+            if (process.WaitForExit(12000) && process.ExitCode == 0)
+            {
+                string output = outputTask.GetAwaiter().GetResult();
+                if (!string.IsNullOrWhiteSpace(output))
+                {
+                    using var document = JsonDocument.Parse(output);
+                    var appItems = document.RootElement.ValueKind == JsonValueKind.Array
+                        ? document.RootElement.EnumerateArray().ToArray()
+                        : new[] { document.RootElement };
+                    foreach (var item in appItems)
+                    {
+                        if (item.ValueKind != JsonValueKind.Object) continue;
+                        string name = item.TryGetProperty("Name", out var nameValue) ? nameValue.GetString() ?? string.Empty : string.Empty;
+                        string appId = item.TryGetProperty("AppID", out var idValue) ? idValue.GetString() ?? string.Empty : string.Empty;
+                        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(appId)) continue;
+                        string id = "uwp-" + Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(appId.ToLowerInvariant())))[..20].ToLowerInvariant();
+                        entries[id] = (name, null, false);
+                        launchTargets[id] = "uwp:" + appId;
+                    }
+                }
+            }
+            else if (!process.HasExited) process.Kill(true);
+        }
+        catch { }
+
         lock (_appCatalogLock)
         {
             _installedAppShortcuts.Clear();
-            foreach (var pair in targets) _installedAppShortcuts[pair.Key] = pair.Value;
+            _installedAppProcessNames.Clear();
+            foreach (var pair in launchTargets) _installedAppShortcuts[pair.Key] = pair.Value;
+            foreach (var pair in processNames) _installedAppProcessNames[pair.Key] = pair.Value;
         }
-        return JsonSerializer.Serialize(apps.OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase).Take(48).Select(item => item.Payload));
+        return JsonSerializer.Serialize(entries.OrderBy(item => item.Value.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(item => new { id = item.Key, name = item.Value.Name, icon = item.Value.Icon, taskbarPinned = item.Value.TaskbarPinned }));
+    }
+
+    public string GetRunningAppsJson()
+    {
+        var runningNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var process in Process.GetProcesses())
+        {
+            try { runningNames.Add(process.ProcessName); }
+            catch { }
+            finally { process.Dispose(); }
+        }
+        List<string> runningIds;
+        lock (_appCatalogLock)
+            runningIds = _installedAppProcessNames.Where(pair => runningNames.Contains(pair.Value)).Select(pair => pair.Key).ToList();
+        return JsonSerializer.Serialize(runningIds);
     }
 
     public bool LaunchInstalledApp(string appId)
     {
-        string shortcut;
+        string target;
         lock (_appCatalogLock)
         {
-            if (!_installedAppShortcuts.TryGetValue(appId ?? string.Empty, out shortcut!))
+            if (!_installedAppShortcuts.TryGetValue(appId ?? string.Empty, out target!))
                 throw new ArgumentException("This application is not in the current Windows app catalogue.", nameof(appId));
         }
-        if (!File.Exists(shortcut)) throw new FileNotFoundException("The Windows app shortcut is no longer available.", shortcut);
-        Process.Start(new ProcessStartInfo(shortcut) { UseShellExecute = true });
+        if (target.StartsWith("uwp:", StringComparison.Ordinal))
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", "shell:AppsFolder\\" + target[4..]) { UseShellExecute = true });
+            return true;
+        }
+        if (!File.Exists(target)) throw new FileNotFoundException("The Windows app shortcut is no longer available.", target);
+        Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
         return true;
     }
 

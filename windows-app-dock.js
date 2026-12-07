@@ -8,14 +8,15 @@
   const fallbackIcon = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="38" height="38" rx="10" fill="currentColor" opacity=".16"/><path d="M15 15h18v18H15z" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M19 21h10M19 26h10" stroke="currentColor" stroke-width="2"/></svg>';
   let catalog = [];
   let pinned = [];
+  let running = new Set();
   try { pinned = JSON.parse(localStorage.getItem(KEY) || "null") || []; } catch { pinned = []; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(pinned)); } catch {} }
   function makeButton(app) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "dock-app windows-installed-app";
+    button.className = "dock-app windows-installed-app" + (running.has(app.id) && !pinned.includes(app.id) ? " is-running" : "");
     button.dataset.windowsAppId = app.id;
-    button.title = app.name + " · Right-click to unpin";
+    button.title = app.name + (pinned.includes(app.id) ? " · Right-click to remove from Wippix dock" : " · Currently running");
     button.setAttribute("aria-label", "Launch " + app.name);
     const art = document.createElement("span");
     art.className = "windows-app-art";
@@ -44,11 +45,20 @@
     dock.querySelectorAll(".windows-installed-app").forEach(item => item.remove());
     const byId = new Map(catalog.map(app => [app.id, app]));
     pinned = pinned.filter(id => byId.has(id));
-    for (const id of pinned) {
+    for (const id of new Set([...pinned, ...running])) {
       const app = byId.get(id);
       if (app) dock.append(makeButton(app));
     }
     save();
+  }
+  async function refreshRunning() {
+    const host = bridge();
+    if (!host || typeof host.GetRunningAppsJson !== "function") return;
+    try {
+      const ids = JSON.parse(await host.GetRunningAppsJson()) || [];
+      running = new Set(Array.isArray(ids) ? ids : []);
+      render();
+    } catch (error) { console.warn("Could not refresh running Windows apps.", error); }
   }
   async function init() {
     const host = bridge();
@@ -56,7 +66,7 @@
     try {
       catalog = JSON.parse(await host.GetInstalledAppsJson()) || [];
       if (!Array.isArray(catalog)) catalog = [];
-      if (!pinned.length) pinned = catalog.slice(0, 10).map(app => app.id);
+      if (localStorage.getItem(KEY) === null) pinned = catalog.filter(app => app.taskbarPinned).map(app => app.id);
       render();
       window.WippixWindowsApps = {
         list: () => catalog.slice(),
@@ -64,6 +74,8 @@
         unpin: id => { pinned = pinned.filter(item => item !== id); render(); }
       };
       window.dispatchEvent(new CustomEvent("wippix:apps-ready",{detail:{count:catalog.length}}));
+      await refreshRunning();
+      window.setInterval(refreshRunning, 5000);
     } catch (error) {
       console.warn("Windows app discovery unavailable.", error);
       window.dispatchEvent(new CustomEvent("wippix:toast",{detail:{message:"Windows apps could not be loaded into the dock."}}));

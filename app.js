@@ -670,13 +670,13 @@ function openRecycleBin(event) {
 
   if (!alreadyOpen) playWindowArrival(appOriginElement);
 }
-$("#recycleBin").addEventListener("click", openRecycleBin);
+$("#recycleBin")?.addEventListener("click", openRecycleBin);
 $("#dockBinButton").addEventListener("click", openRecycleBin);
-$("#recycleBin").addEventListener("dragover", event => {
+$("#recycleBin")?.addEventListener("dragover", event => {
   event.preventDefault();
   event.dataTransfer.dropEffect = "move";
 });
-$("#recycleBin").addEventListener("drop", event => {
+$("#recycleBin")?.addEventListener("drop", event => {
   event.preventDefault();
   const id = event.dataTransfer.getData("desktop-widget-id");
   const card = queryAll(".placed-widget", placedWidgets).find(item => item.dataset.id === id);
@@ -1317,7 +1317,38 @@ function openApp(name, sourceElement, preserveFilesPath = false) {
   appTitle.textContent = name;
   playWindowArrival(appOriginElement);
 
-  if (name === "Notes") {
+  if (name === "App Library") {
+    const installed = window.WippixWindowsApps?.list?.() || [];
+    appContent.innerHTML = `
+      <section class="windows-app-library">
+        <div class="wippix-app-toolbar"><strong>Installed Windows applications</strong><span>${installed.length} apps</span></div>
+        <input class="finder-search" type="search" data-library-search placeholder="Search installed apps…" aria-label="Search installed apps">
+        <div class="start-menu-apps windows-app-library-grid" data-library-grid></div>
+        <p class="wippix-library-empty" data-library-empty ${installed.length ? "hidden" : ""}>No installed apps were found on this Windows account.</p>
+      </section>`;
+    const grid = appContent.querySelector("[data-library-grid]");
+    const empty = appContent.querySelector("[data-library-empty]");
+    const renderLibrary = query => {
+      grid.replaceChildren();
+      const matches = installed.filter(app => !query || app.name.toLowerCase().includes(query));
+      matches.forEach(app => {
+        const item = document.createElement("button"); item.type = "button"; item.className = "start-menu-app"; item.dataset.windowsAppId = app.id;
+        const art = document.createElement("span"); art.className = "start-menu-app-icon";
+        if (app.icon) { const img = document.createElement("img"); img.src = app.icon; img.alt = ""; art.append(img); } else art.textContent = "▣";
+        const label = document.createElement("span"); label.textContent = app.name; item.append(art, label); grid.append(item);
+      });
+      empty.hidden = matches.length !== 0;
+      empty.textContent = installed.length ? "No matching apps." : "No installed apps were found on this Windows account.";
+    };
+    renderLibrary("");
+    appContent.querySelector("[data-library-search]").addEventListener("input", event => renderLibrary(event.target.value.trim().toLowerCase()));
+    grid.addEventListener("click", async event => {
+      const item = event.target.closest("[data-windows-app-id]");
+      if (!item) return;
+      try { await window.chrome?.webview?.hostObjects?.wippixSystem?.LaunchInstalledApp(item.dataset.windowsAppId); }
+      catch (error) { showToast("Could not launch app: " + (error?.message || "Windows app unavailable")); }
+    });
+  } else if (name === "Notes") {
     appContent.innerHTML = `
       <section class="wippix-notes-app">
         <div class="wippix-app-toolbar">
@@ -1447,8 +1478,9 @@ queryAll("[data-open]").forEach(button => {
 });
 
 const pinnedAppsKey = "desktop.pinned-apps.v1";
-const appNames = ["Files", "Browser", "Gallery", "Music", "Notes", "Settings", "Task Manager", "Security"];
+const appNames = ["App Library", "Files", "Browser", "Gallery", "Music", "Notes", "Settings", "Task Manager", "Security"];
 const appIconNames = {
+  "App Library": "finder",
   Files: "finder",
   Browser: "safari",
   Gallery: "photos",
@@ -1810,31 +1842,13 @@ function openStartMenu() {
       <span aria-hidden="true">⌕</span>
       <input id="startMenuSearch" type="search" placeholder="Search apps" autocomplete="off">
     </label>
-    <div class="start-menu-section-title"><strong>Pinned</strong><span>Apps</span></div>
+    <div class="start-menu-section-title"><strong>Apps</strong><span>Windows</span></div>
     <div class="start-menu-apps">
-      <button class="start-menu-app" type="button" data-start-item data-start-app="Files" data-search="files file manager">
-        <span class="start-menu-app-icon wippix-icon wippix-icon-finder" aria-hidden="true"></span><span>Files</span>
-      </button>
-      <button class="start-menu-app" type="button" data-start-item data-start-app="Browser" data-search="browser internet web">
-        <span class="start-menu-app-icon wippix-icon wippix-icon-safari" aria-hidden="true"></span><span>Browser</span>
-      </button>
-      <button class="start-menu-app" type="button" data-start-item data-start-app="Gallery" data-search="gallery photos images">
-        <span class="start-menu-app-icon wippix-icon wippix-icon-photos" aria-hidden="true"></span><span>Gallery</span>
-      </button>
-      <button class="start-menu-app" type="button" data-start-item data-start-app="Music" data-search="music audio">
-        <span class="start-menu-app-icon wippix-icon wippix-icon-music" aria-hidden="true"></span><span>Music</span>
-      </button>
-      <button class="start-menu-app" type="button" data-start-item data-start-app="Notes" data-search="notes text">
-        <span class="start-menu-app-icon wippix-icon wippix-icon-notes" aria-hidden="true"></span><span>Notes</span>
+      <button class="start-menu-app" type="button" data-start-item data-start-app="App Library" data-search="app library all installed windows apps">
+        <span class="start-menu-app-icon" aria-hidden="true">▦</span><span>App Library</span>
       </button>
       <button class="start-menu-app" type="button" data-start-item data-start-action="settings" data-start-app="Settings" data-search="settings preferences">
         <span class="start-menu-app-icon wippix-icon wippix-icon-system-settings" aria-hidden="true"></span><span>Settings</span>
-      </button>
-      <button class="start-menu-app" type="button" data-start-item data-start-app="Task Manager" data-search="task manager processes performance startup services">
-        <span class="start-menu-app-icon system-app-glyph" aria-hidden="true">▤</span><span>Task Manager</span>
-      </button>
-      <button class="start-menu-app" type="button" data-start-item data-start-app="Security" data-search="security protection firewall device account">
-        <span class="start-menu-app-icon system-app-glyph security-glyph" aria-hidden="true">◇</span><span>Security</span>
       </button>
     </div>
     <p class="start-menu-empty" hidden>No apps found</p>
@@ -1844,13 +1858,7 @@ function openStartMenu() {
     </div>
   `;
   document.body.appendChild(startMenuPanel);
-  const installedApps = window.WippixWindowsApps?.list?.() || [];
-  if (installedApps.length) {
-    const heading = document.createElement("div"); heading.className = "start-menu-section-title"; heading.innerHTML = "<strong>Windows apps</strong><span>Installed</span>";
-    const grid = document.createElement("div"); grid.className = "start-menu-apps start-menu-windows-apps";
-    installedApps.forEach(app => { const item = document.createElement("button"); item.className = "start-menu-app"; item.type = "button"; item.dataset.startItem = ""; item.dataset.windowsAppId = app.id; item.dataset.search = app.name.toLowerCase(); const art = document.createElement("span"); art.className = "start-menu-app-icon"; if (app.icon) { const img = document.createElement("img"); img.src = app.icon; img.alt = ""; art.append(img); } else art.textContent = "▣"; const label = document.createElement("span"); label.textContent = app.name; item.append(art,label); grid.append(item); });
-    $(".start-menu-footer", startMenuPanel).before(heading, grid);
-  }
+  // Installed Windows apps are opened from App Library; no demo app shortcuts are injected here.
   // Commit the hidden starting styles before applying the open state.
   void startMenuPanel.offsetWidth;
   startMenuButton.setAttribute("aria-expanded", "true");
