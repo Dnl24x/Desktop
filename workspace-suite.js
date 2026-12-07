@@ -157,7 +157,7 @@
       if (!switcher) {
         switcher = document.createElement("div");
         switcher.className = "wippix-window-switcher";
-        switcher.innerHTML = '<span>OPEN APPS</span><strong></strong><small>Release Alt to open · Esc to cancel</small>';
+        switcher.innerHTML = '<span>OPEN APPS</span><strong></strong><small>Release Ctrl + Alt to open · Esc to cancel</small>';
         document.body.appendChild(switcher);
         const activeName = $("#appWindowTitle")?.textContent;
         const activeIndex = switcherApps.indexOf(activeName);
@@ -182,11 +182,11 @@
       }
     }
     document.addEventListener("keyup", event => {
-      if (event.key === "Alt") launchSelectedApp();
+      if (!event.altKey && !event.ctrlKey) launchSelectedApp();
     });
     document.addEventListener("keydown", event => {
-      if (event.altKey && event.key === "Tab") {
-        event.preventDefault(); cycleWindow(event.shiftKey);
+      if (event.ctrlKey && event.altKey && !event.shiftKey && event.key.toLowerCase() === "w") {
+        event.preventDefault(); cycleWindow(false);
       }
       if (event.key === "Escape" && switcher) {
         switcher.classList.remove("is-visible");
