@@ -171,7 +171,7 @@ internal sealed class DesktopLayerForm : Form
 
         if (message.Msg == WmDisplayChange && _attachedToDesktop && !IsDisposed)
         {
-            BeginInvoke(() =>
+            BeginInvoke(new Action(() =>
             {
                 var size = Screen.PrimaryScreen?.Bounds.Size ?? SystemInformation.PrimaryMonitorSize;
                 SetWindowPos(
@@ -182,7 +182,7 @@ internal sealed class DesktopLayerForm : Form
                     size.Width,
                     size.Height,
                     SwpNoActivate | SwpShowWindow);
-            });
+            }));
         }
     }
 
