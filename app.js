@@ -1140,7 +1140,7 @@ function renderSystemApp(name) {
   const isTaskManager = name === "Task Manager";
   const tabs = isTaskManager
     ? ["Processes", "Performance", "App history", "Startup apps", "Users", "Details", "Services"]
-    : ["Overview", "Device security", "Protection history", "Firewall & network", "App & browser control", "Account protection"];
+    : ["Overview", "Device security", "Protection history", "Firewall & network", "App & browser control", "Account protection", "Privacy"];
   const key = isTaskManager ? "task-manager" : "security";
   appContent.innerHTML = `
     <section class="wippix-system-app wippix-system-app-${key}" aria-label="${name}">
