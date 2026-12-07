@@ -94,6 +94,15 @@
     const header = $(".settings-header", modal);
     if (!header) throw new Error("Settings header is missing; refusing to move controls.");
 
+    // The preferences enhancer groups the original controls inside one General pane.
+    // Flatten that wrapper before classifying so desktop and lock controls can be
+    // distributed into their own categories instead of moving together.
+    const generalPreferencesPane = modal.querySelector('.preferences-pane[data-preferences-pane="general"]');
+    if (generalPreferencesPane) {
+      [...generalPreferencesPane.children].forEach(node => modal.insertBefore(node, generalPreferencesPane));
+      generalPreferencesPane.remove();
+    }
+
     const original = [...modal.children].filter(node => node !== header);
     const shell = document.createElement("div");
     shell.className = "experience-settings-shell";
@@ -138,6 +147,7 @@
     });
 
     const classify = node => {
+      if (node.classList.contains("preferences-quick-tools")) return "desktop";
       const ids = [...node.querySelectorAll("[id]"), ...(node.id ? [node] : [])].map(el => el.id);
       if (ids.some(id => ["startupLockToggle","lockDepthToggle","lockWidgetsToggle","lockNotificationsToggle","lockWallpaperSelect","lockWallpaperUpload","lockGreetingInput","lockAccountInput","lockCredentialType"].includes(id)) || node.classList.contains("lock-settings-group")) return "lock";
       if (ids.some(id => ["desktopIconScale","dockScale","dockMagnificationToggle","wallpaperSelect","desktopWallpaperUpload","clearDesktopWallpaper"].includes(id))) return "desktop";
