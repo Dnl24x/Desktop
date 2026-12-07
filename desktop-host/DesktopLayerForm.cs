@@ -125,7 +125,7 @@ internal sealed class DesktopLayerForm : Form
 
         e.Cancel = true;
 
-        if (uri.Scheme is Uri.UriSchemeHttps or Uri.UriSchemeHttp)
+        if (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
         {
             try
             {
