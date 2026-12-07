@@ -38,7 +38,7 @@ foreach ($entry in $backup.Registry) {
         }
 
         try {
-            $kind = [Microsoft.Win32.RegistryValueKind][Enum]::Parse([Microsoft.Win32.RegistryValueKind], [string]$entry.Kind)
+            $kind = [Enum]::Parse([Microsoft.Win32.RegistryValueKind], [string]$entry.Kind)
             $value = $entry.Value
 
             switch ($kind) {
@@ -76,13 +76,4 @@ if ($backup.WallpaperBackupPath -and $backup.OriginalWallpaperPath -and
     }
 }
 
-# Ask Windows to refresh per-user appearance settings.
-if (-not ('Wippix.NativeMethods' -as [type])) {
-    Add-Type -Namespace Wippix -Name NativeMethods -MemberDefinition @'
-[System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
-public static extern bool SystemParametersInfo(int action, int param, System.IntPtr value, int winIni);
-'@
-}
-[void][Wippix.NativeMethods]::SystemParametersInfo(0x0014, 0, [IntPtr]::Zero, 0x01 -bor 0x02)
-
-Write-Output 'Windows appearance settings have been restored from the selected Wippix backup.'
+Write-Output 'Windows appearance settings have been restored from the selected Wippix backup. Sign out and back in if Windows does not refresh every visual change immediately.'
