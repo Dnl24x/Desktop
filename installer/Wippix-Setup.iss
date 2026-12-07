@@ -26,7 +26,7 @@ Uninstallable=yes
 UninstallDisplayName=Wippix Desktop Skin
 CloseApplications=yes
 RestartApplications=no
-CloseApplicationsFilter=*.exe
+CloseApplicationsFilter=WippixDesktopHost.exe
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -34,7 +34,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Files]
 Source: "Install-Wippix.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "Recovery-Guide.txt"; DestDir: "{app}"; Flags: ignoreversion
-Source: "scripts\\Stop-WippixHostForSetup.ps1"; Flags: dontcopy
+Source: "scripts\Stop-WippixHostForSetup.ps1"; Flags: dontcopy
 Source: "scripts\*.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "HostBuild\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "WebView2Setup.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -65,8 +65,8 @@ var
 begin
   Result := '';
   ExtractTemporaryFile('Stop-WippixHostForSetup.ps1');
-  ScriptPath := ExpandConstant('{tmp}\\Stop-WippixHostForSetup.ps1');
-  PowerShellPath := ExpandConstant('{sys}\\WindowsPowerShell\\v1.0\\powershell.exe');
+  ScriptPath := ExpandConstant('{tmp}\Stop-WippixHostForSetup.ps1');
+  PowerShellPath := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
   Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + ScriptPath + '"';
   if not Exec(PowerShellPath, Params, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
     Result := 'Wippix could not be closed before the update. Close Wippix and try again.';
