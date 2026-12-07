@@ -26,9 +26,6 @@ UninstallDisplayName=Wippix Desktop Skin
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
-[Tasks]
-Name: "startmenuicon"; Description: "Create Start Menu shortcuts"; GroupDescription: "Shortcuts:"; Flags: checkedonce
-
 [Files]
 Source: "Install-Wippix.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "scripts\*.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
@@ -44,19 +41,28 @@ Source: "..\public\*"; DestDir: "{app}\desktop\public"; Flags: ignoreversion rec
 Source: "..\updates\*"; DestDir: "{app}\desktop\updates"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
 
 [Icons]
-Name: "{group}\Revert to Windows 11"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\Revert-Wippix.ps1"""; WorkingDir: "{app}\scripts"; Tasks: startmenuicon
+Name: "{group}\Revert to Windows 11"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\Revert-Wippix.ps1"""; WorkingDir: "{app}\scripts"
+Name: "{group}\Wippix Recovery Backups"; Filename: "{sys}\explorer.exe"; Parameters: """{localappdata}\WippixSkin\Backups"""
 
 [UninstallRun]
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File ""{app}\scripts\Revert-Wippix.ps1"""; Flags: runhidden waituntilterminated
 
 [Code]
+function InitializeSetup(): Boolean;
+begin
+  Result := MsgBox(
+    'Before Wippix changes Windows, it will save the original appearance settings and verify that backup. If setup fails, it will attempt to restore those settings.' + #13#10 + #13#10 +
+    'Important: this is an appearance backup, NOT a complete Windows or personal-file backup. For this first test, use a virtual machine and take a VM snapshot/checkpoint before installing. That snapshot is your full-machine rollback.' + #13#10 + #13#10 +
+    'Continue with Wippix installation?',
+    mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;
   PowerShellPath: String;
   Params: String;
   BootstrapperPath: String;
-  HostPath: String;
 begin
   if CurStep = ssPostInstall then
   begin
@@ -72,7 +78,7 @@ begin
 
     DeleteFile(BootstrapperPath);
 
-    WizardForm.StatusLabel.Caption := 'Applying Wippix and starting the desktop layer...';
+    WizardForm.StatusLabel.Caption := 'Creating and verifying the appearance backup, then applying Wippix...';
     PowerShellPath := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
     Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
       ExpandConstant('{app}\scripts\Install-Wippix.ps1') + '"';
@@ -84,14 +90,22 @@ begin
     if ResultCode <> 0 then
       RaiseException('Wippix setup did not complete. The installer attempted to restore your original appearance. Your backup has been kept for recovery.');
 
-    HostPath := ExpandConstant('{app}\WippixDesktopHost.exe');
-    if not Exec(HostPath, '', ExpandConstant('{app}'), SW_HIDE, ewNoWait, ResultCode) then
+    WizardForm.StatusLabel.Caption := 'Starting Wippix and checking that it stays running...';
+    Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
+      ExpandConstant('{app}\scripts\Start-WippixHost.ps1') + '" -HostExecutablePath "' +
+      ExpandConstant('{app}\WippixDesktopHost.exe') + '"';
+
+    if not Exec(PowerShellPath, Params, ExpandConstant('{app}\scripts'),
+      SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+      ResultCode := -1;
+
+    if ResultCode <> 0 then
     begin
       Exec(PowerShellPath,
         '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
         ExpandConstant('{app}\scripts\Revert-Wippix.ps1') + '"',
         ExpandConstant('{app}\scripts'), SW_HIDE, ewWaitUntilTerminated, ResultCode);
-      RaiseException('The Wippix desktop renderer could not be started. The installer attempted to revert the Windows appearance.');
+      RaiseException('Wippix could not stay running. The installer attempted to restore the original Windows appearance. You can also use Start Menu > Wippix Desktop > Revert to Windows 11.');
     end;
   end;
 end;
