@@ -26,6 +26,8 @@ internal sealed class DesktopLayerForm : Form
     private readonly WindowsSystemBridge _systemBridge = new();
     private bool _attachedToDesktop;
     private bool _taskbarHidden;
+    private Rectangle _originalWorkArea;
+    private bool _workAreaCaptured;
 
     public DesktopLayerForm()
     {
@@ -143,8 +145,12 @@ internal sealed class DesktopLayerForm : Form
         Process? watchdog = null;
         try
         {
+            if (!TaskbarController.TryGetWorkArea(out _originalWorkArea))
+                throw new InvalidOperationException("Windows did not return the original desktop work area.");
+            _workAreaCaptured = true;
+
             var startInfo = new ProcessStartInfo(Application.ExecutablePath,
-                $"--restore-taskbar-on-exit {Environment.ProcessId}")
+                $"--restore-taskbar-on-exit {Environment.ProcessId} {_originalWorkArea.Left} {_originalWorkArea.Top} {_originalWorkArea.Right} {_originalWorkArea.Bottom}")
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -159,6 +165,10 @@ internal sealed class DesktopLayerForm : Form
             if (watchdog.HasExited)
                 throw new InvalidOperationException("The taskbar recovery monitor did not stay running.");
 
+            var fullScreen = Screen.PrimaryScreen?.Bounds ?? SystemInformation.VirtualScreen;
+            if (!TaskbarController.SetWorkArea(fullScreen))
+                throw new InvalidOperationException("Windows refused to expand the desktop work area.");
+
             if (TaskbarController.SetVisible(false) == 0)
                 throw new InvalidOperationException("Windows did not expose its taskbar window to Wippix.");
 
@@ -166,6 +176,8 @@ internal sealed class DesktopLayerForm : Form
         }
         catch (Exception exception)
         {
+            if (_workAreaCaptured)
+                TaskbarController.SetWorkArea(_originalWorkArea);
             TaskbarController.SetVisible(true);
             if (watchdog is { HasExited: false })
             {
@@ -183,6 +195,11 @@ internal sealed class DesktopLayerForm : Form
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
+        if (_workAreaCaptured)
+        {
+            TaskbarController.SetWorkArea(_originalWorkArea);
+            _workAreaCaptured = false;
+        }
         if (_taskbarHidden)
         {
             TaskbarController.SetVisible(true);
@@ -263,15 +280,17 @@ internal sealed class DesktopLayerForm : Form
         {
             BeginInvoke(new Action(() =>
             {
-                var size = Screen.PrimaryScreen?.Bounds.Size ?? SystemInformation.PrimaryMonitorSize;
+                var bounds = Screen.PrimaryScreen?.Bounds ?? new Rectangle(Point.Empty, SystemInformation.PrimaryMonitorSize);
                 SetWindowPos(
                     Handle,
                     new IntPtr(0),
-                    0,
-                    0,
-                    size.Width,
-                    size.Height,
+                    bounds.Left,
+                    bounds.Top,
+                    bounds.Width,
+                    bounds.Height,
                     SwpNoActivate | SwpShowWindow);
+                if (_taskbarHidden)
+                    TaskbarController.SetWorkArea(bounds);
             }));
         }
     }
@@ -304,6 +323,37 @@ internal static class TaskbarController
 {
     private const int SwHide = 0;
     private const int SwShow = 5;
+    private const uint SpiGetWorkArea = 0x0030;
+    private const uint SpiSetWorkArea = 0x002F;
+    private const uint SpifSendChange = 0x0002;
+    private const uint WmSettingChange = 0x001A;
+    private const uint SmtoAbortIfHung = 0x0002;
+
+    public static bool TryGetWorkArea(out Rectangle area)
+    {
+        area = Rectangle.Empty;
+        if (!SystemParametersInfo(SpiGetWorkArea, 0, out NativeRect rect, 0))
+            return false;
+        area = Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
+        return area.Width > 0 && area.Height > 0;
+    }
+
+    public static bool SetWorkArea(Rectangle area)
+    {
+        if (area.Width <= 0 || area.Height <= 0)
+            return false;
+        var rect = new NativeRect { Left = area.Left, Top = area.Top, Right = area.Right, Bottom = area.Bottom };
+        if (!SystemParametersInfo(SpiSetWorkArea, 0, ref rect, SpifSendChange))
+            return false;
+        var settingName = Marshal.StringToHGlobalUni("WorkArea");
+        try
+        {
+            SendMessageTimeout(new IntPtr(0xffff), WmSettingChange, IntPtr.Zero,
+                settingName, SmtoAbortIfHung, 1000, out _);
+        }
+        finally { Marshal.FreeHGlobal(settingName); }
+        return true;
+    }
 
     public static int SetVisible(bool visible)
     {
@@ -327,6 +377,20 @@ internal static class TaskbarController
         return count;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect { public int Left; public int Top; public int Right; public int Bottom; }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SystemParametersInfo(uint action, uint param, out NativeRect value, uint flags);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SystemParametersInfo(uint action, uint param, ref NativeRect value, uint flags);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr wParam, IntPtr lParam, uint flags, uint timeout, out IntPtr result);
+
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool EnumWindows(EnumWindowsCallback callback, IntPtr lParam);
@@ -343,7 +407,7 @@ internal static class TaskbarController
 
 internal static class TaskbarRecoveryWatchdog
 {
-    public static void Run(int hostProcessId)
+    public static void Run(int hostProcessId, Rectangle originalWorkArea)
     {
         try
         {
@@ -356,6 +420,8 @@ internal static class TaskbarRecoveryWatchdog
         }
         finally
         {
+            if (originalWorkArea.Width > 0 && originalWorkArea.Height > 0)
+                TaskbarController.SetWorkArea(originalWorkArea);
             TaskbarController.SetVisible(true);
         }
     }
