@@ -45,3 +45,6 @@ body.wippix-dark-mode .notification-centre-item{background:rgba(255,255,255,.08)
 .wippix-update-settings-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
 .wippix-update-settings-actions button{border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:8px 10px;background:rgba(255,255,255,.18);color:inherit;font-size:11px;cursor:pointer}
 @media(max-width:600px){.wippix-update-settings-card{align-items:flex-start;flex-direction:column}.wippix-update-settings-actions{justify-content:flex-start}}
+
+/* Keep Wippix's app switcher above desktop panels and modals. */
+.wippix-window-switcher{z-index:30000!important;pointer-events:auto;isolation:isolate}
