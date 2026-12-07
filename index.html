@@ -64,8 +64,21 @@
         <div class="desktop-menu-item"><button class="desktop-menu-trigger" type="button" role="menuitem" data-desktop-menu="Window" aria-haspopup="true" aria-expanded="false">Window</button></div>
         <div class="desktop-menu-item"><button class="desktop-menu-trigger" type="button" role="menuitem" data-desktop-menu="Help" aria-haspopup="true" aria-expanded="false">Help</button></div>
       </nav>
+      <div class="top-island date-island glass-panel liquid-surface">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span id="topDate">Friday, Nov 27</span>
+      <span class="island-divider"></span>
+      <span id="topTime">12:00</span><span class="island-divider"></span><span id="windowsLanguage" title="Windows input language">EN</span><span id="windowsBattery" title="Windows battery" hidden></span>
     </div>
-
+      <div class="network-status-island top-island glass-panel liquid-surface" id="networkStatusIsland" aria-label="Connection status">
+        <button class="network-status-icon" id="wifiButton" type="button" aria-pressed="true" aria-label="Open network settings" title="Wi-Fi">
+          <svg class="wifi-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5a14 14 0 0 1 18 0M6.5 13a8.5 8.5 0 0 1 11 0M10 16.5a3.2 3.2 0 0 1 4 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button class="network-status-icon" id="bluetoothStatusButton" type="button" aria-pressed="true" aria-label="Open Bluetooth settings" title="Bluetooth">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg>
+        </button>
+      </div>
+    </div>
 
     <div class="top-cluster top-right-cluster">
       <button class="top-island control-trigger glass-panel liquid-surface" id="controlCentreButton" type="button" aria-expanded="false" aria-controls="controlCentre">
