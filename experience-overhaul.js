@@ -219,7 +219,7 @@
 
     const aboutCard = document.createElement("section");
     aboutCard.className = "experience-settings-card";
-    aboutCard.innerHTML = '<div class="experience-card-heading"><div><span class="eyebrow">WIPPIX DESKTOP</span><h3>About this build</h3><p>Prototype release information and project credits.</p></div></div><div class="experience-about-version"><strong>Version 0.5.1</strong><span>Experience rebuild</span></div><p class="experience-settings-hint">Created and developed by Dnl24x.</p>';
+    aboutCard.innerHTML = '<div class="experience-card-heading"><div><span class="eyebrow">WIPPIX DESKTOP</span><h3>About Wippix</h3><p>Version information, updates and project credits.</p></div></div><div class="experience-about-version"><strong>Version <span id="wippixInstalledVersion">0.5.2</span></strong><span id="wippixUpdateStatus" role="status" aria-live="polite">Checking for updates…</span></div><div class="wippix-about-update-actions"><button type="button" id="wippixCheckUpdates">Check for updates</button><button type="button" id="wippixInstallUpdate" hidden>Download and install</button></div><div class="wippix-about-update-progress" id="wippixUpdateProgress" hidden><div><span id="wippixUpdateProgressFill"></span></div><small id="wippixUpdateProgressLabel">Preparing update…</small></div><p class="experience-settings-hint">Created and developed by Dnl24x.</p>';
     panels.about.prepend(aboutCard);
 
     modal.dataset.experienceBuilt = "true";
