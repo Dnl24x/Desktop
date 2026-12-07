@@ -1143,15 +1143,122 @@ function renderSystemApp(name) {
     ? ["Processes", "Performance", "App history", "Startup apps", "Users", "Details", "Services"]
     : ["Overview", "Device security", "Protection history", "Firewall & network", "App & browser control", "Account protection", "Privacy"];
   const key = isTaskManager ? "task-manager" : "security";
-  appContent.innerHTML = `
-    <section class="wippix-system-app wippix-system-app-${key}" aria-label="${name}">
-      <nav class="system-app-tabs" role="tablist" aria-label="${name} sections">
-        ${tabs.map((tab,index) => `<button class="system-app-tab${index===0?" is-active":""}" type="button" role="tab" id="${key}-tab-${index}" aria-selected="${index===0}" aria-controls="${key}-panel" tabindex="${index===0?0:-1}" data-system-tab="${index}">${tab}</button>`).join("")}
-      </nav>
-      <div class="system-app-panel" id="${key}-panel" role="tabpanel" aria-labelledby="${key}-tab-0"></div>
-    </section>`;
+  const tabMarkup = tabs.map((tab,index) =>
+    '<button class="system-app-tab' + (index === 0 ? ' is-active' : '') + '" type="button" role="tab" id="' + key + '-tab-' + index + '" aria-selected="' + (index === 0) + '" aria-controls="' + key + '-panel" tabindex="' + (index === 0 ? 0 : -1) + '" data-system-tab="' + index + '">' + tab + '</button>'
+  ).join("");
+  appContent.innerHTML =
+    '<section class="wippix-system-app wippix-system-app-' + key + '" aria-label="' + name + '">' +
+      '<nav class="system-app-tabs" role="tablist" aria-label="' + name + ' sections">' + tabMarkup + '</nav>' +
+      '<div class="system-app-panel" id="' + key + '-panel" role="tabpanel" aria-labelledby="' + key + '-tab-0"></div>' +
+    '</section>';
+
   const tabButtons = [...appContent.querySelectorAll("[data-system-tab]")];
   const panel = appContent.querySelector(".system-app-panel");
+  const bridge = window.chrome?.webview?.hostObjects?.wippixSystem;
+
+  const renderPanel = async index => {
+    if (isTaskManager && index === 0) {
+      panel.innerHTML = '<div class="system-app-content"><div class="system-app-heading"><div><span class="eyebrow">LIVE WINDOWS DATA</span><h3>Processes</h3><p>Running processes reported by Windows.</p></div><button type="button" class="system-app-refresh" data-system-refresh>Refresh</button></div><div class="system-app-table-wrap"><table class="system-app-table"><thead><tr><th>Name</th><th>PID</th><th>Memory</th></tr></thead><tbody data-process-rows><tr><td colspan="3">Loading live process information…</td></tr></tbody></table></div><p class="system-app-footnote" data-process-count>Waiting for Windows…</p></div>';
+      if (!bridge) {
+        panel.querySelector("[data-process-rows]").textContent = "Live process data is available in the installed Wippix desktop layer.";
+        panel.querySelector("[data-process-count]").textContent = "Browser preview mode — no Windows process access.";
+        return;
+      }
+      const refresh = async () => {
+        const rows = panel.querySelector("[data-process-rows]");
+        const count = panel.querySelector("[data-process-count]");
+        rows.textContent = "Refreshing…";
+        try {
+          const processes = JSON.parse(await bridge.GetProcessesJson());
+          rows.replaceChildren();
+          for (const process of processes) {
+            const row = document.createElement("tr");
+            for (const value of [process.name, process.id, String(process.memoryMb) + " MB"]) {
+              const cell = document.createElement("td");
+              cell.textContent = String(value);
+              row.append(cell);
+            }
+            rows.append(row);
+          }
+          count.textContent = processes.length + " processes shown · live snapshot from Windows";
+          if (!processes.length) rows.textContent = "Windows did not return any processes.";
+        } catch {
+          rows.textContent = "Windows process information could not be read.";
+          count.textContent = "Try refreshing, or open the native Windows Task Manager.";
+        }
+      };
+      panel.querySelector("[data-system-refresh]")?.addEventListener("click", refresh);
+      await refresh();
+      return;
+    }
+
+    if (!isTaskManager && index === 0) {
+      panel.innerHTML = '<div class="system-app-content"><div class="system-app-heading"><div><span class="eyebrow">WINDOWS DEFENDER</span><h3>Security overview</h3><p>These values are queried from the actual Microsoft Defender service.</p></div><button type="button" class="system-app-refresh" data-security-refresh>Refresh</button></div><div class="security-status-grid" data-defender-status><div class="security-status-card">Checking Windows Defender…</div></div><p class="system-app-footnote" data-security-updated></p><button type="button" class="system-app-native-action" data-open-native-security>Open Windows Security</button></div>';
+      const status = panel.querySelector("[data-defender-status]");
+      const updated = panel.querySelector("[data-security-updated]");
+      const loadStatus = async () => {
+        status.textContent = "Checking Windows Defender…";
+        updated.textContent = "";
+        if (!bridge) {
+          status.textContent = "Live Defender status is available in the installed Wippix desktop layer.";
+          updated.textContent = "Browser preview mode — no Windows security access.";
+          return;
+        }
+        try {
+          const result = JSON.parse(await bridge.GetDefenderStatusJson());
+          if (!result.available) {
+            status.textContent = result.message || "Windows Defender status is unavailable.";
+            return;
+          }
+          const values = [
+            ["Antivirus", result.antivirusEnabled],
+            ["Real-time protection", result.realTimeProtectionEnabled],
+            ["Behavior monitoring", result.behaviorMonitorEnabled],
+            ["Antispyware", result.antispywareEnabled]
+          ];
+          status.replaceChildren();
+          for (const [label, enabled] of values) {
+            const card = document.createElement("div");
+            card.className = "security-status-card";
+            const heading = document.createElement("span");
+            heading.textContent = label;
+            const value = document.createElement("strong");
+            value.textContent = enabled ? "Enabled" : "Disabled";
+            value.dataset.status = enabled ? "enabled" : "disabled";
+            card.append(heading, value);
+            status.append(card);
+          }
+          updated.textContent = result.signatureLastUpdated
+            ? "Antivirus signatures last updated: " + new Date(result.signatureLastUpdated).toLocaleString()
+            : "Windows did not report a signature update time.";
+        } catch {
+          status.textContent = "Windows Defender status could not be read.";
+          updated.textContent = "Open Windows Security to view the authoritative device status.";
+        }
+      };
+      panel.querySelector("[data-security-refresh]")?.addEventListener("click", loadStatus);
+      panel.querySelector("[data-open-native-security]")?.addEventListener("click", () => {
+        if (bridge) bridge.OpenWindowsSecurity();
+        else showToast("Windows Security opens from the installed Wippix desktop.");
+      });
+      await loadStatus();
+      return;
+    }
+
+    const fallbackDescription = isTaskManager
+      ? "This section is not connected to Windows yet. The real Windows Task Manager remains available."
+      : "This security control is not connected to Wippix yet. Use the real Windows Security app for its current settings.";
+    panel.innerHTML = '<div class="system-app-content system-app-coming-soon"><span class="eyebrow">WINDOWS INTEGRATION</span><h3>' + tabs[index] + '</h3><p>' + fallbackDescription + '</p><button type="button" class="system-app-native-action" data-open-native>' + (isTaskManager ? "Open Task Manager" : "Open Windows Security") + '</button></div>';
+    panel.querySelector("[data-open-native]")?.addEventListener("click", () => {
+      if (!bridge) {
+        showToast(isTaskManager ? "Task Manager opens from the installed Wippix desktop." : "Windows Security opens from the installed Wippix desktop.");
+        return;
+      }
+      if (isTaskManager) bridge.OpenTaskManager();
+      else bridge.OpenWindowsSecurity();
+    });
+  };
+
   const activate = index => {
     tabButtons.forEach((button,i) => {
       const active = i === index;
@@ -1160,6 +1267,7 @@ function renderSystemApp(name) {
       button.tabIndex = active ? 0 : -1;
     });
     panel.setAttribute("aria-labelledby",tabButtons[index].id);
+    void renderPanel(index);
   };
   tabButtons.forEach((button,index) => {
     button.addEventListener("click",() => activate(index));
@@ -1172,6 +1280,7 @@ function renderSystemApp(name) {
       tabButtons[next].focus();
     });
   });
+  void renderPanel(0);
 }
 
 function openApp(name, sourceElement, preserveFilesPath = false) {
