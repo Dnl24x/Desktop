@@ -45,8 +45,7 @@
   shortcuts.className = "preferences-pane";
   shortcuts.dataset.preferencesPane = "shortcuts";
   const shortcutRows = [
-    ["Ctrl + Shift + Esc", "Open Task Manager"],
-    ["Ctrl + Alt + Esc", "Open Task Manager (alternate)"],
+    ["Ctrl + Alt + T", "Open Task Manager"],
     ["Ctrl + Alt + S", "Open Security"],
     ["Ctrl + ,", "Open Settings"],
     ["Ctrl + E", "Open Files"],
@@ -95,10 +94,11 @@
   };
   document.addEventListener("keydown", event => {
     const typing = event.target.closest("input, textarea, select, [contenteditable=\"true\"]");
+    if (!document.hasFocus() || document.visibilityState !== "visible" || typing) return;
     if (event.altKey && event.ctrlKey && !event.shiftKey && event.key.toLowerCase() === "s") {
       event.preventDefault(); open("Security"); return;
     }
-    if (event.ctrlKey && (event.shiftKey || event.altKey) && event.key === "Escape") {
+    if (event.ctrlKey && event.altKey && !event.shiftKey && event.key.toLowerCase() === "t") {
       event.preventDefault(); open("Task Manager"); return;
     }
     if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key === ",") {
