@@ -67,7 +67,7 @@
       <span class="status-dot" aria-hidden="true"></span>
       <span id="topDate">Friday, Nov 27</span>
       <span class="island-divider"></span>
-      <span id="topTime">12:00</span>
+      <span id="topTime">12:00</span><span class="island-divider"></span><span id="windowsLanguage" title="Windows input language">EN</span><span id="windowsBattery" title="Windows battery" hidden></span>
     </div>
 
     <div class="top-cluster top-right-cluster">
@@ -445,6 +445,25 @@
         <span><strong>Reduce motion</strong><small>Use calmer transitions</small></span>
         <input id="motionToggle" type="checkbox">
       </label>
+
+      <div class="settings-subheading"><span class="eyebrow">WINDOWS 11 SETTINGS</span></div>
+      <p class="settings-note">These open the real settings from your Windows installation. Wippix reads your device state instead of storing pretend switches.</p>
+      <div class="windows-settings-grid">
+        <button type="button" data-windows-setting="network">Network & internet</button>
+        <button type="button" data-windows-setting="bluetooth">Bluetooth & devices</button>
+        <button type="button" data-windows-setting="display">Display</button>
+        <button type="button" data-windows-setting="sound">Sound</button>
+        <button type="button" data-windows-setting="personalization">Personalization</button>
+        <button type="button" data-windows-setting="power">Power & battery</button>
+        <button type="button" data-windows-setting="notifications">Notifications</button>
+        <button type="button" data-windows-setting="apps">Installed apps</button>
+        <button type="button" data-windows-setting="accounts">Accounts</button>
+        <button type="button" data-windows-setting="privacy">Privacy & security</button>
+        <button type="button" data-windows-setting="update">Windows Update</button>
+        <button type="button" data-windows-setting="language">Time & language</button>
+        <button type="button" data-windows-setting="accessibility">Accessibility</button>
+        <button type="button" data-windows-setting="about">About this PC</button>
+      </div>
 
       <div class="settings-subheading"><span class="eyebrow">DESKTOP & DOCK</span></div>
       <label class="setting-row">
