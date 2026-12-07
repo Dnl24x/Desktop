@@ -2192,6 +2192,52 @@ document.addEventListener("keydown", event => {
 // Persist appearance settings between visits
 const appearanceStorageKey = "desktop.appearance.v1";
 let desktopWallpaperImage = "";
+
+// A dedicated image layer guarantees custom photos remain visible even if the
+// WebGL wallpaper texture cannot be uploaded on a particular browser/GPU.
+let customWallpaperLayer = null;
+function setCustomWallpaperLayer(source) {
+  const canvas = $("#wallpaperCanvas");
+  if (!customWallpaperLayer) {
+    customWallpaperLayer = document.createElement("img");
+    customWallpaperLayer.id = "customWallpaperLayer";
+    customWallpaperLayer.alt = "";
+    customWallpaperLayer.setAttribute("aria-hidden", "true");
+    Object.assign(customWallpaperLayer.style, {
+      position: "fixed",
+      inset: "0",
+      width: "100%",
+      height: "100%",
+      objectFit: "cover",
+      objectPosition: "center",
+      zIndex: "0",
+      pointerEvents: "none",
+      display: "none"
+    });
+    document.body.insertBefore(customWallpaperLayer, document.body.firstChild);
+  }
+  if (source) {
+    customWallpaperLayer.onload = () => {
+      customWallpaperLayer.style.display = "block";
+      if (canvas) canvas.style.visibility = "hidden";
+    };
+    customWallpaperLayer.onerror = () => {
+      customWallpaperLayer.style.display = "none";
+      if (canvas) canvas.style.visibility = "visible";
+      showToast("This wallpaper could not be displayed. Try another image.");
+    };
+    customWallpaperLayer.src = source;
+  } else {
+    customWallpaperLayer.removeAttribute("src");
+    customWallpaperLayer.style.display = "none";
+    if (canvas) canvas.style.visibility = "visible";
+  }
+}
+const glassWallpaperRenderer = window.setDesktopWallpaperImage;
+window.setDesktopWallpaperImage = source => {
+  setCustomWallpaperLayer(source);
+  if (typeof glassWallpaperRenderer === "function") glassWallpaperRenderer(source);
+};
 function saveAppearance() {
   const appearance = {
     glass: $("#glassSlider").value,
