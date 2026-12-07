@@ -1136,6 +1136,43 @@ function renderFilesApp() {
   });
 }
 
+function renderSystemApp(name) {
+  const isTaskManager = name === "Task Manager";
+  const tabs = isTaskManager
+    ? ["Processes", "Performance", "App history", "Startup apps", "Users", "Details", "Services"]
+    : ["Overview", "Device security", "Protection history", "Firewall & network", "App & browser control", "Account protection"];
+  const key = isTaskManager ? "task-manager" : "security";
+  appContent.innerHTML = `
+    <section class="wippix-system-app wippix-system-app-${key}" aria-label="${name}">
+      <nav class="system-app-tabs" role="tablist" aria-label="${name} sections">
+        ${tabs.map((tab,index) => `<button class="system-app-tab${index===0?" is-active":""}" type="button" role="tab" id="${key}-tab-${index}" aria-selected="${index===0}" aria-controls="${key}-panel" tabindex="${index===0?0:-1}" data-system-tab="${index}">${tab}</button>`).join("")}
+      </nav>
+      <div class="system-app-panel" id="${key}-panel" role="tabpanel" aria-labelledby="${key}-tab-0"></div>
+    </section>`;
+  const tabButtons = [...appContent.querySelectorAll("[data-system-tab]")];
+  const panel = appContent.querySelector(".system-app-panel");
+  const activate = index => {
+    tabButtons.forEach((button,i) => {
+      const active = i === index;
+      button.classList.toggle("is-active",active);
+      button.setAttribute("aria-selected",String(active));
+      button.tabIndex = active ? 0 : -1;
+    });
+    panel.setAttribute("aria-labelledby",tabButtons[index].id);
+  };
+  tabButtons.forEach((button,index) => {
+    button.addEventListener("click",() => activate(index));
+    button.addEventListener("keydown",event => {
+      if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === "Home" ? 0 : event.key === "End" ? tabButtons.length-1
+        : (index + (event.key === "ArrowRight" ? 1 : -1) + tabButtons.length) % tabButtons.length;
+      activate(next);
+      tabButtons[next].focus();
+    });
+  });
+}
+
 function openApp(name, sourceElement, preserveFilesPath = false) {
   if (name === "Settings") {
     $("#openSettings").click();
@@ -1273,6 +1310,8 @@ function openApp(name, sourceElement, preserveFilesPath = false) {
         showToast("Enter a valid website address.");
       }
     });
+  } else if (name === "Task Manager" || name === "Security") {
+    renderSystemApp(name);
   } else {
     if (!preserveFilesPath) filesPath = [];
     renderFilesApp();
@@ -1284,14 +1323,16 @@ queryAll("[data-open]").forEach(button => {
 });
 
 const pinnedAppsKey = "desktop.pinned-apps.v1";
-const appNames = ["Files", "Browser", "Gallery", "Music", "Notes", "Settings"];
+const appNames = ["Files", "Browser", "Gallery", "Music", "Notes", "Settings", "Task Manager", "Security"];
 const appIconNames = {
   Files: "finder",
   Browser: "safari",
   Gallery: "photos",
   Music: "music",
   Notes: "notes",
-  Settings: "system-settings"
+  Settings: "system-settings",
+  "Task Manager": "system-settings",
+  Security: "system-settings"
 };
 let pinnedApps = [];
 try { pinnedApps = JSON.parse(localStorage.getItem(pinnedAppsKey) || "[]").filter(name => appNames.includes(name) && name !== "Files"); }
@@ -1664,6 +1705,12 @@ function openStartMenu() {
       </button>
       <button class="start-menu-app" type="button" data-start-item data-start-action="settings" data-start-app="Settings" data-search="settings preferences">
         <span class="start-menu-app-icon wippix-icon wippix-icon-system-settings" aria-hidden="true"></span><span>Settings</span>
+      </button>
+      <button class="start-menu-app" type="button" data-start-item data-start-app="Task Manager" data-search="task manager processes performance startup services">
+        <span class="start-menu-app-icon system-app-glyph" aria-hidden="true">▤</span><span>Task Manager</span>
+      </button>
+      <button class="start-menu-app" type="button" data-start-item data-start-app="Security" data-search="security protection firewall device account">
+        <span class="start-menu-app-icon system-app-glyph security-glyph" aria-hidden="true">◇</span><span>Security</span>
       </button>
     </div>
     <p class="start-menu-empty" hidden>No apps found</p>
