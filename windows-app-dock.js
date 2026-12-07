@@ -31,7 +31,7 @@
     } else art.innerHTML = fallbackIcon(app.name);
     button.append(art);
     button.addEventListener("click", async () => {
-      try { await bridge().LaunchInstalledApp(app.id); }
+      try { const host = bridge(); if (!host || typeof host.LaunchInstalledApp !== "function") throw new Error("Windows app launching is unavailable."); await host.LaunchInstalledApp(app.id); }
       catch (error) { window.dispatchEvent(new CustomEvent("wippix:toast",{detail:{message:"Could not launch "+app.name+": "+(error?.message || "Windows app unavailable")}})); }
     });
     button.addEventListener("contextmenu", event => {

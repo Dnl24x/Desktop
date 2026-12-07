@@ -1,5 +1,20 @@
 [
   {
+    "version": "0.5.5.1",
+    "date": "2026-12-07",
+    "sections": [
+      {
+        "title": "Dock cleanup and stability",
+        "items": [
+          "Filtered duplicate shortcuts and Windows helper utilities such as PowerShell out of the app dock",
+          "Collapsed multiple shortcuts that point to the same application into one entry",
+          "Only visible foreground Windows apps are now shown as running in the dock; background processes no longer create random dock icons",
+          "Hardened app launching so an unavailable shortcut reports an error without taking down the Wippix desktop"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.5.5",
     "date": "2026-12-07",
     "sections": [
