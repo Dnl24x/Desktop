@@ -61,7 +61,7 @@ internal sealed class DesktopLayerForm : Form
 
         try
         {
-            AttachToWindowsDesktop();
+            await AttachToWindowsDesktopAsync();
 
             var desktopDirectory = Path.Combine(AppContext.BaseDirectory, "desktop");
             var indexFile = Path.Combine(desktopDirectory, "index.html");
@@ -138,11 +138,20 @@ internal sealed class DesktopLayerForm : Form
         }
     }
 
-    private void AttachToWindowsDesktop()
+    private async Task AttachToWindowsDesktopAsync()
     {
-        var progman = FindWindow("Progman", null);
+        var progman = IntPtr.Zero;
+
+        // Explorer may still be starting when Windows launches the per-user startup entry.
+        for (var attempt = 0; attempt < 20 && progman == IntPtr.Zero; attempt++)
+        {
+            progman = FindWindow("Progman", null);
+            if (progman == IntPtr.Zero)
+                await Task.Delay(500);
+        }
+
         if (progman == IntPtr.Zero)
-            throw new InvalidOperationException("Windows did not expose the desktop host window.");
+            throw new InvalidOperationException("Windows did not expose the desktop host window after waiting for Explorer to start.");
 
         var style = GetWindowLongPtr(Handle, GwlStyle).ToInt64();
         style &= ~WsPopup;
