@@ -1,5 +1,25 @@
 [
   {
+    "version": "0.5.8.4",
+    "date": "2026-12-07",
+    "sections": [
+      {
+        "title": "Installer behaviour",
+        "items": [
+          "Manual setup downloads open the normal visible installer",
+          "Silent installation is used only by the in-app Update Wippix action"
+        ]
+      },
+      {
+        "title": "External Windows app sizing",
+        "items": [
+          "Expands already-maximized app windows that still end at the old Windows taskbar boundary",
+          "Uses asynchronous window positioning instead of restoring and maximizing windows"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.5.8.3",
     "date": "2026-12-07",
     "sections": [
