@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.5.8.3",
+    "date": "2026-12-07",
+    "sections": [
+      {
+        "title": "Stability rollback",
+        "items": [
+          "Removes the experimental restore-and-maximize cycle for external Windows applications that caused desktop instability",
+          "Returns to the 0.5.8.1 taskbar and work-area behavior while a safer external-window sizing approach is developed"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.5.8.2",
     "date": "2026-12-07",
     "sections": [
