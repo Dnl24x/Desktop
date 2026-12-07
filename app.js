@@ -157,7 +157,8 @@ function updateClock() {
 }
 
 updateClock();
-setInterval(updateClock, 100);
+// The clock only displays whole seconds; avoid rebuilding dates and touching the DOM 10 times per second.
+setInterval(updateClock, 1000);
 
 // Widgets: always draggable, no Edit mode required
 const editButton = $("#editButton");
