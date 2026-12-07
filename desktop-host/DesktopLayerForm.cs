@@ -169,6 +169,11 @@ internal sealed class DesktopLayerForm : Form
             if (!TaskbarController.SetWorkArea(fullScreen))
                 throw new InvalidOperationException("Windows refused to expand the desktop work area.");
 
+            // Resize only maximized top-level app windows that still end at the
+            // old taskbar boundary. Async positioning avoids blocking Wippix's UI
+            // thread and does not restore/minimize/re-maximize the user's windows.
+            TaskbarController.ExpandMaximizedWindows(_originalWorkArea, fullScreen);
+
             if (TaskbarController.SetVisible(false) == 0)
                 throw new InvalidOperationException("Windows did not expose its taskbar window to Wippix.");
 
@@ -356,6 +361,58 @@ internal static class TaskbarController
         return true;
     }
 
+    public static int ExpandMaximizedWindows(Rectangle previousWorkArea, Rectangle fullScreen)
+    {
+        var extraHeight = fullScreen.Bottom - previousWorkArea.Bottom;
+        if (extraHeight <= 0)
+            return 0;
+
+        var adjusted = 0;
+        EnumWindows((window, _) =>
+        {
+            if (!IsWindowVisible(window) || !IsZoomed(window))
+                return true;
+
+            var className = new StringBuilder(128);
+            if (GetClassName(window, className, className.Capacity) > 0)
+            {
+                var name = className.ToString();
+                if (name is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd")
+                    return true;
+            }
+
+            if (!GetWindowRect(window, out var nativeBounds))
+                return true;
+
+            var bounds = Rectangle.FromLTRB(
+                nativeBounds.Left, nativeBounds.Top, nativeBounds.Right, nativeBounds.Bottom);
+
+            // Only touch windows constrained by the former taskbar edge.
+            // Floating, snapped and secondary-monitor windows remain unchanged.
+            if (Math.Abs(bounds.Bottom - previousWorkArea.Bottom) > 8 ||
+                bounds.Top < fullScreen.Top ||
+                bounds.Top >= fullScreen.Bottom)
+                return true;
+
+            var targetHeight = fullScreen.Bottom - bounds.Top;
+            if (targetHeight <= bounds.Height)
+                return true;
+
+            const uint flags = 0x0004 /* SWP_NOZORDER */ |
+                               0x0010 /* SWP_NOACTIVATE */ |
+                               0x0020 /* SWP_FRAMECHANGED */ |
+                               0x0200 /* SWP_NOOWNERZORDER */ |
+                               0x4000 /* SWP_ASYNCWINDOWPOS */;
+            if (SetWindowPos(window, IntPtr.Zero, bounds.Left, bounds.Top,
+                bounds.Width, targetHeight, flags))
+                adjusted++;
+
+            return true;
+        }, IntPtr.Zero);
+
+        return adjusted;
+    }
+
     public static int SetVisible(bool visible)
     {
         var targetClasses = new HashSet<string>(StringComparer.Ordinal)
@@ -402,6 +459,18 @@ internal static class TaskbarController
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool ShowWindow(IntPtr window, int command);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindowVisible(IntPtr window);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsZoomed(IntPtr window);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetWindowRect(IntPtr window, out NativeRect rect);
 
     private delegate bool EnumWindowsCallback(IntPtr window, IntPtr lParam);
 }
