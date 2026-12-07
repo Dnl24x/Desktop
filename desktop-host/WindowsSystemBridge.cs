@@ -7,6 +7,10 @@ using System.Windows.Forms;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
+using System.IO;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Security;
 
 namespace WippixDesktopHost;
 
@@ -18,6 +22,8 @@ public sealed class WindowsSystemBridge
     private Task? _updateTask;
     private string? _downloadedUpdatePath;
     private string _updateStatus = JsonSerializer.Serialize(new { state = "idle", progress = 0, message = "Ready" });
+    private readonly Dictionary<string, string> _installedAppShortcuts = new(StringComparer.OrdinalIgnoreCase);
+    private readonly object _appCatalogLock = new();
 
     public string BeginUpdateDownload(string installerUrl, string expectedSha256, string version)
     {
@@ -141,6 +147,184 @@ public sealed class WindowsSystemBridge
         }
     }
 
+
+
+    public string GetInstalledAppsJson()
+    {
+        var folders = new[]
+        {
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
+            Environment.GetFolderPath(Environment.SpecialFolder.Programs)
+        }.Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase);
+        var shellType = Type.GetTypeFromProgID("WScript.Shell");
+        if (shellType is null) return "[]";
+        dynamic shell = Activator.CreateInstance(shellType)!;
+        var apps = new List<object>();
+        var targets = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var folder in folders)
+        {
+            foreach (var shortcut in Directory.EnumerateFiles(folder, "*.lnk", SearchOption.AllDirectories))
+            {
+                try
+                {
+                    dynamic link = shell.CreateShortcut(shortcut);
+                    string target = Convert.ToString(link.TargetPath) ?? string.Empty;
+                    if (string.IsNullOrWhiteSpace(target)) continue;
+                    string name = Path.GetFileNameWithoutExtension(shortcut);
+                    if (string.IsNullOrWhiteSpace(name) || name.StartsWith("Uninstall", StringComparison.OrdinalIgnoreCase)) continue;
+                    string identity = (target + "|" + Convert.ToString(link.Arguments)).ToLowerInvariant();
+                    if (!seen.Add(identity)) continue;
+                    string id = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(shortcut.ToLowerInvariant())))[..20].ToLowerInvariant();
+                    string? icon = null;
+                    try
+                    {
+                        using var extracted = File.Exists(target) ? Icon.ExtractAssociatedIcon(target) : null;
+                        if (extracted is not null)
+                        {
+                            using var bitmap = extracted.ToBitmap();
+                            using var stream = new MemoryStream();
+                            bitmap.Save(stream, ImageFormat.Png);
+                            icon = "data:image/png;base64," + Convert.ToBase64String(stream.ToArray());
+                        }
+                    }
+                    catch { }
+                    targets[id] = shortcut;
+                    apps.Add(new { id, name, icon });
+                }
+                catch { }
+            }
+        }
+        lock (_appCatalogLock)
+        {
+            _installedAppShortcuts.Clear();
+            foreach (var pair in targets) _installedAppShortcuts[pair.Key] = pair.Value;
+        }
+        return JsonSerializer.Serialize(apps.OrderBy(item => ((dynamic)item).name, StringComparer.CurrentCultureIgnoreCase).Take(48));
+    }
+
+    public bool LaunchInstalledApp(string appId)
+    {
+        string shortcut;
+        lock (_appCatalogLock)
+        {
+            if (!_installedAppShortcuts.TryGetValue(appId ?? string.Empty, out shortcut!))
+                throw new ArgumentException("This application is not in the current Windows app catalogue.", nameof(appId));
+        }
+        if (!File.Exists(shortcut)) throw new FileNotFoundException("The Windows app shortcut is no longer available.", shortcut);
+        Process.Start(new ProcessStartInfo(shortcut) { UseShellExecute = true });
+        return true;
+    }
+
+    public string GetFileSystemRootsJson()
+    {
+        var roots = new List<object>();
+        foreach (var drive in DriveInfo.GetDrives())
+        {
+            try
+            {
+                if (!drive.IsReady) continue;
+                roots.Add(new { name = drive.Name.TrimEnd('\\\\'), path = drive.RootDirectory.FullName, kind = "drive", detail = drive.DriveType.ToString() });
+            }
+            catch { }
+        }
+        AddKnownFolder(roots, Environment.SpecialFolder.Desktop, "Desktop");
+        AddKnownFolder(roots, Environment.SpecialFolder.MyDocuments, "Documents");
+        AddKnownFolder(roots, Environment.SpecialFolder.MyPictures, "Pictures");
+        AddKnownFolder(roots, Environment.SpecialFolder.MyMusic, "Music");
+        AddKnownFolder(roots, Environment.SpecialFolder.MyVideos, "Videos");
+        AddKnownFolder(roots, Environment.SpecialFolder.Downloads, "Downloads");
+        return JsonSerializer.Serialize(roots);
+    }
+
+    private static void AddKnownFolder(List<object> roots, Environment.SpecialFolder folder, string name)
+    {
+        var path = Environment.GetFolderPath(folder);
+        if (!string.IsNullOrWhiteSpace(path) && Directory.Exists(path) &&
+            !roots.OfType<dynamic>().Any(item => string.Equals((string)item.path, path, StringComparison.OrdinalIgnoreCase)))
+            roots.Add(new { name, path, kind = "folder", detail = "User folder" });
+    }
+
+    public string BrowseDirectoryJson(string path)
+    {
+        var fullPath = Path.GetFullPath(path ?? string.Empty);
+        if (!Directory.Exists(fullPath)) throw new DirectoryNotFoundException("This folder is unavailable.");
+        var entries = new List<object>();
+        foreach (var directory in Directory.EnumerateDirectories(fullPath).Take(500))
+        {
+            try
+            {
+                var info = new DirectoryInfo(directory);
+                if ((info.Attributes & FileAttributes.Hidden) != 0) continue;
+                entries.Add(new { name = info.Name, path = info.FullName, kind = "folder", size = (long?)null, modified = info.LastWriteTime });
+            }
+            catch { }
+        }
+        foreach (var file in Directory.EnumerateFiles(fullPath).Take(1000))
+        {
+            try
+            {
+                var info = new FileInfo(file);
+                if ((info.Attributes & FileAttributes.Hidden) != 0) continue;
+                entries.Add(new { name = info.Name, path = info.FullName, kind = "file", size = info.Length, modified = info.LastWriteTime });
+            }
+            catch { }
+        }
+        return JsonSerializer.Serialize(new { path = fullPath, parent = Directory.GetParent(fullPath)?.FullName, items = entries.OrderBy(item => ((dynamic)item).kind == "folder" ? 0 : 1).ThenBy(item => ((dynamic)item).name, StringComparer.CurrentCultureIgnoreCase) });
+    }
+
+    public void OpenFileSystemItem(string path)
+    {
+        var fullPath = Path.GetFullPath(path ?? string.Empty);
+        if (!File.Exists(fullPath) && !Directory.Exists(fullPath)) throw new FileNotFoundException("This item is no longer available.", fullPath);
+        Process.Start(new ProcessStartInfo(fullPath) { UseShellExecute = true });
+    }
+
+    public void CreateFileSystemFolder(string parentPath, string name)
+    {
+        var parent = Path.GetFullPath(parentPath ?? string.Empty);
+        var clean = ValidateFileName(name);
+        Directory.CreateDirectory(Path.Combine(parent, clean));
+    }
+
+    public void CreateFileSystemTextFile(string parentPath, string name)
+    {
+        var parent = Path.GetFullPath(parentPath ?? string.Empty);
+        var clean = ValidateFileName(name);
+        if (!clean.Contains('.')) clean += ".txt";
+        using var stream = new FileStream(Path.Combine(parent, clean), FileMode.CreateNew, FileAccess.Write, FileShare.None);
+    }
+
+    public void RenameFileSystemItem(string path, string newName)
+    {
+        var fullPath = Path.GetFullPath(path ?? string.Empty);
+        var clean = ValidateFileName(newName);
+        var parent = Path.GetDirectoryName(fullPath) ?? throw new InvalidOperationException("This item cannot be renamed.");
+        var destination = Path.Combine(parent, clean);
+        if (Directory.Exists(fullPath)) Directory.Move(fullPath, destination);
+        else if (File.Exists(fullPath)) File.Move(fullPath, destination);
+        else throw new FileNotFoundException("This item no longer exists.", fullPath);
+    }
+
+    public void DeleteFileSystemItem(string path)
+    {
+        var fullPath = Path.GetFullPath(path ?? string.Empty);
+        var root = Path.GetPathRoot(fullPath);
+        if (string.Equals(fullPath.TrimEnd('\\\\'), root?.TrimEnd('\\\\'), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("A drive root cannot be deleted.");
+        if (Directory.Exists(fullPath)) Directory.Delete(fullPath, true);
+        else if (File.Exists(fullPath)) File.Delete(fullPath);
+    }
+
+    private static string ValidateFileName(string name)
+    {
+        var clean = (name ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(clean) || clean is "." or ".." ||
+            clean.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+            clean.Contains('/') || clean.Contains('\\\\'))
+            throw new ArgumentException("Enter a valid file or folder name.", nameof(name));
+        return clean;
+    }
 
     public string GetSystemStatusJson()
     {
