@@ -44,7 +44,6 @@
     ["Ctrl + Shift + Esc", "Open Task Manager"],
     ["Ctrl + Alt + S", "Open Security"],
     ["Ctrl + ,", "Open Settings"],
-    ["Ctrl + Esc", "Open Start Menu"],
     ["Ctrl + E", "Open Files"],
     ["Ctrl + Shift + B", "Open Browser"],
     ["Ctrl + Shift + N", "Open Notes"],
@@ -73,24 +72,20 @@
 
   modal.insertBefore(nav, general);
   modal.append(general, security, shortcuts);
-  $("#openFullSecurity")?.addEventListener("click", () => {
+  const securityTabIndex = { overview: 0, device: 1, firewall: 3, apps: 4, account: 5, privacy: 6 };
+  const launchSecurity = key => {
     if (typeof openApp === "function") openApp("Security", $("#openSettings"));
-  });
+    const index = securityTabIndex[key];
+    if (Number.isInteger(index)) window.setTimeout(() => appContent?.querySelectorAll("[data-system-tab]")[index]?.click(), 0);
+  };
+  modal.querySelectorAll("[data-security-tab]").forEach(button => button.addEventListener("click", () => launchSecurity(button.dataset.securityTab)));
+  $("#openFullSecurity")?.addEventListener("click", () => launchSecurity("overview"));
 
+  const appContent = $("#appWindowContent");
   const open = name => {
     if (name === "Settings") { $("#openSettings")?.click(); return; }
     if (typeof openApp === "function") openApp(name, null);
   };
-  const openStart = () => {
-    const launcher = $("#startMenuButton");
-    if (launcher) {
-      // Open the actual Start Menu implementation without changing the Finder/Files dock app.
-      const panel = $(".start-menu");
-      if (panel && !panel.hidden) panel.remove();
-      launcher.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    }
-  };
-
   document.addEventListener("keydown", event => {
     if (event.altKey && event.ctrlKey && !event.shiftKey && event.key.toLowerCase() === "s") {
       event.preventDefault(); open("Security"); return;
@@ -100,9 +95,6 @@
     }
     if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key === ",") {
       event.preventDefault(); open("Settings"); return;
-    }
-    if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key === "Escape") {
-      event.preventDefault(); openStart(); return;
     }
     if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "e") {
       event.preventDefault(); open("Files"); return;
