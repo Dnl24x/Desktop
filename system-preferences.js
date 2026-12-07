@@ -9,6 +9,10 @@
   const general = document.createElement("section");
   general.className = "preferences-pane is-active";
   general.dataset.preferencesPane = "general";
+  const quickTools = document.createElement("div");
+  quickTools.className = "preferences-quick-tools";
+  quickTools.innerHTML = '<span class="eyebrow">SYSTEM TOOLS</span><button type="button" id="launchTaskManagerFromSettings">Open Task Manager</button>';
+  general.appendChild(quickTools);
   originalNodes.forEach(node => general.appendChild(node));
 
   const nav = document.createElement("nav");
@@ -42,6 +46,7 @@
   shortcuts.dataset.preferencesPane = "shortcuts";
   const shortcutRows = [
     ["Ctrl + Shift + Esc", "Open Task Manager"],
+    ["Ctrl + Alt + Esc", "Open Task Manager (alternate)"],
     ["Ctrl + Alt + S", "Open Security"],
     ["Ctrl + ,", "Open Settings"],
     ["Ctrl + E", "Open Files"],
@@ -80,6 +85,9 @@
   };
   modal.querySelectorAll("[data-security-tab]").forEach(button => button.addEventListener("click", () => launchSecurity(button.dataset.securityTab)));
   $("#openFullSecurity")?.addEventListener("click", () => launchSecurity("overview"));
+  $("#launchTaskManagerFromSettings")?.addEventListener("click", () => {
+    if (typeof openApp === "function") openApp("Task Manager", $("#openSettings"));
+  });
 
   const appContent = $("#appWindowContent");
   const open = name => {
@@ -90,7 +98,7 @@
     if (event.altKey && event.ctrlKey && !event.shiftKey && event.key.toLowerCase() === "s") {
       event.preventDefault(); open("Security"); return;
     }
-    if (event.ctrlKey && event.shiftKey && event.key === "Escape") {
+    if (event.ctrlKey && (event.shiftKey || event.altKey) && event.key === "Escape") {
       event.preventDefault(); open("Task Manager"); return;
     }
     if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key === ",") {
