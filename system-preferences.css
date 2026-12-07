@@ -20,3 +20,6 @@
 @media(max-width:620px){.preferences-security-grid{grid-template-columns:1fr}.preferences-shortcut-row{align-items:flex-start;flex-direction:column;gap:7px}}
 
 .preferences-quick-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;margin-bottom:14px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:rgba(255,255,255,.045)}.preferences-quick-tools button{padding:8px 12px;border:1px solid rgba(255,255,255,.2);border-radius:9px;background:rgba(255,255,255,.12);color:#fff;font:600 11px "DM Sans",sans-serif;cursor:pointer}.preferences-quick-tools button:hover{background:rgba(255,255,255,.2)}
+
+.preferences-quick-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+@media(max-width:620px){.preferences-quick-tools{align-items:flex-start;flex-direction:column}.preferences-quick-actions{width:100%;justify-content:flex-start}}
