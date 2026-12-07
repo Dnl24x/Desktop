@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.5.8.1",
+    "date": "2026-12-07",
+    "sections": [
+      {
+        "title": "Update migration fix",
+        "items": [
+          "The first update from older Wippix builds now automatically hands off to silent update mode",
+          "Skips the setup wizard, repeated recovery-point prompt and first-time appearance setup when updating an existing installation",
+          "Keeps the existing Wippix settings and original Windows appearance backup"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.5.8",
     "date": "2026-12-07",
     "sections": [
