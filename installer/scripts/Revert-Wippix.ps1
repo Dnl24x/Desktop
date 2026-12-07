@@ -23,6 +23,9 @@ if ($state.Product -ne 'Wippix Desktop Skin' -or $state.FormatVersion -ne 1 -or
     throw 'The Wippix installation record is invalid or its original backup is missing. The record has been kept.'
 }
 
+Get-Process -Name 'WippixDesktopHost' -ErrorAction SilentlyContinue |
+    Stop-Process -Force -ErrorAction SilentlyContinue
+
 & $restoreScript -BackupFile ([string]$state.BackupFile)
 
 Remove-Item -LiteralPath $stateFile -Force
