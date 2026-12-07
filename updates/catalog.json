@@ -1,5 +1,24 @@
 [
   {
+    "version": "0.5.7.1",
+    "date": "2026-12-07",
+    "sections": [
+      {
+        "title": "Window minimize and restore",
+        "items": [
+          "Clears stale snap, fullscreen and drag state after minimizing a Wippix app window",
+          "Restores minimized Wippix apps with a clean window position and consistent Genie animation"
+        ]
+      },
+      {
+        "title": "Update status",
+        "items": [
+          "Corrected the installed build version to 0.5.7.1 so the update checker reports the exact installed version"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.5.7",
     "date": "2026-12-07",
     "sections": [

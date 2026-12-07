@@ -1004,7 +1004,10 @@ function setWindowOrigin(sourceElement) {
 
 function playWindowArrival(sourceElement) {
   playUISound("pop");
-  appWindow.classList.remove("is-closing", "is-minimizing", "is-opening", "is-origin-opening", "is-maximized");
+  appWindow.classList.remove("is-closing", "is-minimizing", "is-opening", "is-origin-opening", "is-maximized", "is-snapped");
+  delete appWindow.dataset.snap;
+  delete appWindow.dataset.snapPreview;
+  appWindow.style.removeProperty("--window-snap");
   appBackdrop.classList.remove("is-closing", "is-minimizing", "is-maximized");
   appBackdrop.hidden = false;
   void appBackdrop.offsetWidth;
@@ -1019,8 +1022,15 @@ function playWindowArrival(sourceElement) {
 }
 
 function restoreMinimizedApp() {
-  if (!appIsMinimized || !activeAppName) return;
+  if (!appIsMinimized || !activeAppName || appWindowBusy) return;
   appIsMinimized = false;
+  appWindow.classList.remove("is-minimized","is-minimizing","is-maximized","is-snapped","is-closing");
+  delete appWindow.dataset.snap;
+  delete appWindow.dataset.snapPreview;
+  appWindow.style.removeProperty("--window-snap");
+  appWindow.style.setProperty("--window-drag-x","0px");
+  appWindow.style.setProperty("--window-drag-y","0px");
+  appBackdrop.classList.remove("is-maximized","is-minimizing","is-closing");
   playWindowArrival(appOriginElement);
 }
 
@@ -1986,7 +1996,10 @@ function dismissAppWindow(mode = "close") {
   appWindowBusy = true;
 
   // Remove fullscreen before measuring the window's flight back to its icon.
-  appWindow.classList.remove("is-maximized", "is-origin-opening", "is-opening", "is-closing", "is-minimizing");
+  appWindow.classList.remove("is-maximized", "is-snapped", "is-origin-opening", "is-opening", "is-closing", "is-minimizing");
+  delete appWindow.dataset.snap;
+  delete appWindow.dataset.snapPreview;
+  appWindow.style.removeProperty("--window-snap");
   appBackdrop.classList.remove("is-maximized", "is-closing", "is-minimizing");
   void appWindow.offsetWidth;
 
@@ -2001,6 +2014,11 @@ function dismissAppWindow(mode = "close") {
     window.setTimeout(() => {
       appWindow.classList.remove("is-minimizing");
       appBackdrop.hidden = true;
+      appWindow.style.setProperty("--window-drag-x","0px");
+      appWindow.style.setProperty("--window-drag-y","0px");
+      appWindow.style.removeProperty("--window-snap");
+      delete appWindow.dataset.snap;
+      delete appWindow.dataset.snapPreview;
       appWindowBusy = false;
     }, 620);
   } else {
