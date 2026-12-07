@@ -2355,6 +2355,8 @@ function cancelWallpaperPreview() {
   if (!wallpaperPreview) return;
   const previous = wallpaperPreview;
   wallpaperPreview = null;
+  // Clear the native file input so the same photo can be selected again.
+  $("#desktopWallpaperUpload").value = "";
   if (typeof window.setDesktopWallpaperImage === "function") {
     window.setDesktopWallpaperImage(previous.image);
   }
