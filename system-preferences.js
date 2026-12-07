@@ -1,0 +1,128 @@
+/* Wippix preferences: Security & Privacy and Windows-style keyboard shortcuts. */
+(() => {
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const modal = $("#settingsBackdrop .settings-modal");
+  if (!modal) return;
+
+  const header = $(".settings-header", modal);
+  const originalNodes = [...modal.children].filter(node => node !== header);
+  const general = document.createElement("section");
+  general.className = "preferences-pane is-active";
+  general.dataset.preferencesPane = "general";
+  originalNodes.forEach(node => general.appendChild(node));
+
+  const nav = document.createElement("nav");
+  nav.className = "preferences-tabs";
+  nav.setAttribute("aria-label", "Settings categories");
+  nav.innerHTML = [
+    ["general", "General"],
+    ["security", "Security & Privacy"],
+    ["shortcuts", "Keyboard Shortcuts"]
+  ].map(([id,label], index) => `<button type="button" class="preferences-tab${index===0?" is-active":""}" data-preferences-tab="${id}" aria-selected="${index===0}">${label}</button>`).join("");
+
+  const security = document.createElement("section");
+  security.className = "preferences-pane";
+  security.dataset.preferencesPane = "security";
+  security.innerHTML = `
+    <div class="preferences-section-heading"><span class="eyebrow">WIPPIX PROTECTION</span><h3>Security & Privacy</h3><p>Security controls will connect to Windows services in the native Wippix shell.</p></div>
+    <div class="preferences-security-grid">
+      <button type="button" class="preferences-security-card" data-security-tab="overview"><strong>Security overview</strong><span>Protection status and recommendations</span></button>
+      <button type="button" class="preferences-security-card" data-security-tab="device"><strong>Device security</strong><span>Hardware security and core isolation</span></button>
+      <button type="button" class="preferences-security-card" data-security-tab="firewall"><strong>Firewall & network</strong><span>Network protection settings</span></button>
+      <button type="button" class="preferences-security-card" data-security-tab="apps"><strong>App protection</strong><span>App and browser controls</span></button>
+      <button type="button" class="preferences-security-card" data-security-tab="account"><strong>Account security</strong><span>Sign-in and account protection</span></button>
+      <button type="button" class="preferences-security-card" data-security-tab="privacy"><strong>Privacy</strong><span>Permissions and personal data</span></button>
+    </div>
+    <button type="button" class="preferences-primary-action" id="openFullSecurity">Open Security</button>
+    <p class="settings-note">These are interface placeholders only. No real protection status is reported by the website.</p>
+  `;
+
+  const shortcuts = document.createElement("section");
+  shortcuts.className = "preferences-pane";
+  shortcuts.dataset.preferencesPane = "shortcuts";
+  const shortcutRows = [
+    ["Ctrl + Shift + Esc", "Open Task Manager"],
+    ["Ctrl + Alt + S", "Open Security"],
+    ["Ctrl + ,", "Open Settings"],
+    ["Ctrl + Esc", "Open Start Menu"],
+    ["Ctrl + E", "Open Files"],
+    ["Ctrl + Shift + B", "Open Browser"],
+    ["Ctrl + Shift + N", "Open Notes"],
+    ["Ctrl + Shift + P", "Open Photos"],
+    ["Ctrl + Shift + M", "Open Music"],
+    ["Ctrl + Shift + L", "Lock Wippix"],
+    ["Ctrl + W", "Close active window"],
+    ["Esc", "Close the active panel or window"]
+  ];
+  shortcuts.innerHTML = `
+    <div class="preferences-section-heading"><span class="eyebrow">PRODUCTIVITY</span><h3>Keyboard Shortcuts</h3><p>Windows-style shortcuts using Ctrl. Shortcuts are active while the Wippix desktop is focused.</p></div>
+    <div class="preferences-shortcut-list">${shortcutRows.map(([keys,label]) => `<div class="preferences-shortcut-row"><span>${label}</span><kbd>${keys}</kbd></div>`).join("")}</div>
+  `;
+
+  nav.addEventListener("click", event => {
+    const button = event.target.closest("[data-preferences-tab]");
+    if (!button) return;
+    const id = button.dataset.preferencesTab;
+    nav.querySelectorAll(".preferences-tab").forEach(item => {
+      const active = item === button;
+      item.classList.toggle("is-active", active);
+      item.setAttribute("aria-selected", String(active));
+    });
+    modal.querySelectorAll("[data-preferences-pane]").forEach(pane => pane.classList.toggle("is-active", pane.dataset.preferencesPane === id));
+  });
+
+  modal.insertBefore(nav, general);
+  modal.append(general, security, shortcuts);
+  $("#openFullSecurity")?.addEventListener("click", () => {
+    if (typeof openApp === "function") openApp("Security", $("#openSettings"));
+  });
+
+  const open = name => {
+    if (name === "Settings") { $("#openSettings")?.click(); return; }
+    if (typeof openApp === "function") openApp(name, null);
+  };
+  const openStart = () => {
+    const launcher = $("#startMenuButton");
+    if (launcher) {
+      // Open the actual Start Menu implementation without changing the Finder/Files dock app.
+      const panel = $(".start-menu");
+      if (panel && !panel.hidden) panel.remove();
+      launcher.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    }
+  };
+
+  document.addEventListener("keydown", event => {
+    if (event.altKey && event.ctrlKey && !event.shiftKey && event.key.toLowerCase() === "s") {
+      event.preventDefault(); open("Security"); return;
+    }
+    if (event.ctrlKey && event.shiftKey && event.key === "Escape") {
+      event.preventDefault(); open("Task Manager"); return;
+    }
+    if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key === ",") {
+      event.preventDefault(); open("Settings"); return;
+    }
+    if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key === "Escape") {
+      event.preventDefault(); openStart(); return;
+    }
+    if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "e") {
+      event.preventDefault(); open("Files"); return;
+    }
+    if (event.ctrlKey && event.shiftKey) {
+      const key = event.key.toLowerCase();
+      const map = { b: "Browser", n: "Notes", p: "Gallery", m: "Music", l: "Lock Screen" };
+      if (map[key]) {
+        event.preventDefault();
+        if (map[key] === "Lock Screen") {
+          if (typeof openLockScreen === "function") openLockScreen();
+        } else open(map[key]);
+        return;
+      }
+    }
+    if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "w") {
+      if (!$("#appWindowBackdrop")?.hidden) {
+        event.preventDefault();
+        $("[data-window-action='close']")?.click();
+      }
+    }
+  });
+})();
