@@ -17,12 +17,27 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: wippix-installer-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-installer:
     runs-on: windows-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Validate JavaScript
+        shell: pwsh
+        run: |
+          $scripts = Get-ChildItem -Path . -Filter "*.js" -File
+          foreach ($script in $scripts) {
+            node --check $script.FullName
+            if ($LASTEXITCODE -ne 0) {
+              throw "JavaScript syntax validation failed for $($script.Name)"
+            }
+          }
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
