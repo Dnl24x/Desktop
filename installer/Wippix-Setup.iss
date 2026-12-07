@@ -37,11 +37,11 @@ Source: "WebView2Setup.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\index.html"; DestDir: "{app}\desktop"; Flags: ignoreversion
 Source: "..\*.js"; DestDir: "{app}\desktop"; Flags: ignoreversion
 Source: "..\*.css"; DestDir: "{app}\desktop"; Flags: ignoreversion
-Source: "..\*.png"; DestDir: "{app}\desktop"; Flags: ignoreversion
-Source: "..\*.svg"; DestDir: "{app}\desktop"; Flags: ignoreversion
-Source: "..\assets\*"; DestDir: "{app}\desktop\assets"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\public\*"; DestDir: "{app}\desktop\public"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\updates\*"; DestDir: "{app}\desktop\updates"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\*.png"; DestDir: "{app}\desktop"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\*.svg"; DestDir: "{app}\desktop"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\assets\*"; DestDir: "{app}\desktop\assets"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
+Source: "..\public\*"; DestDir: "{app}\desktop\public"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
+Source: "..\updates\*"; DestDir: "{app}\desktop\updates"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
 
 [Icons]
 Name: "{group}\Revert to Windows 11"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\Revert-Wippix.ps1"""; WorkingDir: "{app}\scripts"; Tasks: startmenuicon
