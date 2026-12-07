@@ -95,6 +95,7 @@
     if (typeof openApp === "function") openApp(name, null);
   };
   document.addEventListener("keydown", event => {
+    const typing = event.target.closest("input, textarea, select, [contenteditable=\"true\"]");
     if (event.altKey && event.ctrlKey && !event.shiftKey && event.key.toLowerCase() === "s") {
       event.preventDefault(); open("Security"); return;
     }
@@ -118,7 +119,7 @@
         return;
       }
     }
-    if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "w") {
+    if (!typing && event.ctrlKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "w") {
       if (!$("#appWindowBackdrop")?.hidden) {
         event.preventDefault();
         $("[data-window-action='close']")?.click();
