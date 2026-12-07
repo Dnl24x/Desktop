@@ -46,6 +46,7 @@
   shortcuts.dataset.preferencesPane = "shortcuts";
   const shortcutRows = [
     ["Ctrl + Alt + T", "Open Task Manager"],
+    ["Ctrl + Alt + W", "Switch between open Wippix apps"],
     ["Ctrl + Alt + S", "Open Security"],
     ["Ctrl + ,", "Open Settings"],
     ["Ctrl + E", "Open Files"],
