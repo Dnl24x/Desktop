@@ -28,6 +28,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
 Source: "Install-Wippix.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
+Source: "Recovery-Guide.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "scripts\*.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "HostBuild\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "WebView2Setup.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -42,6 +43,7 @@ Source: "..\updates\*"; DestDir: "{app}\desktop\updates"; Flags: ignoreversion r
 
 [Icons]
 Name: "{group}\Revert to Windows 11"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\Revert-Wippix.ps1"""; WorkingDir: "{app}\scripts"
+Name: "{group}\Recovery Instructions"; Filename: "{sys}\notepad.exe"; Parameters: """{app}\Recovery-Guide.txt"""
 Name: "{group}\Wippix Recovery Backups"; Filename: "{sys}\explorer.exe"; Parameters: """{localappdata}\WippixSkin\Backups"""
 
 [UninstallRun]
