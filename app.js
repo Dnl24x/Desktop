@@ -3159,3 +3159,6 @@ const lockWidgetObserver=new MutationObserver(()=>{if(!$("#lockCustomizePanel")?
 lockWidgetObserver.observe($("#lockCustomizePanel"),{attributes:true,attributeFilter:["hidden"]});
 updateLockNotificationSummary();
 window.openCometLockScreen = openLockScreen;
+
+// Tell the native host that Wippix finished initialising its desktop controls.
+window.chrome?.webview?.postMessage({ type: "wippix-ready" });

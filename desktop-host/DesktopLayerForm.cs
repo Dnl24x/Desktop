@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.Json;
 
 namespace WippixDesktopHost;
 
@@ -98,7 +99,7 @@ internal sealed class DesktopLayerForm : Form
                 CoreWebView2HostResourceAccessKind.Allow);
 
             core.NavigationStarting += OnNavigationStarting;
-            core.NavigationCompleted += OnNavigationCompleted;
+            core.WebMessageReceived += OnWebMessageReceived;
             core.DownloadStarting += (_, args) => args.Cancel = true;
             core.Navigate("https://wippix.local/index.html");
         }
@@ -116,9 +117,26 @@ internal sealed class DesktopLayerForm : Form
     }
 
 
-    private async void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
+    private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
-        if (!e.IsSuccess || _taskbarHidden || IsDisposed)
+        try
+        {
+            using var message = JsonDocument.Parse(e.WebMessageAsJson);
+            if (message.RootElement.TryGetProperty("type", out var type) &&
+                type.GetString() == "wippix-ready" && !_taskbarHidden && !IsDisposed)
+            {
+                BeginInvoke(new Action(() => _ = HideTaskbarAfterReadyAsync()));
+            }
+        }
+        catch
+        {
+            // Ignore unrelated or malformed page messages.
+        }
+    }
+
+    private async Task HideTaskbarAfterReadyAsync()
+    {
+        if (_taskbarHidden || IsDisposed)
             return;
 
         Process? watchdog = null;
@@ -154,7 +172,7 @@ internal sealed class DesktopLayerForm : Form
             }
 
             MessageBox.Show(
-                "Wippix started, but it could not safely take over the Windows taskbar. The Windows taskbar has been left visible.\n\n" +
+                "Wippix loaded, but it could not safely take over the Windows taskbar. The Windows taskbar has been left visible.\n\n" +
                 exception.Message,
                 "Wippix Desktop",
                 MessageBoxButtons.OK,
