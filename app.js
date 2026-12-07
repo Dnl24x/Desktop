@@ -1048,6 +1048,7 @@ function finderIconMarkup(item) {
   return '<svg viewBox="0 0 48 44" aria-hidden="true" class="finder-type-icon finder-type-'+type+'">'+path+'</svg>';
 }
 function renderFilesApp() {
+  if (window.WippixNativeFinder?.render()) return;
   const folder = getFilesFolder();
   if (!folder) { filesPath = []; return renderFilesApp(); }
   const crumbs = ["Home", ...filesPath];
