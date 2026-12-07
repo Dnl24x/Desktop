@@ -65,3 +65,107 @@
 @media (prefers-reduced-motion:reduce) {
   .system-app-tab { transition:none; }
 }
+
+/* Live Windows-backed system app panels */
+.system-app-content {
+  padding:22px;
+  color:rgba(255,255,255,.94);
+}
+.system-app-heading {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:16px;
+  margin-bottom:18px;
+}
+.system-app-heading h3,
+.system-app-coming-soon h3 {
+  margin:5px 0 4px;
+  font-size:21px;
+  font-weight:600;
+  letter-spacing:-.035em;
+}
+.system-app-heading p,
+.system-app-coming-soon p {
+  margin:0;
+  color:rgba(255,255,255,.58);
+  font-size:12px;
+}
+.system-app-refresh,
+.system-app-native-action {
+  flex:0 0 auto;
+  min-height:34px;
+  padding:0 13px;
+  border:1px solid rgba(255,255,255,.2);
+  border-radius:10px;
+  background:rgba(255,255,255,.09);
+  color:#fff;
+  font:500 11px "DM Sans",sans-serif;
+  cursor:pointer;
+}
+.system-app-refresh:hover,
+.system-app-native-action:hover { background:rgba(255,255,255,.16); }
+.system-app-table-wrap {
+  overflow:auto;
+  max-height:330px;
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:12px;
+  background:rgba(5,12,23,.12);
+}
+.system-app-table {
+  width:100%;
+  border-collapse:collapse;
+  font-size:11px;
+  text-align:left;
+}
+.system-app-table th,
+.system-app-table td {
+  padding:10px 12px;
+  border-bottom:1px solid rgba(255,255,255,.075);
+}
+.system-app-table th {
+  position:sticky;
+  top:0;
+  background:rgba(22,34,51,.94);
+  color:rgba(255,255,255,.68);
+  font-weight:600;
+}
+.system-app-table td { color:rgba(255,255,255,.88); }
+.system-app-table tr:last-child td { border-bottom:0; }
+.system-app-footnote {
+  margin:10px 0 16px;
+  color:rgba(255,255,255,.48);
+  font-size:10px;
+}
+.security-status-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+.security-status-card {
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  min-height:72px;
+  padding:14px;
+  border:1px solid rgba(255,255,255,.13);
+  border-radius:12px;
+  background:rgba(255,255,255,.055);
+  color:rgba(255,255,255,.64);
+  font-size:11px;
+}
+.security-status-card strong {
+  color:#fff;
+  font-size:14px;
+  font-weight:600;
+}
+.security-status-card strong[data-status="enabled"] { color:#a8e6c0; }
+.security-status-card strong[data-status="disabled"] { color:#ffd18b; }
+.system-app-coming-soon { padding-top:34px; }
+.system-app-coming-soon .system-app-native-action { margin-top:18px; }
+@media (max-width:620px) {
+  .system-app-content { padding:16px; }
+  .system-app-heading { align-items:flex-start; }
+  .security-status-grid { grid-template-columns:1fr; }
+  .system-app-table { min-width:420px; }
+}
