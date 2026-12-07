@@ -93,17 +93,21 @@ begin
     if ResultCode <> 0 then
       RaiseException('Windows could not create a System Restore point. Setup has stopped before applying Wippix. Check System Protection and try again.');
 
-    WizardForm.StatusLabel.Caption := 'Preparing the Wippix desktop renderer...';
-    BootstrapperPath := ExpandConstant('{app}\WebView2Setup.exe');
+    WizardForm.StatusLabel.Caption := 'Checking and preparing Microsoft WebView2 Runtime...';
+    PowerShellPath := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
+    Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
+      ExpandConstant('{app}\scripts\Ensure-WebView2Runtime.ps1') + '" -BootstrapperPath "' +
+      ExpandConstant('{app}\WebView2Setup.exe') + '"';
 
-    if not Exec(BootstrapperPath, '/silent /install', ExpandConstant('{app}'),
+    if not Exec(PowerShellPath, Params, ExpandConstant('{app}\scripts'),
       SW_HIDE, ewWaitUntilTerminated, ResultCode) then
-      RaiseException('The Microsoft WebView2 Runtime installer could not be started.');
+      RaiseException('The WebView2 prerequisite check could not be started. See %LOCALAPPDATA%\WippixSkin\Logs\webview2-install.log.');
 
     if ResultCode <> 0 then
-      RaiseException('The Microsoft WebView2 Runtime could not be installed. No Wippix appearance settings were applied.');
+      RaiseException('Microsoft WebView2 Runtime could not be confirmed or installed (exit code ' +
+        IntToStr(ResultCode) + '). Details: %LOCALAPPDATA%\WippixSkin\Logs\webview2-install.log. No Wippix appearance settings were applied.');
 
-    DeleteFile(BootstrapperPath);
+    DeleteFile(ExpandConstant('{app}\WebView2Setup.exe'));
 
     WizardForm.StatusLabel.Caption := 'Creating and verifying the appearance backup, then applying Wippix...';
     PowerShellPath := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
