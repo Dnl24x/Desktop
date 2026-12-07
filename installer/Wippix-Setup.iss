@@ -75,8 +75,16 @@ begin
 end;
 
 function IsUpdateMode(): Boolean;
+var
+  I: Integer;
 begin
-  Result := CmdLineParamExists('/UPDATE');
+  Result := False;
+  for I := 1 to ParamCount do
+    if Uppercase(ParamStr(I)) = '/UPDATE' then
+    begin
+      Result := True;
+      exit;
+    end;
 end;
 
 function InitializeSetup(): Boolean;
