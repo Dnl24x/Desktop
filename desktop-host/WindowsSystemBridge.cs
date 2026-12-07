@@ -69,7 +69,7 @@ public sealed class WindowsSystemBridge
         {
             if (_updateTask is { IsCompleted: false }) return _updateStatus;
             _downloadedUpdatePath = null;
-            _updateStatus = JsonSerializer.Serialize(new { state = "starting", progress = 0, message = "Preparing secure download", version });
+            _updateStatus = JsonSerializer.Serialize(new { state = "starting", progress = 0, message = "Checking saved verified download", version });
             _updateTask = Task.Run(() => DownloadUpdateAsync(uri, expectedSha256.ToLowerInvariant(), version));
             return _updateStatus;
         }
@@ -127,6 +127,28 @@ public sealed class WindowsSystemBridge
         try
         {
             Directory.CreateDirectory(directory);
+
+            // Reuse a saved installer only after verifying it against the current release manifest.
+            if (File.Exists(destination))
+            {
+                string cachedHash;
+                await using (var cached = File.OpenRead(destination))
+                    cachedHash = Convert.ToHexString(await SHA256.HashDataAsync(cached)).ToLowerInvariant();
+
+                if (CryptographicOperations.FixedTimeEquals(
+                    Convert.FromHexString(cachedHash), Convert.FromHexString(expectedSha256)))
+                {
+                    lock (_updateLock)
+                    {
+                        _downloadedUpdatePath = destination;
+                        _updateStatus = JsonSerializer.Serialize(new { state = "ready", progress = 100, message = "Reused saved verified installer", version });
+                    }
+                    return;
+                }
+
+                File.Delete(destination);
+            }
+
             if (File.Exists(temporary)) File.Delete(temporary);
             using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = true }) { Timeout = TimeSpan.FromMinutes(15) };
             client.DefaultRequestHeaders.UserAgent.ParseAdd("WippixDesktopUpdater/1.0");
