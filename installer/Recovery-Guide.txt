@@ -1,0 +1,28 @@
+WIPPIX DESKTOP — RECOVERY GUIDE
+
+BEFORE THE FIRST TEST
+1. Use a Windows 11 virtual machine, not your everyday Windows installation.
+2. Shut down the VM and create a VM snapshot/checkpoint in your virtualization software.
+3. Keep that snapshot until Wippix has been installed, tested, and reverted successfully.
+
+WHAT THE WIPPIX INSTALLER BACKS UP
+Wippix saves the specific per-user Windows appearance registry values it changes and, when possible, a copy of the current wallpaper. The backup is stored under:
+%LOCALAPPDATA%\WippixSkin\Backups
+
+This is NOT a full Windows system image. It does not back up applications, personal files, drivers, or all operating-system data. The VM snapshot is the full-machine rollback for this test.
+
+IF WIPPIX'S DESKTOP LAYER FAILS BUT WINDOWS STILL WORKS
+1. Open Start.
+2. Open the Wippix Desktop folder.
+3. Run "Revert to Windows 11".
+4. Sign out and back in if Windows does not refresh the appearance immediately.
+
+IF THE SHORTCUT IS UNAVAILABLE
+Open this folder in File Explorer:
+%LOCALAPPDATA%\Programs\Wippix Desktop Skin\scripts
+Run Revert-Wippix.ps1 using Windows PowerShell.
+
+IF WINDOWS ITSELF WILL NOT START CORRECTLY
+Do not try random registry edits or delete Windows files. Shut down the virtual machine and restore the VM snapshot using your virtualization software.
+
+Keep the Backups folder until you have confirmed that Windows has returned to its original appearance.
