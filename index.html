@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="styles.css?v=20261207-settings-fix-2">
   <link rel="stylesheet" href="liquid-glass.css?v=20261207-windows-apps-1">
   <link rel="stylesheet" href="welcome.css?v=20261206-0.5.0.1">
-  <link rel="stylesheet" href="dock.css?v=20261207-windows-apps-1">
+  <link rel="stylesheet" href="dock.css?v=20261207-055-integration-1">
   <link rel="stylesheet" href="ai-assistant.css?v=20261204-1">
   <link rel="stylesheet" href="menubar.css?v=20261201-3">
   <link rel="stylesheet" href="mobile.css?v=20261204-macos-lock-rebuild-1">
@@ -21,15 +21,15 @@
   <link rel="stylesheet" href="native-finder.css?v=20261207-1">
   <link rel="stylesheet" href="system-preferences.css?v=20261207-settings-fix-2">
   <script src="glass.js?v=20261207-perf-0541-2" defer></script>
-  <script src="app.js?v=20261207-windows-app-library-1" defer></script>
+  <script src="app.js?v=20261207-055-integration-1" defer></script>
   <script src="native-finder.js?v=20261207-1" defer></script>
-  <script src="windows-app-dock.js?v=20261207-perf-0541-2" defer></script>
+  <script src="windows-app-dock.js?v=20261207-055-integration-1" defer></script>
   <script src="system-preferences.js?v=20261207-settings-fix-3" defer></script>
-  <script src="dock.js?v=20261201-3" defer></script>
+  <script src="dock.js?v=20261207-055-integration-1" defer></script>
   <script src="menubar.js?v=20261201-3" defer></script>
   <script src="welcome.js?v=20261206-0.5.0.1" defer></script>
   <script src="mobile.js?v=20261203-pass1-1" defer></script>
-  <script src="update-system.js?v=20261207-updater-053" defer></script>
+  <script src="update-system.js?v=20261207-055-updater-1" defer></script>
   <script src="workspace-suite.js?v=20261207-stability-1" defer></script>
   <link rel="stylesheet" href="experience.css?v=20261204-0.4.4">
   <script src="experience.js?v=20261204-0.4.4" defer></script>
@@ -66,22 +66,8 @@
       </nav>
     </div>
 
-    <div class="top-island date-island glass-panel liquid-surface">
-      <span class="status-dot" aria-hidden="true"></span>
-      <span id="topDate">Friday, Nov 27</span>
-      <span class="island-divider"></span>
-      <span id="topTime">12:00</span><span class="island-divider"></span><span id="windowsLanguage" title="Windows input language">EN</span><span id="windowsBattery" title="Windows battery" hidden></span>
-    </div>
 
     <div class="top-cluster top-right-cluster">
-      <div class="network-status-island top-island glass-panel liquid-surface" id="networkStatusIsland" aria-label="Connection status">
-        <button class="network-status-icon" id="wifiButton" type="button" aria-pressed="true" aria-label="Turn Wi-Fi off" title="Wi-Fi">
-          <svg class="wifi-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5a14 14 0 0 1 18 0M6.5 13a8.5 8.5 0 0 1 11 0M10 16.5a3.2 3.2 0 0 1 4 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg>
-        </button>
-        <button class="network-status-icon" id="bluetoothStatusButton" type="button" aria-pressed="true" aria-label="Turn Bluetooth off" title="Bluetooth">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg>
-        </button>
-      </div>
       <button class="top-island control-trigger glass-panel liquid-surface" id="controlCentreButton" type="button" aria-expanded="false" aria-controls="controlCentre">
         <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="#d9efff"/><circle cx="15" cy="12" r="2" fill="#d9efff"/><circle cx="8" cy="18" r="2" fill="#d9efff"/></svg></span><span>Control Centre</span>
       </button>
@@ -194,21 +180,13 @@
         <span class="wippix-icon" role="img" aria-label="App Library"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="7" width="14" height="14" rx="3" fill="currentColor"/><rect x="27" y="7" width="14" height="14" rx="3" fill="currentColor"/><rect x="7" y="27" width="14" height="14" rx="3" fill="currentColor"/><rect x="27" y="27" width="14" height="14" rx="3" fill="currentColor"/></svg></span>
       </button>
     </div>
-    <button class="dock-app start-menu-launcher" id="startMenuButton" type="button" aria-label="Open Start Menu" title="Start Menu" aria-expanded="false">
+    <button class="dock-app start-menu-launcher" id="startMenuButton" type="button" aria-label="Open Windows files" title="Finder · Windows files">
       <span class="wippix-icon wippix-icon-finder" role="img" aria-label="Finder"><img class="dock-app-icon" src="assets/icons/desktop-finder.png?v=20261203-dock-1" alt="" draggable="false"></span>
     </button>
     <span class="dock-divider" aria-hidden="true"></span>
     <button class="dock-app dock-bin" id="dockBinButton" type="button" title="Trash" aria-label="Open Recycling Bin">
       <span class="wippix-icon wippix-icon-trash-empty" role="img" aria-label="Trash"><img class="dock-app-icon" src="assets/icons/desktop-trash-empty.png?v=20261203-dock-1" alt="" draggable="false"></span>
     </button>
-    <div class="dock-system-tray" aria-label="Windows system status and controls">
-      <button class="dock-system-control" id="dockWifiButton" type="button" title="Network settings" aria-label="Open network settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5a14 14 0 0 1 18 0M6.5 13a8.5 8.5 0 0 1 11 0M10 16.5a3.2 3.2 0 0 1 4 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg></button>
-      <button class="dock-system-control bluetooth-control" id="dockBluetoothButton" type="button" title="Bluetooth settings" aria-label="Open Bluetooth settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg></button>
-      <span class="dock-system-meta" id="dockLanguage" title="Windows input language">EN</span>
-      <span class="dock-system-meta" id="dockBattery" title="Windows battery" hidden></span>
-      <button class="dock-clock-control" id="dockClockButton" type="button" title="Date and time settings"><strong id="dockTime">00:00</strong><small id="dockDate">Dec 7</small></button>
-      <button class="dock-system-control dock-power-control" id="dockPowerButton" type="button" title="Power options" aria-label="Open power options">⏻</button>
-    </div>
 
   </nav>
   

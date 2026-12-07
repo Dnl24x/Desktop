@@ -1,5 +1,29 @@
 [
   {
+    "version": "0.5.5",
+    "date": "2026-12-07",
+    "sections": [
+      {
+        "title": "Windows integration",
+        "items": [
+          "Fixed update discovery so older installations can read GitHub release metadata without requiring a separate update manifest",
+          "Kept installer downloads protected by SHA-256 verification",
+          "Moved Windows network, Bluetooth, language, clock and battery status out of the dock and into the top system area",
+          "Improved live dock status for currently running desktop applications"
+        ]
+      },
+      {
+        "title": "Desktop and apps",
+        "items": [
+          "Expanded app windows to use the available desktop workspace instead of leaving the old taskbar-sized blank area",
+          "Refined dock magnification layering so enlarged icons are not clipped",
+          "Improved missing Windows app icons with consistent fallback tiles",
+          "Connected the Finder dock control to the real Windows file browser"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.5.4.1",
     "date": "2026-12-07",
     "sections": [

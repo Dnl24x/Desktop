@@ -5,7 +5,7 @@
   if (!dock) return;
   const KEY = "desktop.windows-app-dock.v1";
   const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const fallbackIcon = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="38" height="38" rx="10" fill="currentColor" opacity=".16"/><path d="M15 15h18v18H15z" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M19 21h10M19 26h10" stroke="currentColor" stroke-width="2"/></svg>';
+  const fallbackIcon = name => '<span class="windows-app-monogram" aria-hidden="true">' + String(name || "A").trim().slice(0,1).toUpperCase().replace(/[&<>"]/g, "") + '</span>';
   let catalog = [];
   let pinned = [];
   let running = new Set();
@@ -26,8 +26,9 @@
       img.src = app.icon;
       img.alt = "";
       img.draggable = false;
+      img.onerror = () => { img.remove(); art.innerHTML = fallbackIcon(app.name); };
       art.append(img);
-    } else art.innerHTML = fallbackIcon;
+    } else art.innerHTML = fallbackIcon(app.name);
     button.append(art);
     button.addEventListener("click", async () => {
       try { await bridge().LaunchInstalledApp(app.id); }

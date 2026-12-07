@@ -825,13 +825,13 @@ async function refreshWindowsSystemStatus() {
     const dockBatteryNode = $("#dockBattery");
     if (dockBatteryNode) {
       dockBatteryNode.hidden = !nativeSystemStatus.hasBattery;
-      dockBatteryNode.textContent = nativeSystemStatus.hasBattery ? (nativeSystemStatus.batteryCharging ? "⚡ " : "▰ ") + nativeSystemStatus.batteryPercent + "%" : "";
+      dockBatteryNode.innerHTML = nativeSystemStatus.hasBattery ? '<svg class="battery-status-icon" viewBox="0 0 28 16" aria-hidden="true"><rect x="1" y="2" width="23" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M26 6v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="3.5" y="4.5" width="' + Math.max(1, Math.min(18, 18 * nativeSystemStatus.batteryPercent / 100)) + '" height="7" rx="1.4" fill="currentColor"/></svg><span>' + nativeSystemStatus.batteryPercent + '%</span>' : "";
     }
     const batteryNode = $("#windowsBattery");
     if (batteryNode) {
       batteryNode.hidden = !nativeSystemStatus.hasBattery;
-      batteryNode.textContent = nativeSystemStatus.hasBattery
-        ? (nativeSystemStatus.batteryCharging ? "⚡ " : "") + nativeSystemStatus.batteryPercent + "%"
+      batteryNode.innerHTML = nativeSystemStatus.hasBattery
+        ? '<svg class="battery-status-icon" viewBox="0 0 28 16" aria-hidden="true"><rect x="1" y="2" width="23" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M26 6v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="3.5" y="4.5" width="' + Math.max(1, Math.min(18, 18 * nativeSystemStatus.batteryPercent / 100)) + '" height="7" rx="1.4" fill="currentColor"/></svg><span>' + (nativeSystemStatus.batteryCharging ? '⚡ ' : '') + nativeSystemStatus.batteryPercent + '%</span>'
         : "";
       batteryNode.title = nativeSystemStatus.hasBattery
         ? "Windows battery · " + nativeSystemStatus.batteryPercent + "%"
@@ -1318,7 +1318,7 @@ function openApp(name, sourceElement, preserveFilesPath = false) {
   playWindowArrival(appOriginElement);
 
   if (name === "App Library") {
-    const installed = window.WippixWindowsApps?.list?.() || [];
+    let installed = window.WippixWindowsApps?.list?.() || [];
     appContent.innerHTML = `
       <section class="windows-app-library">
         <div class="wippix-app-toolbar"><strong>Installed Windows applications</strong><span>${installed.length} apps</span></div>
@@ -1334,14 +1334,21 @@ function openApp(name, sourceElement, preserveFilesPath = false) {
       matches.forEach(app => {
         const item = document.createElement("button"); item.type = "button"; item.className = "start-menu-app"; item.dataset.windowsAppId = app.id;
         const art = document.createElement("span"); art.className = "start-menu-app-icon";
-        if (app.icon) { const img = document.createElement("img"); img.src = app.icon; img.alt = ""; art.append(img); } else art.textContent = "▣";
+        if (app.icon) { const img = document.createElement("img"); img.src = app.icon; img.alt = ""; img.onerror = () => { img.remove(); art.textContent = (app.name || "A").trim().slice(0,1).toUpperCase(); }; art.append(img); } else art.textContent = (app.name || "A").trim().slice(0,1).toUpperCase();
         const label = document.createElement("span"); label.textContent = app.name; item.append(art, label); grid.append(item);
       });
       empty.hidden = matches.length !== 0;
       empty.textContent = installed.length ? "No matching apps." : "No installed apps were found on this Windows account.";
     };
     renderLibrary("");
-    appContent.querySelector("[data-library-search]").addEventListener("input", event => renderLibrary(event.target.value.trim().toLowerCase()));
+    const librarySearch = appContent.querySelector("[data-library-search]");
+    librarySearch.addEventListener("input", event => renderLibrary(event.target.value.trim().toLowerCase()));
+    window.WippixRefreshAppLibrary = () => {
+      installed = window.WippixWindowsApps?.list?.() || [];
+      renderLibrary(librarySearch.value.trim().toLowerCase());
+      const count = appContent.querySelector(".wippix-app-toolbar span");
+      if (count) count.textContent = installed.length + " apps";
+    };
     grid.addEventListener("click", async event => {
       const item = event.target.closest("[data-windows-app-id]");
       if (!item) return;
@@ -1898,9 +1905,11 @@ function openStartMenu() {
   });
 }
 
+window.addEventListener("wippix:apps-ready", () => window.WippixRefreshAppLibrary?.());
+
 startMenuButton.addEventListener("click", event => {
   event.stopPropagation();
-  openStartMenu();
+  openApp("Files", startMenuButton);
 });
 
 document.addEventListener("click", event => {
