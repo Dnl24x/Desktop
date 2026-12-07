@@ -1,9 +1,9 @@
 {
   "product": "Wippix Desktop",
   "channel": "stable",
-  "latestVersion": "0.5.0.1",
+  "latestVersion": "0.5.3",
   "minimumSupportedVersion": "0.1.0",
-  "publishedAt": "2026-12-06",
-  "notes": "Wippix 0.5.0.1 hotfix: introduced the official Wippix glass logo on startup and the desktop brand button, removed the startup sound prompt, and refined the startup animation.",
+  "publishedAt": "2026-12-07",
+  "notes": "Automatic stable-release detection, verified in-app Windows updates, real update notifications, and release notes that appear for 24 hours after installation.",
   "releaseUrl": "https://github.com/Dnl24x/Desktop/releases"
 }

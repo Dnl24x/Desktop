@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.5.3",
+    "date": "2026-12-07",
+    "sections": [
+      {
+        "title": "Automatic Wippix updates",
+        "items": [
+          "About Wippix checks GitHub for the latest stable desktop release automatically and on demand",
+          "New stable versions appear in Notification Centre with a download and install action",
+          "Installer downloads are verified with SHA-256 before they can run",
+          "Updates reuse the existing Wippix installation folder and preserve the original Windows appearance backup and user settings"
+        ]
+      },
+      {
+        "title": "What’s New",
+        "items": [
+          "What’s New appears in the Wippix dropdown only after a newer desktop version has been installed",
+          "The What’s New menu item automatically disappears after 24 hours"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.5.0.1",
     "date": "2026-12-06",
     "sections": [

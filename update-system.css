@@ -32,3 +32,17 @@
 .wippix-update-done{border:1px solid rgba(255,255,255,.75);border-radius:999px;padding:9px 22px;background:rgba(255,255,255,.62);color:#18334e;font-weight:700;cursor:pointer}
 @media(max-width:600px){.wippix-update-overlay{padding:10px}.wippix-update-dialog{max-height:88vh;border-radius:20px}.wippix-update-header,.wippix-update-footer{padding:17px}.wippix-update-body{padding:8px 17px 16px}}
 @media(prefers-reduced-motion:reduce){.wippix-update-overlay,.wippix-update-dialog{transition:none}}
+
+.wippix-about-update-actions{display:flex;flex-wrap:wrap;gap:9px;margin:14px 0 6px}
+.wippix-about-update-actions button,.wippix-update-notification-action{border:1px solid rgba(255,255,255,.24);border-radius:11px;padding:9px 14px;background:rgba(255,255,255,.13);color:inherit;font:600 11px "DM Sans",sans-serif;cursor:pointer}
+.wippix-about-update-actions button:hover,.wippix-update-notification-action:hover{background:rgba(255,255,255,.22)}
+.wippix-about-update-actions button:disabled{opacity:.55;cursor:wait}
+.wippix-about-update-progress{display:grid;gap:6px;margin:10px 0}
+.wippix-about-update-progress[hidden]{display:none}
+.wippix-about-update-progress>div{height:6px;overflow:hidden;border-radius:99px;background:rgba(128,150,175,.2)}
+.wippix-about-update-progress>div span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#72b8f5,#8fe2c4);transition:width .2s ease}
+.wippix-about-update-progress small{color:inherit;opacity:.72;font-size:10px}
+.wippix-update-notification{align-items:flex-start}
+.wippix-update-notification .lock-notification-content{min-width:0}
+.wippix-update-notification-action{margin-top:8px;padding:6px 10px;font-size:10px}
+@media(prefers-reduced-motion:reduce){.wippix-about-update-progress>div span{transition:none}}
