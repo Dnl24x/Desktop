@@ -7,6 +7,7 @@
   const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   let setup = null;
   try { setup = JSON.parse(localStorage.getItem(KEY) || "null"); } catch { localStorage.removeItem(KEY); }
+  if (setup?.complete && setup.lockScreen !== true) { setup.lockScreen = true; try { localStorage.setItem(KEY, JSON.stringify(setup)); } catch {} }
 
   function applyPreferences(data) {
     document.body.classList.toggle("theme-light", data?.theme === "light");
@@ -40,7 +41,7 @@
           '<label class="onboarding-field">Your name<input id="profileName" maxlength="24" autocomplete="nickname" placeholder="What should we call you?"></label>' +
           '<div class="onboarding-field"><span>Appearance</span><div class="theme-choices" role="group" aria-label="Appearance"><button type="button" class="theme-choice selected" data-theme-choice="dark" aria-pressed="true"><span class="theme-preview theme-preview-dark"></span><strong>Dark</strong></button><button type="button" class="theme-choice" data-theme-choice="light" aria-pressed="false"><span class="theme-preview theme-preview-light"></span><strong>Light</strong></button></div></div>' +
           '<label class="onboarding-field">Wallpaper<select id="setupWallpaper"><option value="silver">Silver waves</option><option value="midnight">Midnight waves</option></select></label>' +
-          '<label class="onboarding-lock-choice"><input id="setupLockScreen" type="checkbox" checked><span><strong>Enable lock screen</strong><small>Show the lock screen before the desktop every time Desktop starts. You can add a PIN or password later, or turn this off.</small></span></label>' +
+          '<label class="onboarding-lock-choice"><input id="setupLockScreen" type="checkbox" checked disabled><span><strong>Wippix lock screen</strong><small>Shown before the desktop. Windows sign-in security remains unchanged.</small></span></label>' +
           '<p class="onboarding-error" id="setupError" role="alert"></p><div class="onboarding-actions"><button class="onboarding-secondary" id="setupBack" type="button">Back</button><button class="onboarding-primary" id="finishSetup" type="button">Finish setup <span>→</span></button></div><p class="onboarding-footnote">You can change your appearance later in Settings.</p>' +
         '</div>' +
       '</div>';
@@ -65,7 +66,7 @@
       error.textContent = "";
       const name = $("#profileName", wizard).value.trim() || "User";
       const wallpaper = $("#setupWallpaper", wizard).value;
-      setup = {complete:true,name,theme,wallpaper,lockScreen:$("#setupLockScreen", wizard).checked};
+      setup = {complete:true,name,theme,wallpaper,lockScreen:true};
       try { localStorage.setItem(KEY, JSON.stringify(setup)); }
       catch { error.textContent = "Setup couldn’t save your setup in this browser."; return; }
       applyPreferences(setup);

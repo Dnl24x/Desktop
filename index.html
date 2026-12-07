@@ -8,28 +8,28 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600;700&family=Manrope:wght@300;400;500;600;700;800&family=Outfit:wght@200;300;400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261207-056-dock-library">
+  <link rel="stylesheet" href="styles.css?v=20261207-057-fullscreen-lock">
   <link rel="stylesheet" href="liquid-glass.css?v=20261207-windows-apps-1">
   <link rel="stylesheet" href="welcome.css?v=20261206-0.5.0.1">
-  <link rel="stylesheet" href="dock.css?v=20261207-056-dock-library">
+  <link rel="stylesheet" href="dock.css?v=20261207-057-library-categories">
   <link rel="stylesheet" href="ai-assistant.css?v=20261204-1">
   <link rel="stylesheet" href="menubar.css?v=20261201-3">
   <link rel="stylesheet" href="mobile.css?v=20261204-macos-lock-rebuild-1">
   <link rel="stylesheet" href="update-system.css?v=20261207-updater-053">
-  <link rel="stylesheet" href="workspace-suite.css?v=20261207-window-layer-2">
+  <link rel="stylesheet" href="workspace-suite.css?v=20261207-057-fullscreen">
   <link rel="stylesheet" href="system-apps.css?v=20261207-1">
   <link rel="stylesheet" href="native-finder.css?v=20261207-1">
   <link rel="stylesheet" href="system-preferences.css?v=20261207-settings-fix-2">
-  <script src="glass.js?v=20261207-perf-0541-2" defer></script>
-  <script src="app.js?v=20261207-056-dock-library-fix1" defer></script>
+  <script src="glass.js?v=20261207-057-performance" defer></script>
+  <script src="app.js?v=20261207-057-settings-library" defer></script>
   <script src="native-finder.js?v=20261207-1" defer></script>
-  <script src="windows-app-dock.js?v=20261207-056-dock-library" defer></script>
+  <script src="windows-app-dock.js?v=20261207-057-dock-poll" defer></script>
   <script src="system-preferences.js?v=20261207-settings-fix-3" defer></script>
   <script src="dock.js?v=20261207-055-integration-1" defer></script>
   <script src="menubar.js?v=20261201-3" defer></script>
-  <script src="welcome.js?v=20261206-0.5.0.1" defer></script>
+  <script src="welcome.js?v=20261207-057-lock-default" defer></script>
   <script src="mobile.js?v=20261203-pass1-1" defer></script>
-  <script src="update-system.js?v=20261207-055-updater-1" defer></script>
+  <script src="update-system.js?v=20261207-057-updater" defer></script>
   <script src="workspace-suite.js?v=20261207-stability-1" defer></script>
   <link rel="stylesheet" href="experience.css?v=20261204-0.4.4">
   <script src="experience.js?v=20261204-0.4.4" defer></script>
@@ -43,7 +43,7 @@
   <link rel="stylesheet" href="lock-screen.css?v=20261204-macos-lock-rebuild-5">
   <script src="evolution-wave.js?v=20261204-0.4.4" defer></script>
   <script src="experience-overhaul.js?v=20261207-settings-categories-1" defer></script>
-  <script src="experience-051.js?v=20261204-macos-lock-rebuild-4" defer></script>
+  <script src="experience-051.js?v=20261207-057-lock-settings" defer></script>
 </head>
 <body>
   <canvas id="wallpaperCanvas" aria-hidden="true"></canvas>
@@ -339,51 +339,14 @@
     </div>
 
     <footer class="lock-screen-footer" aria-label="Lock-screen actions">
-      <button class="liquid-surface" id="lockQuickSettings" type="button" aria-label="Customise lock screen" title="Customise lock screen">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1-.1-1.8l-1.8-.3v-2.8l1.8-.3a8 8 0 0 1 .8-1.7L7.6 6.2 10 4.8l1.1 1.4a8 8 0 0 1 1.8-.1l.3-1.8H16l.3 1.8a8 8 0 0 1 1.7.8l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 .1 1.8l1.8.3v2.8l-1.8.3Z"/></svg>
-      </button>
+      
       <div class="lock-unlock-hint" aria-hidden="true">Select your account to continue</div>
       <button class="liquid-surface" id="lockPowerButton" type="button" aria-label="Power options" aria-expanded="false" title="Power options">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10"/><path d="M6.2 5.8a8 8 0 1 0 11.6 0"/></svg>
       </button>
     </footer>
 
-    <section class="lock-customize-panel liquid-surface" id="lockCustomizePanel" aria-label="Personalise lock screen" role="dialog" aria-modal="true" aria-labelledby="lockCustomizeTitle" hidden>
-      <div class="lock-customize-heading">
-        <div><span class="eyebrow">PERSONALISATION STUDIO</span><h2 id="lockCustomizeTitle">Lock Screen Studio</h2></div>
-        <button type="button" id="closeLockCustomize" aria-label="Close customisation">×</button>
-      </div>
-      <div class="lock-customize-section">
-        <strong>Wallpaper</strong>
-        <div class="lock-wallpaper-choices">
-          <button type="button" data-lock-wallpaper="desktop" class="selected"><span class="wallpaper-swatch wallpaper-swatch-desktop"></span><small>Desktop</small></button>
-          <button type="button" data-lock-wallpaper="moonlit"><span class="wallpaper-swatch wallpaper-swatch-moonlit"></span><small>Moonlit</small></button>
-          <button type="button" data-lock-wallpaper="midnight"><span class="wallpaper-swatch wallpaper-swatch-midnight"></span><small>Midnight</small></button>
-          <button type="button" data-lock-wallpaper="aurora"><span class="wallpaper-swatch wallpaper-swatch-aurora"></span><small>Aurora</small></button>
-        </div>
-        <label class="lock-photo-choice">Choose a photo <input id="lockScreenPhotoInput" type="file" accept="image/*"></label>
-      </div>
-      <div class="lock-customize-section lock-clock-customize">
-        <strong>Clock & motion</strong>
-        <label><span><strong>Time format</strong><small>Choose 12-hour or 24-hour time</small></span><select id="lockScreenClockFormat"><option value="24">24-hour</option><option value="12">12-hour</option></select></label>
-        <label><span><strong>Clock size</strong><small>Adjust the main lock-screen clock</small></span><input id="lockScreenClockSize" type="range" min="65" max="180" step="5" value="100"></label>
-        <label><span><strong>Clock appearance</strong><small>Choose the lock-screen time style</small></span><select id="lockScreenClockStyle"><option value="glass">Liquid Glass</option><option value="soft">Soft glass</option><option value="classic">Classic</option><option value="outline">Outline</option><option value="minimal">Minimal</option></select></label>
-        <label><span><strong>Wallpaper dimming</strong><small>Adjust contrast behind the clock and cards</small></span><input id="lockScreenWallpaperDim" type="range" min="0" max="65" step="5" value="18"></label>
-        <label><span><strong>Glass intensity</strong><small>Adjust the shared Liquid Glass material</small></span><input id="lockScreenGlassStrength" type="range" min="35" max="100" step="5" value="82"></label>
-        <label><span><strong>Lock-screen animations</strong><small>Animate the clock, glass and cards</small></span><input id="lockScreenAnimationsToggle" type="checkbox" checked></label>
-        <label><span><strong>Quick actions</strong><small>Show recording and quick message controls</small></span><input id="lockScreenQuickActionsToggle" type="checkbox" checked></label>
-      </div>
-      <div class="lock-customize-section lock-customize-toggles">
-        <label><span><strong>Widgets</strong><small>Show your glanceable cards</small></span><input id="lockScreenWidgetsToggle" type="checkbox"></label>
-        <div class="lock-widget-choices"><label><span>Weather</span><input id="lockWidgetWeather" type="checkbox"></label><label><span>Next up</span><input id="lockWidgetNext" type="checkbox"></label><label><span>Calendar</span><input id="lockWidgetCalendar" type="checkbox"></label></div>
-        <label><span><strong>Notifications</strong><small>Show recent alerts</small></span><input id="lockScreenNotificationsToggle" type="checkbox" checked></label>
-        <label><span><strong>Depth effect</strong><small>Layer the clock over the wallpaper</small></span><input id="lockScreenDepthToggle" type="checkbox" checked></label>
-        <label><span><strong>Account switcher</strong><small>Show the selected local account on the lock screen</small></span><input id="lockScreenAccountToggle" type="checkbox" checked></label>
-        <label><span><strong>Connectivity controls</strong><small>Show floating Wi-Fi and Bluetooth buttons</small></span><input id="lockScreenStatusToggle" type="checkbox" checked></label>
-      </div>
-      <label class="lock-customize-greeting"><strong>Greeting</strong><input id="lockScreenGreetingInput" type="text" maxlength="32" placeholder="Welcome back"></label>
-      <button type="button" class="lock-customize-done" id="lockCustomizeDone">Done</button>
-    </section>
+
     <section class="lock-pin-panel liquid-surface" id="lockPinPanel" role="dialog" aria-modal="true" aria-labelledby="lockPinName" hidden>
       <button class="lock-pin-back" id="lockPinBack" type="button">← Back</button>
       <span class="lock-avatar lock-pin-avatar" id="lockPinAvatar">D</span>
@@ -497,6 +460,43 @@
         </div>
       </div>
 
+      <div class="settings-subheading"><span class="eyebrow">MORE LOCK SCREEN CONTROLS</span></div>
+    <section class="lock-customize-panel lock-customize-settings-inline" id="lockCustomizePanel" aria-label="Personalise lock screen" role="region" aria-labelledby="lockCustomizeTitle">
+      <div class="lock-customize-heading">
+        <div><span class="eyebrow">PERSONALISATION STUDIO</span><h2 id="lockCustomizeTitle">Lock Screen Studio</h2></div>
+        
+      </div>
+      <div class="lock-customize-section">
+        <strong>Wallpaper</strong>
+        <div class="lock-wallpaper-choices">
+          <button type="button" data-lock-wallpaper="desktop" class="selected"><span class="wallpaper-swatch wallpaper-swatch-desktop"></span><small>Desktop</small></button>
+          <button type="button" data-lock-wallpaper="moonlit"><span class="wallpaper-swatch wallpaper-swatch-moonlit"></span><small>Moonlit</small></button>
+          <button type="button" data-lock-wallpaper="midnight"><span class="wallpaper-swatch wallpaper-swatch-midnight"></span><small>Midnight</small></button>
+          <button type="button" data-lock-wallpaper="aurora"><span class="wallpaper-swatch wallpaper-swatch-aurora"></span><small>Aurora</small></button>
+        </div>
+        <label class="lock-photo-choice">Choose a photo <input id="lockScreenPhotoInput" type="file" accept="image/*"></label>
+      </div>
+      <div class="lock-customize-section lock-clock-customize">
+        <strong>Clock & motion</strong>
+        <label><span><strong>Time format</strong><small>Choose 12-hour or 24-hour time</small></span><select id="lockScreenClockFormat"><option value="24">24-hour</option><option value="12">12-hour</option></select></label>
+        <label><span><strong>Clock size</strong><small>Adjust the main lock-screen clock</small></span><input id="lockScreenClockSize" type="range" min="65" max="180" step="5" value="100"></label>
+        <label><span><strong>Clock appearance</strong><small>Choose the lock-screen time style</small></span><select id="lockScreenClockStyle"><option value="glass">Liquid Glass</option><option value="soft">Soft glass</option><option value="classic">Classic</option><option value="outline">Outline</option><option value="minimal">Minimal</option></select></label>
+        <label><span><strong>Wallpaper dimming</strong><small>Adjust contrast behind the clock and cards</small></span><input id="lockScreenWallpaperDim" type="range" min="0" max="65" step="5" value="18"></label>
+        <label><span><strong>Glass intensity</strong><small>Adjust the shared Liquid Glass material</small></span><input id="lockScreenGlassStrength" type="range" min="35" max="100" step="5" value="82"></label>
+        <label><span><strong>Lock-screen animations</strong><small>Animate the clock, glass and cards</small></span><input id="lockScreenAnimationsToggle" type="checkbox" checked></label>
+        <label><span><strong>Quick actions</strong><small>Show recording and quick message controls</small></span><input id="lockScreenQuickActionsToggle" type="checkbox" checked></label>
+      </div>
+      <div class="lock-customize-section lock-customize-toggles">
+        <label><span><strong>Widgets</strong><small>Show your glanceable cards</small></span><input id="lockScreenWidgetsToggle" type="checkbox"></label>
+        <div class="lock-widget-choices"><label><span>Weather</span><input id="lockWidgetWeather" type="checkbox"></label><label><span>Next up</span><input id="lockWidgetNext" type="checkbox"></label><label><span>Calendar</span><input id="lockWidgetCalendar" type="checkbox"></label></div>
+        <label><span><strong>Notifications</strong><small>Show recent alerts</small></span><input id="lockScreenNotificationsToggle" type="checkbox" checked></label>
+        <label><span><strong>Depth effect</strong><small>Layer the clock over the wallpaper</small></span><input id="lockScreenDepthToggle" type="checkbox" checked></label>
+        <label><span><strong>Account switcher</strong><small>Show the selected local account on the lock screen</small></span><input id="lockScreenAccountToggle" type="checkbox" checked></label>
+        <label><span><strong>Connectivity controls</strong><small>Show floating Wi-Fi and Bluetooth buttons</small></span><input id="lockScreenStatusToggle" type="checkbox" checked></label>
+      </div>
+      <label class="lock-customize-greeting"><strong>Greeting</strong><input id="lockScreenGreetingInput" type="text" maxlength="32" placeholder="Welcome back"></label>
+      <button type="button" class="lock-customize-done" id="lockCustomizeDone">Save lock-screen settings</button>
+    </section>
       <p class="settings-note">Your desktop widget positions are saved in this browser.</p>
       <div class="settings-credits">
         <button class="credits-toggle" id="settingsCreditsToggle" type="button">✦ Credits <span aria-hidden="true">↗</span></button>

@@ -1,6 +1,31 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const queryAll = (selector, root = document) => [...root.querySelectorAll(selector)];
 
+// Cache the wallpaper snapshot used by the lock screen; WebGL canvas encoding is expensive.
+(() => {
+  let snapshot = null, refreshFrame = 0;
+  window.getWippixDesktopWallpaperSnapshot = () => {
+    if (snapshot) return snapshot;
+    try {
+      const canvas = document.getElementById("wallpaperCanvas");
+      if (canvas?.width && canvas?.height) snapshot = canvas.toDataURL("image/jpeg", .88);
+    } catch {}
+    return snapshot || "";
+  };
+  const invalidate = () => {
+    snapshot = null;
+    if (refreshFrame) cancelAnimationFrame(refreshFrame);
+    refreshFrame = requestAnimationFrame(() => {
+      refreshFrame = requestAnimationFrame(() => {
+        refreshFrame = 0;
+        if (document.querySelector("#lockScreen.is-visible")) window.WippixLockScreen051?.apply?.();
+      });
+    });
+  };
+  window.addEventListener("comet:wallpaper", invalidate, {passive:true});
+  window.addEventListener("resize", invalidate, {passive:true});
+})();
+
 // Migrate saved preferences from the previous internal namespace.
 const previousStoragePrefix = ["come", "tos."].join("");
 const currentStoragePrefix = "desktop.";
@@ -1324,114 +1349,70 @@ function openApp(name, sourceElement, preserveFilesPath = false) {
         .filter(app => app && typeof app.id === "string" && typeof app.name === "string")
         .map(app => ({ ...app, name: app.name.trim() }))
         .filter(app => app.name && !/^unknown(?: app)?$/i.test(app.name) && !app.name.includes("??"))
-        .sort((a,b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }))
-        .filter(app => {
-          const key = app.name.toLocaleLowerCase();
-          if (seen.has(key)) return false;
-          seen.add(key);
-          return true;
-        });
+        .sort((a,b) => a.name.localeCompare(b.name, undefined, {sensitivity:"base"}))
+        .filter(app => { const key=app.name.toLocaleLowerCase(); if(seen.has(key))return false; seen.add(key); return true; });
     };
-    let installed = cleanApps(window.WippixWindowsApps?.list?.() || []);
-    let activeFilter = "all";
-    appContent.innerHTML = `
+    const categoryFor = name => {
+      const n=name.toLowerCase();
+      if(/chrome|edge|firefox|opera|brave|browser|vivaldi|tor/.test(n))return "Internet";
+      if(/photo|paint|camera|gallery|media|music|video|film|spotify|vlc|clipchamp|sound|audio/.test(n))return "Media";
+      if(/word|excel|powerpoint|outlook|onenote|notepad|notes|writer|office|teams|zoom|calendar|calculator/.test(n))return "Productivity";
+      if(/visual studio|vscode|code editor|git|developer|python|node|android studio|intellij/.test(n))return "Development";
+      if(/game|xbox|steam|minecraft|roblox|epic/.test(n))return "Games";
+      if(/settings|control panel|task manager|security|defender|windows tools|device|driver|update|powershell|terminal|services|system/.test(n))return "System";
+      return "Other";
+    };
+    const categories=["All","Productivity","Internet","Media","Development","Games","System","Other"];
+    let installed=cleanApps(window.WippixWindowsApps?.list?.()||[]);
+    let activeFilter="all",activeCategory="All";
+    appContent.innerHTML=`
       <section class="windows-app-library">
-        <div class="wippix-app-toolbar"><strong>Applications</strong><span data-library-count>${installed.length} apps</span></div>
-        <input class="finder-search" type="search" data-library-search placeholder="Search apps…" aria-label="Search installed apps">
-        <div class="windows-app-library-filters" role="group" aria-label="Filter applications">
+        <div class="wippix-app-toolbar"><div><strong>Applications</strong><small>Installed on this PC</small></div><span data-library-count>${installed.length} apps</span></div>
+        <input class="finder-search windows-app-library-search" type="search" data-library-search placeholder="Search your apps…" aria-label="Search installed apps">
+        <div class="windows-app-library-filters" role="group" aria-label="App status">
           <button type="button" data-library-filter="all" class="is-active" aria-pressed="true">All</button>
           <button type="button" data-library-filter="running" aria-pressed="false">Running</button>
           <button type="button" data-library-filter="pinned" aria-pressed="false">Pinned</button>
         </div>
-        <div class="start-menu-apps windows-app-library-grid" data-library-grid></div>
+        <nav class="windows-app-library-categories" aria-label="App categories">
+          ${categories.map(category=>'<button type="button" data-library-category="'+category+'"'+(category==="All"?' class="is-active" aria-pressed="true"':' aria-pressed="false"')+'>'+category+'</button>').join("")}
+        </nav>
+        <div class="windows-app-library-groups" data-library-groups></div>
         <p class="wippix-library-empty" data-library-empty hidden>No matching apps.</p>
       </section>`;
-    const grid = appContent.querySelector("[data-library-grid]");
-    const empty = appContent.querySelector("[data-library-empty]");
-    const search = appContent.querySelector("[data-library-search]");
-    const count = appContent.querySelector("[data-library-count]");
-    const filters = [...appContent.querySelectorAll("[data-library-filter]")];
-    const fallbackLetter = name => {
-      const letter = String(name || "").trim().match(/[\\p{L}\\p{N}]/u);
-      return letter ? letter[0].toUpperCase() : "A";
+    const groups=appContent.querySelector("[data-library-groups]"),empty=appContent.querySelector("[data-library-empty]");
+    const search=appContent.querySelector("[data-library-search]"),count=appContent.querySelector("[data-library-count]");
+    const statusFilters=[...appContent.querySelectorAll("[data-library-filter]")],categoryFilters=[...appContent.querySelectorAll("[data-library-category]")];
+    const fallbackLetter=name=>{const letter=String(name||"").trim().match(/[\\p{L}\\p{N}]/u);return letter?letter[0].toUpperCase():"A";};
+    const renderCard=(app,running)=>{
+      const item=document.createElement("button");item.type="button";item.className="start-menu-app"+(running.has(app.id)?" is-running":"");item.dataset.windowsAppId=app.id;item.title=app.name+(running.has(app.id)?" · Running":"");
+      const art=document.createElement("span");art.className="start-menu-app-icon";
+      if(app.icon){const img=document.createElement("img");img.src=app.icon;img.alt="";img.loading="lazy";img.decoding="async";img.onerror=()=>{img.remove();art.textContent=fallbackLetter(app.name);};art.append(img);}else art.textContent=fallbackLetter(app.name);
+      const label=document.createElement("span");label.className="windows-app-library-label";label.textContent=app.name;item.append(art,label);return item;
     };
-    const renderLibrary = query => {
-      const running = new Set(window.WippixWindowsApps?.running?.() || []);
-      const pinnedNow = new Set(window.WippixWindowsApps?.pinned?.() || []);
-      let matches = installed.filter(app => !query || app.name.toLocaleLowerCase().includes(query));
-      if (activeFilter === "running") matches = matches.filter(app => running.has(app.id));
-      if (activeFilter === "pinned") matches = matches.filter(app => pinnedNow.has(app.id));
-      grid.replaceChildren();
-      matches.forEach(app => {
-        const item = document.createElement("button");
-        item.type = "button";
-        item.className = "start-menu-app" + (running.has(app.id) ? " is-running" : "");
-        item.dataset.windowsAppId = app.id;
-        item.title = app.name + (running.has(app.id) ? " · Running" : "");
-        const art = document.createElement("span");
-        art.className = "start-menu-app-icon";
-        if (app.icon) {
-          const img = document.createElement("img");
-          img.src = app.icon;
-          img.alt = "";
-          img.loading = "lazy";
-          img.decoding = "async";
-          img.onerror = () => { img.remove(); art.textContent = fallbackLetter(app.name); };
-          art.append(img);
-        } else art.textContent = fallbackLetter(app.name);
-        const label = document.createElement("span");
-        label.className = "windows-app-library-label";
-        label.textContent = app.name;
-        item.append(art, label);
-        grid.append(item);
-      });
-      empty.hidden = matches.length !== 0;
-      empty.textContent = activeFilter === "running" ? "No apps are currently running." :
-        activeFilter === "pinned" ? "No apps are pinned to the Wippix dock." :
-        installed.length ? "No apps match your search." : "No installed apps were found on this Windows account.";
-      if (count) count.textContent = installed.length + (installed.length === 1 ? " app" : " apps");
+    const renderLibrary=query=>{
+      const running=new Set(window.WippixWindowsApps?.running?.()||[]),pinnedNow=new Set(window.WippixWindowsApps?.pinned?.()||[]);
+      let matches=installed.filter(app=>!query||app.name.toLocaleLowerCase().includes(query));
+      if(activeFilter==="running")matches=matches.filter(app=>running.has(app.id));
+      if(activeFilter==="pinned")matches=matches.filter(app=>pinnedNow.has(app.id));
+      if(activeCategory!=="All")matches=matches.filter(app=>categoryFor(app.name)===activeCategory);
+      groups.replaceChildren();
+      const grouped=activeCategory==="All"&&!query
+        ?categories.slice(1).map(category=>({category,apps:matches.filter(app=>categoryFor(app.name)===category)})).filter(group=>group.apps.length)
+        :[{category:activeCategory==="All"?"Search results":activeCategory,apps:matches}];
+      grouped.forEach(group=>{const section=document.createElement("section");section.className="windows-app-library-group";const heading=document.createElement("h3");heading.textContent=group.category;const grid=document.createElement("div");grid.className="windows-app-library-grid";group.apps.forEach(app=>grid.append(renderCard(app,running)));section.append(heading,grid);groups.append(section);});
+      empty.hidden=matches.length!==0;
+      empty.textContent=activeFilter==="running"?"No apps are currently running.":activeFilter==="pinned"?"No apps are pinned to the Wippix dock.":installed.length?"No apps match your search or category.":"No installed apps were found on this Windows account.";
+      if(count)count.textContent=installed.length+(installed.length===1?" app":" apps");
     };
-    const setFilter = filter => {
-      activeFilter = filter;
-      filters.forEach(button => {
-        const active = button.dataset.libraryFilter === filter;
-        button.classList.toggle("is-active", active);
-        button.setAttribute("aria-pressed", String(active));
-      });
-      renderLibrary(search.value.trim().toLocaleLowerCase());
-    };
-    filters.forEach(button => button.addEventListener("click", () => setFilter(button.dataset.libraryFilter)));
-    renderLibrary("");
-    search.addEventListener("input", event => renderLibrary(event.target.value.trim().toLocaleLowerCase()));
-    window.WippixRefreshAppLibrary = () => {
-      installed = cleanApps(window.WippixWindowsApps?.list?.() || []);
-      renderLibrary(search.value.trim().toLocaleLowerCase());
-    };
-    window.addEventListener("wippix:apps-running", () => {
-      if (activeFilter === "running") renderLibrary(search.value.trim().toLocaleLowerCase());
-      else {
-        const running = new Set(window.WippixWindowsApps?.running?.() || []);
-        grid.querySelectorAll("[data-windows-app-id]").forEach(item => {
-          item.classList.toggle("is-running", running.has(item.dataset.windowsAppId));
-        });
-      }
-    });
-    grid.addEventListener("click", async event => {
-      const item = event.target.closest("[data-windows-app-id]");
-      if (!item) return;
-      try {
-        const launcher = window.WippixWindowsApps?.launch;
-        if (typeof launcher === "function") await launcher(item.dataset.windowsAppId);
-        else {
-          const host = window.chrome?.webview?.hostObjects?.wippixSystem;
-          if (!host) throw new Error("Windows app launching is unavailable.");
-          if (!(typeof host.ActivateInstalledApp === "function" && await host.ActivateInstalledApp(item.dataset.windowsAppId)))
-            await host.LaunchInstalledApp(item.dataset.windowsAppId);
-        }
-      } catch (error) {
-        showToast("Could not open app: " + (error?.message || "Windows app unavailable"));
-      }
-    });
+    const setStatusFilter=filter=>{activeFilter=filter;statusFilters.forEach(button=>{const active=button.dataset.libraryFilter===filter;button.classList.toggle("is-active",active);button.setAttribute("aria-pressed",String(active));});renderLibrary(search.value.trim().toLocaleLowerCase());};
+    const setCategory=category=>{activeCategory=categories.includes(category)?category:"All";categoryFilters.forEach(button=>{const active=button.dataset.libraryCategory===activeCategory;button.classList.toggle("is-active",active);button.setAttribute("aria-pressed",String(active));});renderLibrary(search.value.trim().toLocaleLowerCase());};
+    statusFilters.forEach(button=>button.addEventListener("click",()=>setStatusFilter(button.dataset.libraryFilter)));
+    categoryFilters.forEach(button=>button.addEventListener("click",()=>setCategory(button.dataset.libraryCategory)));
+    renderLibrary("");search.addEventListener("input",event=>renderLibrary(event.target.value.trim().toLocaleLowerCase()));
+    window.WippixRefreshAppLibrary=()=>{installed=cleanApps(window.WippixWindowsApps?.list?.()||[]);renderLibrary(search.value.trim().toLocaleLowerCase());};
+    window.addEventListener("wippix:apps-running",()=>{if(activeFilter==="running")renderLibrary(search.value.trim().toLocaleLowerCase());else{const running=new Set(window.WippixWindowsApps?.running?.()||[]);groups.querySelectorAll("[data-windows-app-id]").forEach(item=>item.classList.toggle("is-running",running.has(item.dataset.windowsAppId)));}});
+    groups.addEventListener("click",async event=>{const item=event.target.closest("[data-windows-app-id]");if(!item)return;try{const launcher=window.WippixWindowsApps?.launch;if(typeof launcher==="function")await launcher(item.dataset.windowsAppId);else{const host=window.chrome?.webview?.hostObjects?.wippixSystem;if(!host)throw new Error("Windows app launching is unavailable.");if(!(typeof host.ActivateInstalledApp==="function"&&await host.ActivateInstalledApp(item.dataset.windowsAppId)))await host.LaunchInstalledApp(item.dataset.windowsAppId);}}catch(error){showToast("Could not open app: "+(error?.message||"Windows app unavailable"));}});
   } else if (name === "Notes") {
     appContent.innerHTML = `
       <section class="wippix-notes-app">
@@ -2714,7 +2695,7 @@ function applyLockPrefs(prefs = readLockPrefs()) {
   let desktopWallpaper = "";
   if (!prefs.backgroundImage && wallpaperMode === "desktop") {
     const desktopCanvas = document.getElementById("wallpaperCanvas");
-    try { if (desktopCanvas) desktopWallpaper = desktopCanvas.toDataURL("image/png"); } catch {}
+    try { desktopWallpaper = window.getWippixDesktopWallpaperSnapshot?.() || (desktopCanvas ? desktopCanvas.toDataURL("image/jpeg", .88) : ""); } catch {}
   }
   wallpaper.style.backgroundImage = prefs.backgroundImage
     ? "url('" + prefs.backgroundImage + "')"
@@ -2887,6 +2868,7 @@ function saveLockCustomizePanel() {
 let lockCustomizeCloseTimer = null;
 function openLockCustomizePanel() {
   const panel = $("#lockCustomizePanel");
+  if (panel?.classList.contains("lock-customize-settings-inline")) return;
   window.clearTimeout(lockCustomizeCloseTimer);
   syncLockCustomizePanel();
   panel.hidden = false;
@@ -2894,23 +2876,22 @@ function openLockCustomizePanel() {
 }
 function closeLockCustomizePanel() {
   const panel = $("#lockCustomizePanel");
-  if (!panel || panel.hidden) return;
+  if (!panel || panel.hidden || panel.classList.contains("lock-customize-settings-inline")) return;
   panel.classList.remove("is-open");
   window.clearTimeout(lockCustomizeCloseTimer);
   lockCustomizeCloseTimer = window.setTimeout(() => { panel.hidden = true; }, 300);
 }
 window.closeWippixLockCustomizePanel = closeLockCustomizePanel;
-$("#lockQuickSettings").addEventListener("click", event => {
+$("#lockQuickSettings")?.addEventListener("click", event => {
   event.preventDefault(); event.stopPropagation();
   const panel = $("#lockCustomizePanel");
   if (panel.hidden) openLockCustomizePanel();
   else closeLockCustomizePanel();
 });
-$("#closeLockCustomize").addEventListener("click", closeLockCustomizePanel);
+$("#closeLockCustomize")?.addEventListener("click", closeLockCustomizePanel);
 $("#lockCustomizeDone").addEventListener("click", () => {
   saveLockCustomizePanel();
-  closeLockCustomizePanel();
-  showToast("Lock screen updated.");
+  showToast("Lock-screen settings saved.");
 });
 ["lockScreenWidgetsToggle","lockWidgetWeather","lockWidgetNext","lockWidgetCalendar","lockScreenNotificationsToggle","lockScreenDepthToggle","lockScreenGreetingInput","lockScreenClockFormat","lockScreenClockSize","lockScreenAnimationsToggle","lockScreenQuickActionsToggle","lockScreenClockStyle","lockScreenWallpaperDim","lockScreenGlassStrength","lockScreenAccountToggle","lockScreenStatusToggle"].forEach(id => {
   $("#"+id).addEventListener("change", saveLockCustomizePanel);
@@ -3223,19 +3204,10 @@ refreshLockPinStatus();
 const startupLockToggle = $("#startupLockToggle");
 let savedSetup = {};
 try { savedSetup = JSON.parse(localStorage.getItem("desktop.setup.v1") || "{}") || {}; } catch {}
-startupLockToggle.checked = savedSetup.lockScreen !== false;
-startupLockToggle.addEventListener("change", () => {
-  let currentSetup = {};
-  try { currentSetup = JSON.parse(localStorage.getItem("desktop.setup.v1") || "{}") || {}; } catch {}
-  currentSetup.lockScreen = startupLockToggle.checked;
-  try {
-    localStorage.setItem("desktop.setup.v1", JSON.stringify(currentSetup));
-    showToast(startupLockToggle.checked ? "Lock screen will appear at startup." : "Startup lock screen disabled.");
-  } catch {
-    startupLockToggle.checked = !startupLockToggle.checked;
-    showToast("Could not save the startup preference.");
-  }
-});
+startupLockToggle.checked = true;
+startupLockToggle.disabled = true;
+savedSetup.lockScreen = true;
+try { localStorage.setItem("desktop.setup.v1", JSON.stringify(savedSetup)); } catch {}
 
 
 

@@ -26,7 +26,7 @@
     let fallbackWallpaperRequest = 0;
     const paintFallback = () => {
       const mobileRender = isMobileViewport();
-    const dpr = Math.min(window.devicePixelRatio || 1, mobileRender ? 1.15 : 1.75);
+    const dpr = Math.min(window.devicePixelRatio || 1, mobileRender ? 1.0 : 1.35);
       canvas.width = Math.round(innerWidth * dpr);
       canvas.height = Math.round(innerHeight * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -521,8 +521,7 @@
     "#lockNotifications .lock-notification-dismiss",
     "#lockStatusBar .lock-status-toggle",
     ".lock-screen-footer button",
-    "#lockWidgets",
-    "#lockCustomizePanel"
+    "#lockWidgets"
   ];
   lockGlassSelectors.forEach(selector=>{
     document.querySelectorAll(selector).forEach(installLockGlassSurface);
@@ -1120,7 +1119,7 @@
     });
 
   function resizeAndDraw() {
-    const dpr = Math.min(window.devicePixelRatio || 1, isMobileViewport() ? 1.15 : 1.75);
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobileViewport() ? 1.0 : 1.35);
     const width = Math.round(innerWidth * dpr);
     const height = Math.round(innerHeight * dpr);
     if (canvas.width !== width || canvas.height !== height) {

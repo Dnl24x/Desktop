@@ -114,7 +114,7 @@
       };
       window.dispatchEvent(new CustomEvent("wippix:apps-ready",{detail:{count:catalog.length}}));
       await refreshRunning();
-      window.setInterval(refreshRunning, 3000);
+      window.setInterval(refreshRunning, 6000);
     } catch (error) {
       console.warn("Windows app discovery unavailable.", error);
       window.dispatchEvent(new CustomEvent("wippix:toast",{detail:{message:"Windows apps could not be loaded into the dock."}}));

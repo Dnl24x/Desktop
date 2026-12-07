@@ -48,3 +48,10 @@ body.wippix-dark-mode .notification-centre-item{background:rgba(255,255,255,.08)
 
 /* Keep Wippix's app switcher above desktop panels and modals. */
 .wippix-window-switcher{z-index:30000!important;pointer-events:auto;isolation:isolate}
+
+
+/* 0.5.7 — maximize means the full Wippix desktop viewport. */
+.app-window.is-maximized{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;max-width:none!important;max-height:none!important;border-radius:0!important;transform:none!important;translate:none!important}
+#appWindowBackdrop.is-maximized{inset:0!important;padding:0!important}
+#appWindowBackdrop.is-maximized .app-window-content{max-height:none!important}
+@media(max-width:760px){.app-window.is-maximized{inset:0!important;width:100vw!important;height:100dvh!important}#appWindowBackdrop.is-maximized{inset:0!important;padding:0!important}}

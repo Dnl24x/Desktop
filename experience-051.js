@@ -137,7 +137,7 @@
     ["desktop","comet","moonlit","midnight","aurora","blue"].forEach(name=>screen.classList.toggle("lock-wallpaper-"+name,wallpaperMode===name));
     if(wallpaper){
       let desktopImage="";
-      if(!p.backgroundImage&&wallpaperMode==="desktop"){try{desktopImage=$("#wallpaperCanvas")?.toDataURL("image/png")||"";}catch{}}
+      if(!p.backgroundImage&&wallpaperMode==="desktop"){try{desktopImage=window.getWippixDesktopWallpaperSnapshot?.()||$("#wallpaperCanvas")?.toDataURL("image/jpeg",.88)||"";}catch{}}
       wallpaper.style.backgroundImage=p.backgroundImage?"url('"+p.backgroundImage+"')":desktopImage?"url('"+desktopImage+"')":"";
       wallpaper.style.setProperty("--lock-wallpaper-dim",String(clamp(p.wallpaperDim,0,65,18)/100));
     }

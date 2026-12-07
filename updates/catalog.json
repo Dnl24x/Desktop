@@ -1,5 +1,48 @@
 [
   {
+    "version": "0.5.7",
+    "date": "2026-12-07",
+    "sections": [
+      {
+        "title": "Desktop and windows",
+        "items": [
+          "Removed the unused taskbar-height reservation from the Wippix desktop layout",
+          "Wippix app windows now use the available desktop area and maximize to the full viewport",
+          "Fixed Wippix traffic-light controls to render as three clean circular buttons"
+        ]
+      },
+      {
+        "title": "Lock screen and Settings",
+        "items": [
+          "Wippix visual lock screen is enabled by default at startup and uses the desktop wallpaper by default",
+          "Moved Lock Screen Studio controls into the main Settings window",
+          "Kept Windows secure sign-in and account security unchanged"
+        ]
+      },
+      {
+        "title": "App Library",
+        "items": [
+          "Grouped installed apps into Productivity, Internet, Media, Development, Games, System and Other",
+          "Added category filters and a wider search field"
+        ]
+      },
+      {
+        "title": "Performance",
+        "items": [
+          "Cached desktop wallpaper snapshots used by the lock screen",
+          "Reduced wallpaper rendering resolution to lower GPU and memory pressure",
+          "Reduced the frequency of Windows running-window enumeration"
+        ]
+      },
+      {
+        "title": "Updates",
+        "items": [
+          "Corrected the installed-version constant so Wippix no longer offers 0.5.6 again after installing it"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.5.6",
     "date": "2026-12-07",
     "sections": [
