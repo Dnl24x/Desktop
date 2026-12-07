@@ -22,10 +22,25 @@ jobs:
         shell: pwsh
         run: choco install innosetup --yes --no-progress
 
+      - name: Validate PowerShell scripts
+        shell: pwsh
+        run: |
+          $scripts = Get-ChildItem "installer" -Filter "*.ps1" -Recurse
+          foreach ($script in $scripts) {
+            $tokens = $null
+            $parseErrors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$tokens, [ref]$parseErrors) | Out-Null
+            if ($parseErrors.Count -gt 0) {
+              $parseErrors | ForEach-Object { Write-Error "$($script.Name): $($_.Message)" }
+              throw "PowerShell syntax validation failed for $($script.FullName)"
+            }
+          }
+
       - name: Compile Wippix installer
         shell: pwsh
         run: |
-          $compiler = "\${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          $programFilesX86 = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFilesX86)
+          $compiler = Join-Path $programFilesX86 'Inno Setup 6\ISCC.exe'
           if (-not (Test-Path -LiteralPath $compiler)) {
             throw "Inno Setup compiler was not found: $compiler"
           }
