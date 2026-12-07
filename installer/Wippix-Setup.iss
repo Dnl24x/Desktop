@@ -1,7 +1,7 @@
 ; Wippix Desktop Skin installer
 #define MyAppName "Wippix Desktop"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.5.7.1"
+  #define MyAppVersion "0.5.8"
 #endif
 #define MyAppPublisher "Dnl24x"
 
@@ -74,8 +74,21 @@ begin
     Result := 'Wippix is still running. The installer has not replaced any files. Close Wippix from Task Manager, then run the installer again.';
 end;
 
+function IsUpdateMode(): Boolean;
+begin
+  Result := CmdLineParamExists('/UPDATE');
+end;
+
 function InitializeSetup(): Boolean;
 begin
+  if IsUpdateMode() then
+  begin
+    Result := FileExists(ExpandConstant('{localappdata}\WippixSkin\installation.json'));
+    if not Result then
+      MsgBox('The existing Wippix installation record was not found. Run the normal installer instead.', mbError, MB_OK);
+    exit;
+  end;
+
   Result := MsgBox(
     'Setup will first check Windows 11 compatibility, then request administrator approval to create a Windows System Restore point. It will also save the original appearance settings and wallpaper where possible before applying Wippix.' + #13#10 + #13#10 +
     'If the compatibility check or System Restore point creation fails, setup will stop before applying Wippix.' + #13#10 + #13#10 +
@@ -95,27 +108,32 @@ begin
   begin
     PowerShellPath := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
 
-    WizardForm.StatusLabel.Caption := 'Checking Windows 11 compatibility...';
-    Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
-      ExpandConstant('{app}\scripts\\Test-WippixCompatibility.ps1') + '"';
-
-    if not Exec(PowerShellPath, Params, ExpandConstant('{app}\scripts'),
-      SW_HIDE, ewWaitUntilTerminated, ResultCode) then
-      RaiseException('The Wippix Windows compatibility check could not be started.');
-
-    if ResultCode <> 0 then
-      RaiseException('This Windows installation did not pass the Wippix compatibility check. No Wippix appearance settings were applied.');
-
-    WizardForm.StatusLabel.Caption := 'Requesting permission to create a Windows recovery point...';
-    Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
-      ExpandConstant('{app}\scripts\\Create-WindowsRestorePoint.ps1') + '"';
-
-    if not ShellExec('runas', PowerShellPath, Params, ExpandConstant('{app}\scripts'),
-      SW_HIDE, ewWaitUntilTerminated, ResultCode) then
-      RaiseException('Windows System Restore point creation was not approved or could not be started. Wippix has not applied appearance changes.');
-
-    if ResultCode <> 0 then
-      RaiseException('Windows could not create a System Restore point. Setup has stopped before applying Wippix. Check System Protection and try again.');
+    if not IsUpdateMode() then
+    begin
+      WizardForm.StatusLabel.Caption := 'Checking Windows 11 compatibility...';
+      Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
+        ExpandConstant('{app}\scripts\\Test-WippixCompatibility.ps1') + '"';
+  
+      if not Exec(PowerShellPath, Params, ExpandConstant('{app}\scripts'),
+        SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+        RaiseException('The Wippix Windows compatibility check could not be started.');
+  
+      if ResultCode <> 0 then
+        RaiseException('This Windows installation did not pass the Wippix compatibility check. No Wippix appearance settings were applied.');
+  
+      WizardForm.StatusLabel.Caption := 'Requesting permission to create a Windows recovery point...';
+      Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
+        ExpandConstant('{app}\scripts\\Create-WindowsRestorePoint.ps1') + '"';
+  
+      if not ShellExec('runas', PowerShellPath, Params, ExpandConstant('{app}\scripts'),
+        SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+        RaiseException('Windows System Restore point creation was not approved or could not be started. Wippix has not applied appearance changes.');
+  
+      if ResultCode <> 0 then
+        RaiseException('Windows could not create a System Restore point. Setup has stopped before applying Wippix. Check System Protection and try again.');
+  
+  
+    end;
 
     WizardForm.StatusLabel.Caption := 'Checking and preparing Microsoft WebView2 Runtime...';
     PowerShellPath := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
@@ -133,17 +151,22 @@ begin
 
     DeleteFile(ExpandConstant('{app}\WebView2Setup.exe'));
 
-    WizardForm.StatusLabel.Caption := 'Creating and verifying the appearance backup, then applying Wippix...';
-    PowerShellPath := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
-    Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
-      ExpandConstant('{app}\scripts\Install-Wippix.ps1') + '"';
-
-    if not Exec(PowerShellPath, Params, ExpandConstant('{app}\scripts'),
-      SW_HIDE, ewWaitUntilTerminated, ResultCode) then
-      RaiseException('Windows PowerShell could not be started. No Wippix changes were applied.');
-
-    if ResultCode <> 0 then
-      RaiseException('Wippix setup did not complete. The installer attempted to restore your original appearance. Your backup has been kept for recovery.');
+    if not IsUpdateMode() then
+    begin
+      WizardForm.StatusLabel.Caption := 'Creating and verifying the appearance backup, then applying Wippix...';
+      PowerShellPath := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
+      Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
+        ExpandConstant('{app}\scripts\Install-Wippix.ps1') + '"';
+  
+      if not Exec(PowerShellPath, Params, ExpandConstant('{app}\scripts'),
+        SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+        RaiseException('Windows PowerShell could not be started. No Wippix changes were applied.');
+  
+      if ResultCode <> 0 then
+        RaiseException('Wippix setup did not complete. The installer attempted to restore your original appearance. Your backup has been kept for recovery.');
+  
+  
+    end;
 
     WizardForm.StatusLabel.Caption := 'Starting Wippix and checking that it stays running...';
     Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
@@ -156,11 +179,12 @@ begin
 
     if ResultCode <> 0 then
     begin
-      Exec(PowerShellPath,
-        '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
-        ExpandConstant('{app}\scripts\Revert-Wippix.ps1') + '"',
-        ExpandConstant('{app}\scripts'), SW_HIDE, ewWaitUntilTerminated, ResultCode);
-      RaiseException('Wippix could not stay running. The installer attempted to restore the original Windows appearance. You can also use Start Menu > Wippix Desktop > Revert to Windows 11.');
+      if not IsUpdateMode() then
+        Exec(PowerShellPath,
+          '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
+          ExpandConstant('{app}\scripts\Revert-Wippix.ps1') + '"',
+          ExpandConstant('{app}\scripts'), SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      RaiseException('Wippix could not stay running. Your existing appearance backup has been preserved. Use Start Menu > Wippix Desktop > Revert to Windows 11 if recovery is needed.');
     end;
   end;
 end;
