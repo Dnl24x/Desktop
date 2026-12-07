@@ -532,3 +532,13 @@ body.reduce-motion .desktop-shell .dock .dock-app {
   user-select: none !important;
   -webkit-user-drag: none !important;
 }
+
+/* Real Windows app icons discovered by the native desktop host. */
+.desktop-shell .dock-apps { max-width: min(760px, 68vw); overflow-x: auto; overflow-y: visible; scrollbar-width: none; }
+.desktop-shell .dock-apps::-webkit-scrollbar { display: none; }
+.windows-app-art { width: 48px; height: 48px; display: grid; place-items: center; overflow: hidden; border-radius: 13px; }
+.windows-app-art img { width: 100%; height: 100%; object-fit: contain; border-radius: 12px; }
+.windows-app-art svg { width: 34px; height: 34px; }
+.start-menu-windows-apps { margin-bottom: 14px; }
+.start-menu-windows-apps .start-menu-app-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (max-width: 720px) { .desktop-shell .dock-apps { max-width: 48vw; } }
