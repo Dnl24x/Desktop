@@ -52,8 +52,8 @@ catch {
         Write-Warning 'The original appearance settings were restored after the installation error.'
     }
     catch {
-        Write-Error "Automatic rollback also failed. Keep this backup file for recovery: $backupFile"
-        Write-Error "Rollback error: $($_.Exception.Message)"
+        Write-Warning "Automatic rollback also failed. Keep this backup file for recovery: $backupFile"
+        Write-Warning "Rollback error: $($_.Exception.Message)"
     }
 
     throw "Wippix setup failed: $($installError.Exception.Message)"
