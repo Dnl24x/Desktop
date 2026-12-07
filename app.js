@@ -1323,7 +1323,7 @@ function openApp(name, sourceElement, preserveFilesPath = false) {
       return (Array.isArray(list) ? list : [])
         .filter(app => app && typeof app.id === "string" && typeof app.name === "string")
         .map(app => ({ ...app, name: app.name.trim() }))
-        .filter(app => app.name && !/^unknown(?: app)?$/i.test(app.name) && !/\\?{2,}/.test(app.name))
+        .filter(app => app.name && !/^unknown(?: app)?$/i.test(app.name) && !app.name.includes("??"))
         .sort((a,b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }))
         .filter(app => {
           const key = app.name.toLocaleLowerCase();
