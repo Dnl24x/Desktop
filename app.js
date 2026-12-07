@@ -1187,6 +1187,9 @@ function openApp(name, sourceElement, preserveFilesPath = false) {
 
   activeAppName = name;
   appOriginElement = sourceElement || null;
+  const settingsAreOpen = !$("#settingsBackdrop")?.hidden;
+  appBackdrop.classList.toggle("settings-companion-open", settingsAreOpen);
+  $("#settingsBackdrop")?.classList.toggle("settings-companion-open", settingsAreOpen);
   appWindow.style.setProperty("--window-drag-x", "0px");
   appWindow.style.setProperty("--window-drag-y", "0px");
   appIsMinimized = false;
@@ -1802,6 +1805,8 @@ function dismissAppWindow(mode = "close") {
     window.setTimeout(() => {
       appWindow.classList.remove("is-closing");
       appBackdrop.hidden = true;
+      appBackdrop.classList.remove("settings-companion-open");
+      $("#settingsBackdrop")?.classList.remove("settings-companion-open");
       activeAppName = null;
       appOriginElement = null;
       appWindowBusy = false;
@@ -2083,15 +2088,20 @@ $("#openSettings").addEventListener("click", () => {
   $("#closeSettings").focus();
 });
 
+function closeSettingsWindow() {
+  settingsBackdrop.hidden = true;
+  settingsBackdrop.classList.remove("settings-companion-open");
+  appBackdrop.classList.remove("settings-companion-open");
+}
 $("#closeSettings").addEventListener("click", () => {
   playUISound("close");
-  settingsBackdrop.hidden = true;
+  closeSettingsWindow();
 });
 
 settingsBackdrop.addEventListener("click", event => {
   if (event.target === settingsBackdrop) {
     playUISound("close");
-    settingsBackdrop.hidden = true;
+    closeSettingsWindow();
   }
 });
 
@@ -2107,6 +2117,14 @@ $("#motionToggle").addEventListener("change", event => {
 });
 
 $("#wallpaperSelect").addEventListener("change", event => {
+  if (event.target.value === "custom") {
+    if (desktopWallpaperImage) {
+      if (typeof window.setDesktopWallpaperImage === "function") window.setDesktopWallpaperImage(desktopWallpaperImage);
+    } else {
+      $("#desktopWallpaperUpload").click();
+    }
+    return;
+  }
   // Selecting a built-in wallpaper returns from any uploaded photo to the shader background.
   desktopWallpaperImage = "";
   if (typeof window.setDesktopWallpaperImage === "function") window.setDesktopWallpaperImage("");
