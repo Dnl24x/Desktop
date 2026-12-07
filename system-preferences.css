@@ -1,0 +1,20 @@
+/* Wippix Settings categories and shortcuts */
+.preferences-tabs{display:flex;gap:6px;overflow-x:auto;padding:12px 0 14px;border-bottom:1px solid rgba(255,255,255,.13);margin-bottom:12px;scrollbar-width:thin}
+.preferences-tab{flex:0 0 auto;border:1px solid transparent;border-radius:10px;padding:9px 13px;background:transparent;color:rgba(255,255,255,.7);font:600 11px "DM Sans",sans-serif;cursor:pointer}
+.preferences-tab:hover{background:rgba(255,255,255,.08);color:#fff}
+.preferences-tab.is-active{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.18);color:#fff}
+.preferences-pane{display:none}
+.preferences-pane.is-active{display:block}
+.preferences-section-heading{padding:10px 0 16px}
+.preferences-section-heading h3{margin:7px 0;color:#fff;font:600 21px "Manrope",sans-serif}
+.preferences-section-heading p{margin:0;color:rgba(255,255,255,.62);font:12px/1.6 "DM Sans",sans-serif}
+.preferences-security-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.preferences-security-card{display:flex;flex-direction:column;gap:6px;min-height:76px;padding:14px;text-align:left;border:1px solid rgba(255,255,255,.16);border-radius:13px;background:rgba(255,255,255,.055);color:#fff;cursor:pointer}
+.preferences-security-card:hover{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.28)}
+.preferences-security-card strong{font:600 12px "DM Sans",sans-serif}
+.preferences-security-card span{color:rgba(255,255,255,.58);font:11px/1.45 "DM Sans",sans-serif}
+.preferences-primary-action{margin:14px 0 4px;padding:10px 16px;border:1px solid rgba(255,255,255,.22);border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font:600 11px "DM Sans",sans-serif;cursor:pointer}
+.preferences-shortcut-list{display:grid;gap:0;border-top:1px solid rgba(255,255,255,.12)}
+.preferences-shortcut-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px;border-bottom:1px solid rgba(255,255,255,.10);color:rgba(255,255,255,.84);font:12px "DM Sans",sans-serif}
+.preferences-shortcut-row kbd{flex:0 0 auto;padding:5px 8px;border:1px solid rgba(255,255,255,.22);border-radius:7px;background:rgba(255,255,255,.09);color:#fff;font:11px "JetBrains Mono",monospace;white-space:nowrap}
+@media(max-width:620px){.preferences-security-grid{grid-template-columns:1fr}.preferences-shortcut-row{align-items:flex-start;flex-direction:column;gap:7px}}
