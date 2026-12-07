@@ -74,7 +74,10 @@ public sealed class WindowsSystemBridge
             "-HostExecutablePath", hostPath
         }) startInfo.ArgumentList.Add(argument);
 
-        using var installerHelper = Process.Start(startInfo) ?? throw new InvalidOperationException("The Wippix update installer could not be started.");
+        var installerHelper = Process.Start(startInfo);
+        if (installerHelper is null)
+            throw new InvalidOperationException("The Wippix update installer could not be started.");
+        installerHelper.Dispose();
         lock (_updateLock)
             _updateStatus = JsonSerializer.Serialize(new { state = "installing", progress = 100, message = "Closing Wippix and opening the installer" });
         return GetUpdateDownloadStatus();
