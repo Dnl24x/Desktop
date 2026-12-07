@@ -2545,10 +2545,12 @@ body.dock-magnification-off .dock-app:hover { transform: none !important; box-sh
 /* Side-by-side companion layout for Settings and a launched system app. */
 #settingsBackdrop.settings-companion-open{padding-right:min(42vw,520px)}
 #appWindowBackdrop.settings-companion-open{z-index:10090;display:block;pointer-events:none;padding:0;background:transparent}
-#appWindowBackdrop.settings-companion-open .app-window{position:absolute;left:calc(50% + 12px);top:50%;width:min(560px,calc(50vw - 36px));min-height:310px;max-height:78vh;margin:0;transform:translateY(-50%);animation:none;pointer-events:auto}
-@media(max-width:760px){
+#appWindowBackdrop.settings-companion-open .app-window{position:absolute;left:calc(50% + 55px);top:50%;width:min(560px,calc(50vw - 80px));min-height:310px;max-height:78vh;margin:0;transform:translateY(-50%);animation:none;pointer-events:auto}
+@media(max-width:900px){
  #settingsBackdrop.settings-companion-open{padding:12px 12px 50vh;align-items:start}
+ #settingsBackdrop.settings-companion-open .settings-modal{max-height:45vh}
  #appWindowBackdrop.settings-companion-open .app-window{left:12px;right:12px;top:auto;bottom:76px;width:auto;max-height:42vh;min-height:220px;transform:none}
+ #appWindowBackdrop.settings-companion-open .app-window-content{max-height:calc(42vh - 48px)}
 }
 
 #appWindowBackdrop.settings-companion-open[hidden]{display:none!important}
