@@ -15,6 +15,7 @@ $allowedNames = @{
     'Control Panel\Desktop' = @('WallPaper', 'WallpaperStyle', 'TileWallpaper')
     'Software\Microsoft\Windows\DWM' = @('ColorizationColor', 'ColorizationAfterglow', 'ColorizationColorBalance', 'EnableAeroPeek')
     'Software\Microsoft\Windows\CurrentVersion\Run' = @('WippixDesktop')
+    'Software\Microsoft\Windows\CurrentVersion\Run' = @('WippixDesktop')
 }
 
 $backup = Get-Content -LiteralPath $BackupFile -Raw | ConvertFrom-Json
