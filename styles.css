@@ -2550,3 +2550,5 @@ body.dock-magnification-off .dock-app:hover { transform: none !important; box-sh
  #settingsBackdrop.settings-companion-open{padding:12px 12px 50vh;align-items:start}
  #appWindowBackdrop.settings-companion-open .app-window{left:12px;right:12px;top:auto;bottom:76px;width:auto;max-height:42vh;min-height:220px;transform:none}
 }
+
+#appWindowBackdrop.settings-companion-open[hidden]{display:none!important}
