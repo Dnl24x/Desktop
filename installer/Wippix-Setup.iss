@@ -14,7 +14,7 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
-MinVersion=10.0
+MinVersion=10.0.22000
 OutputDir=Output
 OutputBaseFilename=Wippix-Desktop-Setup
 Compression=lzma2
@@ -53,8 +53,9 @@ Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile
 function InitializeSetup(): Boolean;
 begin
   Result := MsgBox(
-    'Before Wippix changes Windows, it will save the original appearance settings and verify that backup. If setup fails, it will attempt to restore those settings.' + #13#10 + #13#10 +
-    'Important: this is an appearance backup, NOT a complete Windows or personal-file backup. For this first test, use a virtual machine and take a VM snapshot/checkpoint before installing. That snapshot is your full-machine rollback.' + #13#10 + #13#10 +
+    'Setup will first check Windows 11 compatibility, then request administrator approval to create a Windows System Restore point. It will also save the original appearance settings and wallpaper where possible before applying Wippix.' + #13#10 + #13#10 +
+    'If the compatibility check or System Restore point creation fails, setup will stop before applying Wippix.' + #13#10 + #13#10 +
+    'Important: the Wippix appearance backup and Windows System Restore point are recovery aids, NOT a complete disk image or personal-file backup. Keep important files backed up separately. A full system image is stronger protection.' + #13#10 + #13#10 +
     'Continue with Wippix installation?',
     mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
 end;
@@ -68,6 +69,30 @@ var
 begin
   if CurStep = ssPostInstall then
   begin
+    PowerShellPath := ExpandConstant('{sys}\\WindowsPowerShell\\v1.0\\powershell.exe');
+
+    WizardForm.StatusLabel.Caption := 'Checking Windows 11 compatibility...';
+    Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
+      ExpandConstant('{app}\\scripts\\Test-WippixCompatibility.ps1') + '"';
+
+    if not Exec(PowerShellPath, Params, ExpandConstant('{app}\\scripts'),
+      SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+      RaiseException('The Wippix Windows compatibility check could not be started.');
+
+    if ResultCode <> 0 then
+      RaiseException('This Windows installation did not pass the Wippix compatibility check. No Wippix appearance settings were applied.');
+
+    WizardForm.StatusLabel.Caption := 'Requesting permission to create a Windows recovery point...';
+    Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
+      ExpandConstant('{app}\\scripts\\Create-WindowsRestorePoint.ps1') + '"';
+
+    if not ShellExec('runas', PowerShellPath, Params, ExpandConstant('{app}\\scripts'),
+      SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+      RaiseException('Windows System Restore point creation was not approved or could not be started. Wippix has not applied appearance changes.');
+
+    if ResultCode <> 0 then
+      RaiseException('Windows could not create a System Restore point. Setup has stopped before applying Wippix. Check System Protection and try again.');
+
     WizardForm.StatusLabel.Caption := 'Preparing the Wippix desktop renderer...';
     BootstrapperPath := ExpandConstant('{app}\WebView2Setup.exe');
 
