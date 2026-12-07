@@ -18,11 +18,16 @@ $restoreScript = Join-Path $scriptDirectory 'Restore-WindowsAppearance.ps1'
 $backupRoot = Join-Path $env:LOCALAPPDATA 'WippixSkin\Backups'
 $stateDirectory = Join-Path $env:LOCALAPPDATA 'WippixSkin'
 $stateFile = Join-Path $stateDirectory 'installation.json'
+$hostExecutablePath = Join-Path (Split-Path -Parent $scriptDirectory) 'WippixDesktopHost.exe'
 
 foreach ($requiredScript in @($backupScript, $applyScript, $restoreScript)) {
     if (-not (Test-Path -LiteralPath $requiredScript -PathType Leaf)) {
         throw "A required Wippix installer script is missing: $requiredScript"
     }
+}
+
+if (-not (Test-Path -LiteralPath $hostExecutablePath -PathType Leaf)) {
+    throw "The Wippix desktop renderer is missing: $hostExecutablePath"
 }
 
 $backupFile = $null
@@ -69,7 +74,7 @@ else {
 Write-Output 'Wippix setup: applying the initial appearance settings...'
 
 try {
-    & $applyScript -BackupFile $backupFile
+    & $applyScript -BackupFile $backupFile -HostExecutablePath $hostExecutablePath
     Write-Output 'Wippix setup completed. The original appearance backup is retained for Revert to Windows 11.'
 }
 catch {
