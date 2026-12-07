@@ -75,8 +75,7 @@
     modal.querySelectorAll("[data-preferences-pane]").forEach(pane => pane.classList.toggle("is-active", pane.dataset.preferencesPane === id));
   });
 
-  modal.insertBefore(nav, general);
-  modal.append(general, security, shortcuts);
+  modal.append(nav, general, security, shortcuts);
   const securityTabIndex = { overview: 0, device: 1, firewall: 3, apps: 4, account: 5, privacy: 6 };
   const launchSecurity = key => {
     if (typeof openApp === "function") openApp("Security", $("#openSettings"));
