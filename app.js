@@ -2256,6 +2256,100 @@ $("#glassSlider").addEventListener("input", saveAppearance);
 $("#motionToggle").addEventListener("change", saveAppearance);
 $("#wallpaperSelect").addEventListener("change", saveAppearance);
 
+// Custom wallpaper is staged in a live desktop preview and only persisted after Save.
+let wallpaperPreview = null;
+let wallpaperPreviewBar = null;
+
+function ensureWallpaperPreviewBar() {
+  if (wallpaperPreviewBar) return wallpaperPreviewBar;
+  const style = document.createElement("style");
+  style.id = "wallpaper-preview-styles";
+  style.textContent = `
+    body.wallpaper-preview-active #settingsBackdrop { display:none !important; }
+    .wallpaper-preview-bar {
+      position:fixed; z-index:120000; left:50%; bottom:112px; transform:translateX(-50%);
+      display:flex; align-items:center; gap:12px; padding:10px 12px;
+      border:1px solid rgba(255,255,255,.34); border-radius:24px;
+      background:rgba(22,25,32,.48); -webkit-backdrop-filter:blur(24px) saturate(1.45);
+      backdrop-filter:blur(24px) saturate(1.45); box-shadow:0 16px 50px rgba(0,0,0,.28);
+    }
+    .wallpaper-preview-bar[hidden]{display:none!important}
+    .wallpaper-preview-label{padding:0 12px;color:rgba(255,255,255,.88);font:600 12px Manrope,system-ui,sans-serif;white-space:nowrap}
+    .wallpaper-preview-action{min-width:112px;padding:12px 20px;border:1px solid rgba(255,255,255,.35);border-radius:17px;color:white;font:700 12px Manrope,system-ui,sans-serif;cursor:pointer;transition:transform .18s ease,filter .18s ease}
+    .wallpaper-preview-action:hover{transform:translateY(-2px);filter:brightness(1.12)}
+    .wallpaper-preview-save{background:linear-gradient(145deg,rgba(91,164,255,.92),rgba(47,105,210,.88));box-shadow:inset 0 1px rgba(255,255,255,.35),0 5px 18px rgba(30,90,190,.25)}
+    .wallpaper-preview-cancel{background:linear-gradient(145deg,rgba(255,88,88,.92),rgba(190,39,55,.9));box-shadow:inset 0 1px rgba(255,255,255,.3),0 5px 18px rgba(150,20,35,.24)}
+    @media(max-width:600px){.wallpaper-preview-bar{bottom:96px;width:calc(100% - 28px);justify-content:center;gap:8px;padding:9px}.wallpaper-preview-label{display:none}.wallpaper-preview-action{min-width:0;flex:1;padding:13px 12px}}
+  `;
+  document.head.append(style);
+  wallpaperPreviewBar = document.createElement("div");
+  wallpaperPreviewBar.className = "wallpaper-preview-bar";
+  wallpaperPreviewBar.hidden = true;
+  wallpaperPreviewBar.setAttribute("role", "group");
+  wallpaperPreviewBar.setAttribute("aria-label", "Wallpaper preview actions");
+  wallpaperPreviewBar.innerHTML = '<span class="wallpaper-preview-label">Previewing your desktop</span><button type="button" class="wallpaper-preview-action wallpaper-preview-cancel" id="cancelWallpaperPreview">Cancel</button><button type="button" class="wallpaper-preview-action wallpaper-preview-save" id="saveWallpaperPreview">Save</button>';
+  document.body.append(wallpaperPreviewBar);
+  $("#cancelWallpaperPreview").addEventListener("click", cancelWallpaperPreview);
+  $("#saveWallpaperPreview").addEventListener("click", saveWallpaperPreview);
+  return wallpaperPreviewBar;
+}
+
+function returnToDesktopWallpaperSettings(message) {
+  document.body.classList.remove("wallpaper-preview-active");
+  if (wallpaperPreviewBar) wallpaperPreviewBar.hidden = true;
+  settingsBackdrop.hidden = false;
+  settingsBackdrop.classList.remove("settings-companion-open");
+  appBackdrop.classList.remove("settings-companion-open");
+  const desktopTab = settingsBackdrop.querySelector('[data-settings-tab="desktop"]');
+  if (desktopTab) desktopTab.click();
+  showToast(message);
+}
+
+function cancelWallpaperPreview() {
+  if (!wallpaperPreview) return;
+  const previous = wallpaperPreview;
+  wallpaperPreview = null;
+  if (typeof window.setDesktopWallpaperImage === "function") {
+    window.setDesktopWallpaperImage(previous.image);
+  }
+  document.body.classList.toggle("midnight", previous.midnight);
+  $("#wallpaperSelect").value = previous.selection;
+  returnToDesktopWallpaperSettings("Wallpaper change cancelled.");
+}
+
+function saveWallpaperPreview() {
+  if (!wallpaperPreview) return;
+  const candidate = wallpaperPreview.candidate;
+  const previous = wallpaperPreview;
+  desktopWallpaperImage = candidate;
+  $("#wallpaperSelect").value = "custom";
+  if (!saveAppearance()) {
+    desktopWallpaperImage = previous.image;
+    if (typeof window.setDesktopWallpaperImage === "function") window.setDesktopWallpaperImage(previous.image);
+    document.body.classList.toggle("midnight", previous.midnight);
+    showToast("Could not save this wallpaper. Try a smaller photo.");
+    return;
+  }
+  wallpaperPreview = null;
+  if (typeof window.setDesktopWallpaperImage === "function") window.setDesktopWallpaperImage(candidate);
+  document.body.classList.remove("midnight");
+  returnToDesktopWallpaperSettings("Wallpaper applied.");
+}
+
+function beginWallpaperPreview(candidate) {
+  wallpaperPreview = {
+    candidate,
+    image: desktopWallpaperImage,
+    selection: $("#wallpaperSelect").value,
+    midnight: document.body.classList.contains("midnight")
+  };
+  if (typeof window.setDesktopWallpaperImage === "function") window.setDesktopWallpaperImage(candidate);
+  document.body.classList.remove("midnight");
+  closeSettingsWindow();
+  document.body.classList.add("wallpaper-preview-active");
+  ensureWallpaperPreviewBar().hidden = false;
+}
+
 $("#desktopWallpaperUpload").addEventListener("change", event => {
   const file = event.target.files?.[0];
   if (!file) return;
@@ -2279,16 +2373,8 @@ $("#desktopWallpaperUpload").addEventListener("change", event => {
         return;
       }
       context.drawImage(image, 0, 0, photo.width, photo.height);
-      desktopWallpaperImage = photo.toDataURL("image/jpeg", .82);
-      $("#wallpaperSelect").value = "custom";
-      if (typeof window.setDesktopWallpaperImage === "function") {
-        window.setDesktopWallpaperImage(desktopWallpaperImage);
-      }
-      if (saveAppearance()) {
-        showToast("Home-screen wallpaper updated.");
-      } else {
-        showToast("Wallpaper applied, but could not be saved. Try a smaller photo.");
-      }
+      const candidate = photo.toDataURL("image/jpeg", .82);
+      beginWallpaperPreview(candidate);
     };
     image.onerror = () => showToast("That wallpaper photo could not be opened.");
     image.src = reader.result;
