@@ -1305,7 +1305,7 @@
 }
 
 /* Lock Screen Studio Modal — full clock & lock-screen customisation */
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel {
+.lock-customize-settings-inline {
   position: fixed !important;
   top: 50% !important;
   left: 50% !important;
@@ -1342,25 +1342,25 @@
   transition: opacity .22s ease, visibility .22s ease, transform .28s cubic-bezier(.2, .8, .2, 1) !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel::before {
+.lock-customize-settings-inline::before {
   content: none !important;
   display: none !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel.is-open:not([hidden]) {
+.lock-customize-settings-inline.is-open:not([hidden]) {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
   transform: translate(-50%, -50%) scale(1) !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel[hidden],
+.lock-customize-settings-inline[hidden],
 #lockScreen.wippix-lock-screen-051 .lock-account-menu[hidden],
 #lockScreen.wippix-lock-screen-051 .lock-pin-panel[hidden] {
   display: none !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-customize-heading {
+.lock-customize-settings-inline .lock-customize-heading {
   position: sticky !important;
   top: -18px !important;
   z-index: 3 !important;
@@ -1376,13 +1376,13 @@
   backdrop-filter: blur(20px) saturate(175%) !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-customize-heading .eyebrow {
+.lock-customize-settings-inline .lock-customize-heading .eyebrow {
   font-size: 10px !important;
   letter-spacing: .12em !important;
   opacity: .72 !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-customize-heading h2 {
+.lock-customize-settings-inline .lock-customize-heading h2 {
   margin: 3px 0 0 !important;
   color: #fff !important;
   font-size: 19px !important;
@@ -1390,7 +1390,7 @@
   line-height: 1.2 !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-customize-heading button {
+.lock-customize-settings-inline .lock-customize-heading button {
   display: grid !important;
   place-items: center !important;
   flex: 0 0 32px !important;
@@ -1409,13 +1409,13 @@
   cursor: pointer !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-customize-section {
+.lock-customize-settings-inline .lock-customize-section {
   padding: 12px 0 !important;
   border-bottom: 1px solid rgba(255, 255, 255, .13) !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-customize-section > strong,
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-customize-greeting > strong {
+.lock-customize-settings-inline .lock-customize-section > strong,
+.lock-customize-settings-inline .lock-customize-greeting > strong {
   display: block !important;
   margin: 0 0 9px !important;
   color: #fff !important;
@@ -1423,7 +1423,7 @@
   font-weight: 650 !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-customize-section label {
+.lock-customize-settings-inline .lock-customize-section label {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) auto !important;
   align-items: center !important;
@@ -1434,7 +1434,7 @@
   color: rgba(255, 255, 255, .94) !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-clock-advanced {
+.lock-customize-settings-inline .lock-clock-advanced {
   margin-top: 12px !important;
   padding-top: 12px !important;
   border-top: 1px solid rgba(255, 255, 255, .16) !important;
@@ -1442,7 +1442,7 @@
   gap: 2px !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-clock-advanced > strong {
+.lock-customize-settings-inline .lock-clock-advanced > strong {
   display: block !important;
   margin: 0 0 6px !important;
   color: #fff !important;
@@ -1450,36 +1450,36 @@
   font-weight: 650 !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-clock-advanced label {
+.lock-customize-settings-inline .lock-clock-advanced label {
   border-top: 1px solid rgba(255, 255, 255, .10) !important;
   padding: 8px 0 !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-customize-section label > span,
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-clock-color-header > span {
+.lock-customize-settings-inline .lock-customize-section label > span,
+.lock-customize-settings-inline .lock-clock-color-header > span {
   display: flex !important;
   flex-direction: column !important;
   gap: 2px !important;
   min-width: 0 !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-customize-section label strong,
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-clock-color-header strong {
+.lock-customize-settings-inline .lock-customize-section label strong,
+.lock-customize-settings-inline .lock-clock-color-header strong {
   font-size: 12px !important;
   font-weight: 550 !important;
   line-height: 1.3 !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-customize-section label small,
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-clock-color-header small {
+.lock-customize-settings-inline .lock-customize-section label small,
+.lock-customize-settings-inline .lock-clock-color-header small {
   color: rgba(255, 255, 255, .64) !important;
   font-size: 11px !important;
   line-height: 1.3 !important;
 }
 
 /* Crisp Apple Pill Switches across BOTH Lock Screen Studio AND Settings > Lock Screen */
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel input[type=checkbox],
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-widget-choices input[type=checkbox],
+.lock-customize-settings-inline input[type=checkbox],
+.lock-customize-settings-inline .lock-widget-choices input[type=checkbox],
 .lock-settings-group input[type=checkbox],
 [data-settings-panel="lock"] input[type=checkbox] {
   appearance: none !important;
@@ -1508,8 +1508,8 @@
   transition: background .22s ease, border-color .22s ease, box-shadow .22s ease !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel input[type=checkbox]::after,
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-widget-choices input[type=checkbox]::after,
+.lock-customize-settings-inline input[type=checkbox]::after,
+.lock-customize-settings-inline .lock-widget-choices input[type=checkbox]::after,
 .lock-settings-group input[type=checkbox]::after,
 [data-settings-panel="lock"] input[type=checkbox]::after {
   content: "" !important;
@@ -1524,8 +1524,8 @@
   transition: transform .22s cubic-bezier(.2, .85, .25, 1) !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel input[type=checkbox]:checked,
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-widget-choices input[type=checkbox]:checked,
+.lock-customize-settings-inline input[type=checkbox]:checked,
+.lock-customize-settings-inline .lock-widget-choices input[type=checkbox]:checked,
 .lock-settings-group input[type=checkbox]:checked,
 [data-settings-panel="lock"] input[type=checkbox]:checked {
   border-color: rgba(164, 216, 255, .72) !important;
@@ -1533,15 +1533,15 @@
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, .36), 0 0 12px rgba(75, 163, 255, .34) !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel input[type=checkbox]:checked::after,
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-widget-choices input[type=checkbox]:checked::after,
+.lock-customize-settings-inline input[type=checkbox]:checked::after,
+.lock-customize-settings-inline .lock-widget-choices input[type=checkbox]:checked::after,
 .lock-settings-group input[type=checkbox]:checked::after,
 [data-settings-panel="lock"] input[type=checkbox]:checked::after {
   transform: translateX(20px) !important;
 }
 
 /* Color row & swatches inside Lock Screen Studio */
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-clock-color-row {
+.lock-customize-settings-inline .lock-clock-color-row {
   border-top: 1px solid rgba(255, 255, 255, .10) !important;
   padding: 10px 0 !important;
   display: flex !important;
@@ -1549,21 +1549,21 @@
   gap: 9px !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-clock-color-header {
+.lock-customize-settings-inline .lock-clock-color-header {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
   gap: 12px !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-clock-swatches {
+.lock-customize-settings-inline .lock-clock-swatches {
   display: flex !important;
   align-items: center !important;
   flex-wrap: wrap !important;
   gap: 8px !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-clock-swatches button {
+.lock-customize-settings-inline .lock-clock-swatches button {
   width: 28px !important;
   height: 28px !important;
   min-width: 28px !important;
@@ -1579,24 +1579,24 @@
   transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-clock-swatches button:hover {
+.lock-customize-settings-inline .lock-clock-swatches button:hover {
   transform: scale(1.1);
   border-color: #fff !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-clock-swatches button.selected {
+.lock-customize-settings-inline .lock-clock-swatches button.selected {
   border: 2px solid #fff !important;
   box-shadow: 0 0 0 2px rgba(14, 24, 41, .92), 0 0 0 4px rgba(255, 255, 255, .90) !important;
   transform: scale(1.06);
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-clock-reset-row {
+.lock-customize-settings-inline .lock-clock-reset-row {
   border-top: 1px solid rgba(255, 255, 255, .10) !important;
   padding-top: 10px !important;
   margin-top: 4px !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel #resetLockClockStyle {
+.lock-customize-settings-inline #resetLockClockStyle {
   width: 100% !important;
   min-height: 36px !important;
   padding: 8px 12px !important;
@@ -1611,12 +1611,12 @@
   transition: background .16s ease, border-color .16s ease !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel #resetLockClockStyle:hover {
+.lock-customize-settings-inline #resetLockClockStyle:hover {
   background: rgba(255, 255, 255, .20) !important;
   border-color: rgba(255, 255, 255, .44) !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel input[type=color] {
+.lock-customize-settings-inline input[type=color] {
   width: 44px !important;
   min-width: 44px !important;
   height: 30px !important;
@@ -1629,7 +1629,7 @@
   cursor: pointer !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel input[type=range] {
+.lock-customize-settings-inline input[type=range] {
   appearance: none !important;
   -webkit-appearance: none !important;
   width: 122px !important;
@@ -1647,7 +1647,7 @@
   cursor: pointer !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel input[type=range]::-webkit-slider-thumb {
+.lock-customize-settings-inline input[type=range]::-webkit-slider-thumb {
   appearance: none !important;
   -webkit-appearance: none !important;
   width: 16px !important;
@@ -1658,7 +1658,7 @@
   box-shadow: 0 2px 6px rgba(0, 0, 0, .35) !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel input[type=range]::-moz-range-thumb {
+.lock-customize-settings-inline input[type=range]::-moz-range-thumb {
   width: 16px !important;
   height: 16px !important;
   border: 1px solid rgba(255, 255, 255, .9) !important;
@@ -1667,8 +1667,8 @@
   box-shadow: 0 2px 6px rgba(0, 0, 0, .35) !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel select,
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-customize-greeting input {
+.lock-customize-settings-inline select,
+.lock-customize-settings-inline .lock-customize-greeting input {
   width: 148px !important;
   min-width: 0 !important;
   max-width: 148px !important;
@@ -1682,25 +1682,25 @@
   font-size: 12px !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel select option {
+.lock-customize-settings-inline select option {
   color: #172235 !important;
   background: #f4f8ff !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-customize-greeting {
+.lock-customize-settings-inline .lock-customize-greeting {
   display: block !important;
   padding: 12px 0 !important;
   border-top: 1px solid rgba(255, 255, 255, .13) !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-customize-greeting input {
+.lock-customize-settings-inline .lock-customize-greeting input {
   display: block !important;
   width: 100% !important;
   max-width: none !important;
   margin-top: 7px !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-photo-choice {
+.lock-customize-settings-inline .lock-photo-choice {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
@@ -1716,7 +1716,7 @@
   font-size: 12px !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-photo-choice input[type=file] {
+.lock-customize-settings-inline .lock-photo-choice input[type=file] {
   max-width: 215px !important;
   min-width: 0 !important;
   min-height: 0 !important;
@@ -1727,13 +1727,13 @@
   font-size: 11px !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-wallpaper-choices {
+.lock-customize-settings-inline .lock-wallpaper-choices {
   display: grid !important;
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
   gap: 8px !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-wallpaper-choices button {
+.lock-customize-settings-inline .lock-wallpaper-choices button {
   display: block !important;
   min-width: 0 !important;
   min-height: 0 !important;
@@ -1746,12 +1746,12 @@
   cursor: pointer !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-wallpaper-choices button.selected {
+.lock-customize-settings-inline .lock-wallpaper-choices button.selected {
   border-color: rgba(255, 255, 255, .78) !important;
   background: rgba(255, 255, 255, .14) !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .wallpaper-swatch {
+.lock-customize-settings-inline .wallpaper-swatch {
   display: block !important;
   width: 100% !important;
   height: 40px !important;
@@ -1759,26 +1759,26 @@
   border: 1px solid rgba(255, 255, 255, .24) !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .wallpaper-swatch-desktop {
+.lock-customize-settings-inline .wallpaper-swatch-desktop {
   background: linear-gradient(145deg, #193c4c, #6c9c9e 45%, #1d3349) !important;
 }
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .wallpaper-swatch-moonlit {
+.lock-customize-settings-inline .wallpaper-swatch-moonlit {
   background: linear-gradient(145deg, #051128, #254a72 58%, #0a1526) !important;
 }
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .wallpaper-swatch-midnight {
+.lock-customize-settings-inline .wallpaper-swatch-midnight {
   background: linear-gradient(145deg, #07152d, #253f71 58%, #050b1a) !important;
 }
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .wallpaper-swatch-aurora {
+.lock-customize-settings-inline .wallpaper-swatch-aurora {
   background: linear-gradient(145deg, #081b35, #277c78 45%, #4a4f9b 80%, #061322) !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-wallpaper-choices small {
+.lock-customize-settings-inline .lock-wallpaper-choices small {
   display: block !important;
   margin-top: 5px !important;
   font-size: 11px !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-customize-done {
+.lock-customize-settings-inline .lock-customize-done {
   display: block !important;
   width: 100% !important;
   min-height: 40px !important;
@@ -1794,7 +1794,7 @@
   cursor: pointer !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-widget-choices {
+.lock-customize-settings-inline .lock-widget-choices {
   display: grid !important;
   grid-template-columns: 1fr !important;
   gap: 2px !important;
@@ -1803,7 +1803,7 @@
   border-left: 2px solid rgba(255, 255, 255, .16) !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-widget-choices label {
+.lock-customize-settings-inline .lock-widget-choices label {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
@@ -1813,20 +1813,20 @@
   font-size: 12px !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel #customLockWidgetStudio .settings-note {
+.lock-customize-settings-inline #customLockWidgetStudio .settings-note {
   margin: 0 0 8px !important;
   color: rgba(255, 255, 255, .68) !important;
   font-size: 11px !important;
   line-height: 1.4 !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel #customLockWidgetStudio .custom-lock-widget-list {
+.lock-customize-settings-inline #customLockWidgetStudio .custom-lock-widget-list {
   display: grid !important;
   gap: 7px !important;
   margin: 0 0 8px !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel #customLockWidgetStudio .custom-lock-widget-row {
+.lock-customize-settings-inline #customLockWidgetStudio .custom-lock-widget-row {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
@@ -1838,7 +1838,7 @@
   background: rgba(255, 255, 255, .08) !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel #customLockWidgetStudio .custom-lock-widget-row span {
+.lock-customize-settings-inline #customLockWidgetStudio .custom-lock-widget-row span {
   min-width: 0 !important;
   color: rgba(255, 255, 255, .86) !important;
   font-size: 11px !important;
@@ -1846,13 +1846,13 @@
   overflow-wrap: anywhere !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel #customLockWidgetStudio .custom-lock-widget-add {
+.lock-customize-settings-inline #customLockWidgetStudio .custom-lock-widget-add {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel #customLockWidgetStudio input {
+.lock-customize-settings-inline #customLockWidgetStudio input {
   min-width: 0;
   flex: 1 1 130px;
   max-width: 100%;
@@ -1866,7 +1866,7 @@
   font-size: 12px !important;
 }
 
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel #customLockWidgetStudio button {
+.lock-customize-settings-inline #customLockWidgetStudio button {
   flex: 0 0 auto !important;
   min-height: 32px !important;
   padding: 6px 11px !important;
@@ -2041,7 +2041,7 @@
     bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px)) !important;
     font-size: 10px !important;
   }
-  #lockScreen.wippix-lock-screen-051 #lockCustomizePanel {
+  .lock-customize-settings-inline {
     width: calc(100vw - 24px) !important;
     max-width: 468px !important;
     max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
@@ -2190,7 +2190,7 @@
   transform: translateX(2px) !important;
   border-color: rgba(255,255,255,.32) !important;
 }
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel.comet-lock-glass {
+.lock-customize-settings-inline.comet-lock-glass {
   background: rgba(18,27,42,.18) !important;
   border-color: rgba(255,255,255,.42) !important;
   box-shadow: 0 30px 90px rgba(0,0,0,.42), inset 0 1.5px 0 rgba(255,255,255,.58), inset 0 -1px 0 rgba(0,0,0,.18) !important;
@@ -2218,16 +2218,16 @@
   background: rgba(255,255,255,.085) !important;
   box-shadow: 0 10px 28px rgba(0,0,0,.20), inset 0 1px 0 rgba(255,255,255,.38) !important;
 }
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-customize-heading {
+.lock-customize-settings-inline .lock-customize-heading {
   padding-bottom: 14px !important;
   border-bottom: 1px solid rgba(255,255,255,.13) !important;
   margin-bottom: 14px !important;
 }
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-customize-section {
+.lock-customize-settings-inline .lock-customize-section {
   padding: 12px 0 !important;
   border-bottom: 1px solid rgba(255,255,255,.085) !important;
 }
-#lockScreen.wippix-lock-screen-051 #lockCustomizePanel .lock-customize-done {
+.lock-customize-settings-inline .lock-customize-done {
   min-height: 42px !important;
   border-radius: 14px !important;
   box-shadow: 0 8px 22px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.24) !important;
@@ -2249,3 +2249,48 @@
     border-radius: 19px !important;
   }
 }
+
+
+/* 0.5.7 — the lock customization panel is a normal Settings section now. */
+.lock-customize-settings-inline{
+  position:relative!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;
+  z-index:auto!important;display:block!important;width:100%!important;max-width:none!important;
+  max-height:none!important;margin:0!important;padding:16px!important;overflow:visible!important;
+  border:1px solid rgba(255,255,255,.18)!important;border-radius:20px!important;
+  background:linear-gradient(155deg,rgba(255,255,255,.09),rgba(255,255,255,.025))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.15)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  opacity:1!important;visibility:visible!important;pointer-events:auto!important;transform:none!important;
+}
+.lock-customize-settings-inline::before{content:none!important;display:none!important}
+.lock-customize-settings-inline .lock-customize-heading{
+  position:relative!important;top:auto!important;margin:0 0 12px!important;padding:0 0 12px!important;
+  background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+.lock-customize-settings-inline .lock-customize-heading h2{font-size:17px!important}
+.lock-customize-settings-inline .lock-customize-done{min-height:42px!important;width:100%!important}
+
+/* Final native-window style overrides load after all Wippix stylesheets. */
+.app-window-header .window-lights{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  gap:8px!important;width:58px!important;min-width:58px!important;height:24px!important;
+  padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+.app-window-header .window-lights .window-control{
+  appearance:none!important;-webkit-appearance:none!important;box-sizing:border-box!important;
+  display:block!important;flex:0 0 13px!important;width:13px!important;min-width:13px!important;max-width:13px!important;
+  height:13px!important;min-height:13px!important;max-height:13px!important;aspect-ratio:1/1!important;
+  padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;
+  background:#ff5f57!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.52),0 0 0 1px rgba(0,0,0,.14)!important;
+  color:transparent!important;font-size:0!important;line-height:0!important;overflow:hidden!important;transform:none!important;
+}
+.app-window-header .window-lights .window-minimize{background:#febc2e!important}
+.app-window-header .window-lights .window-maximize{background:#28c840!important}
+.app-window-header .window-lights .window-control::before,
+.app-window-header .window-lights .window-control::after{content:none!important;display:none!important}
+#appWindowBackdrop .app-window.is-maximized{
+  position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+  min-height:100dvh!important;max-width:none!important;max-height:none!important;
+  margin:0!important;border-radius:0!important;transform:none!important;translate:none!important;
+}
+#appWindowBackdrop.is-maximized{inset:0!important;padding:0!important}

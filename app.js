@@ -1383,7 +1383,7 @@ function openApp(name, sourceElement, preserveFilesPath = false) {
     const groups=appContent.querySelector("[data-library-groups]"),empty=appContent.querySelector("[data-library-empty]");
     const search=appContent.querySelector("[data-library-search]"),count=appContent.querySelector("[data-library-count]");
     const statusFilters=[...appContent.querySelectorAll("[data-library-filter]")],categoryFilters=[...appContent.querySelectorAll("[data-library-category]")];
-    const fallbackLetter=name=>{const letter=String(name||"").trim().match(/[\\p{L}\\p{N}]/u);return letter?letter[0].toUpperCase():"A";};
+    const fallbackLetter=name=>{const letter=String(name||"").trim().match(/[A-Za-z0-9]/);return letter?letter[0].toUpperCase():"A";};
     const renderCard=(app,running)=>{
       const item=document.createElement("button");item.type="button";item.className="start-menu-app"+(running.has(app.id)?" is-running":"");item.dataset.windowsAppId=app.id;item.title=app.name+(running.has(app.id)?" · Running":"");
       const art=document.createElement("span");art.className="start-menu-app-icon";
