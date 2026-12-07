@@ -3,6 +3,7 @@ using Microsoft.Web.WebView2.WinForms;
 using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace WippixDesktopHost;
 
@@ -22,6 +23,7 @@ internal sealed class DesktopLayerForm : Form
 
     private readonly WebView2 _webView;
     private bool _attachedToDesktop;
+    private bool _taskbarHidden;
 
     public DesktopLayerForm()
     {
@@ -96,6 +98,7 @@ internal sealed class DesktopLayerForm : Form
                 CoreWebView2HostResourceAccessKind.Allow);
 
             core.NavigationStarting += OnNavigationStarting;
+            core.NavigationCompleted += OnNavigationCompleted;
             core.DownloadStarting += (_, args) => args.Cancel = true;
             core.Navigate("https://wippix.local/index.html");
         }
@@ -110,6 +113,64 @@ internal sealed class DesktopLayerForm : Form
 
             Close();
         }
+    }
+
+
+    private async void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
+    {
+        if (!e.IsSuccess || _taskbarHidden || IsDisposed)
+            return;
+
+        Process? watchdog = null;
+        try
+        {
+            var startInfo = new ProcessStartInfo(Application.ExecutablePath,
+                $"--restore-taskbar-on-exit {Environment.ProcessId}")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WindowStyle = ProcessWindowStyle.Hidden
+            };
+            watchdog = Process.Start(startInfo);
+            if (watchdog is null)
+                throw new InvalidOperationException("The taskbar recovery monitor could not be started.");
+
+            await Task.Delay(350);
+            watchdog.Refresh();
+            if (watchdog.HasExited)
+                throw new InvalidOperationException("The taskbar recovery monitor did not stay running.");
+
+            if (TaskbarController.SetVisible(false) == 0)
+                throw new InvalidOperationException("Windows did not expose its taskbar window to Wippix.");
+
+            _taskbarHidden = true;
+        }
+        catch (Exception exception)
+        {
+            TaskbarController.SetVisible(true);
+            if (watchdog is { HasExited: false })
+            {
+                try { watchdog.Kill(); } catch { }
+            }
+
+            MessageBox.Show(
+                "Wippix started, but it could not safely take over the Windows taskbar. The Windows taskbar has been left visible.\n\n" +
+                exception.Message,
+                "Wippix Desktop",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        if (_taskbarHidden)
+        {
+            TaskbarController.SetVisible(true);
+            _taskbarHidden = false;
+        }
+
+        base.OnFormClosed(e);
     }
 
     private static void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
@@ -219,3 +280,65 @@ internal sealed class DesktopLayerForm : Form
         int height,
         uint flags);
 }
+
+internal static class TaskbarController
+{
+    private const int SwHide = 0;
+    private const int SwShow = 5;
+
+    public static int SetVisible(bool visible)
+    {
+        var targetClasses = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "Shell_TrayWnd",
+            "Shell_SecondaryTrayWnd"
+        };
+        var count = 0;
+        EnumWindows((window, _) =>
+        {
+            var className = new StringBuilder(128);
+            if (GetClassName(window, className, className.Capacity) > 0 &&
+                targetClasses.Contains(className.ToString()))
+            {
+                ShowWindow(window, visible ? SwShow : SwHide);
+                count++;
+            }
+            return true;
+        }, IntPtr.Zero);
+        return count;
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool EnumWindows(EnumWindowsCallback callback, IntPtr lParam);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetClassName(IntPtr window, StringBuilder className, int maxCount);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ShowWindow(IntPtr window, int command);
+
+    private delegate bool EnumWindowsCallback(IntPtr window, IntPtr lParam);
+}
+
+internal static class TaskbarRecoveryWatchdog
+{
+    public static void Run(int hostProcessId)
+    {
+        try
+        {
+            using var host = Process.GetProcessById(hostProcessId);
+            host.WaitForExit();
+        }
+        catch
+        {
+            // If the host already exited, restore the taskbar immediately.
+        }
+        finally
+        {
+            TaskbarController.SetVisible(true);
+        }
+    }
+}
+

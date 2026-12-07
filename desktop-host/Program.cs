@@ -3,8 +3,13 @@ namespace WippixDesktopHost;
 internal static class Program
 {
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
+        if (args.Length == 2 && args[0] == "--restore-taskbar-on-exit" && int.TryParse(args[1], out var hostProcessId))
+        {
+            TaskbarRecoveryWatchdog.Run(hostProcessId);
+            return;
+        }
         using var mutex = new Mutex(
             initiallyOwned: true,
             name: @"Local\WippixDesktopHost",
