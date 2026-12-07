@@ -427,7 +427,7 @@
       return true;
     };
     const draw=(frameTime=performance.now())=>{
-      if(!backdropSource||!backdropSource.width||!backdropSource.height) return;
+      if(document.hidden||!backdropSource||!backdropSource.width||!backdropSource.height||surface.closest("[hidden]")) return;
       const rect=surface.getBoundingClientRect();
       const layoutWidth=surface.offsetWidth, layoutHeight=surface.offsetHeight;
       if(layoutWidth<2||layoutHeight<2) return;
@@ -437,7 +437,7 @@
       const dragging=isAppWindowSurface&&!!surface.querySelector(".app-window-header.is-dragging");
       const deviceScale=window.devicePixelRatio||1;
       const mobileRender=isMobileViewport();
-      const dpr=Math.min(deviceScale,mobileRender?1.0:(dragging?1.1:1.75));
+      const dpr=Math.min(deviceScale,mobileRender?1.0:(dragging?1.0:1.35));
       const width=Math.max(1,Math.round(layoutWidth*dpr)), height=Math.max(1,Math.round(layoutHeight*dpr));
       if(layer.width!==width||layer.height!==height) { layer.width=width; layer.height=height; }
       glGlass.viewport(0,0,width,height);
