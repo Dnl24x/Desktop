@@ -2620,12 +2620,13 @@ function applyLockPrefs(prefs = readLockPrefs()) {
   lockScreen.style.setProperty("--lock-clock-scale", String(Math.max(.65, Math.min(1.8, (Number(prefs.clockSize) || 100) / 100))));
   lockScreen.classList.toggle("lock-animations-off", prefs.animations === false);
   $("#lockQuickBar").hidden = !(lockQuickRecording || lockQuickMessageActive);
-  $("#lockWifiToggle").classList.toggle("active", wifiEnabled);
-  $("#lockWifiToggle").setAttribute("aria-pressed", String(wifiEnabled));
-  $("#lockBluetoothToggle").classList.toggle("active", bluetoothEnabled);
-  $("#lockBluetoothToggle").setAttribute("aria-pressed", String(bluetoothEnabled));
-  $("#lockStatusBar").classList.toggle("is-empty", !wifiEnabled && !bluetoothEnabled);
-  $("#lockStatusBar").classList.toggle("one-active", wifiEnabled !== bluetoothEnabled);
+  const windowsNetworkConnected = !!(nativeSystemStatus?.wifiConnected || nativeSystemStatus?.ethernetConnected);
+  $("#lockWifiToggle").classList.toggle("active", windowsNetworkConnected);
+  $("#lockWifiToggle").setAttribute("aria-pressed", String(windowsNetworkConnected));
+  $("#lockBluetoothToggle").classList.remove("active");
+  $("#lockBluetoothToggle").setAttribute("aria-pressed", "false");
+  $("#lockStatusBar").classList.toggle("is-empty", !windowsNetworkConnected);
+  $("#lockStatusBar").classList.remove("one-active");
   wallpaper.style.backgroundSize = "cover";
   wallpaper.style.backgroundPosition = "center";
   $("#lockWidgets").hidden = prefs.widgets !== true;
@@ -3019,7 +3020,7 @@ queryAll("[data-lock-quick]", lockScreen).forEach(button => button.addEventListe
   }
 }));
 
-window.addEventListener("storage", event => { if (event.key === "desktop.wifi") { wifiEnabled = event.newValue !== "off"; renderWifi(); applyLockPrefs(); } if (event.key === "desktop.bluetooth") { bluetoothEnabled = event.newValue !== "off"; renderBluetooth(); applyLockPrefs(); } });
+
 $("#lockDepthToggle").addEventListener("change", saveLockPrefs);
 $("#lockWidgetsToggle").addEventListener("change", saveLockPrefs);
 $("#lockNotificationsToggle").addEventListener("change", saveLockPrefs);
