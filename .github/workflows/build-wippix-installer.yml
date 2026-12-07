@@ -6,7 +6,7 @@ on:
       release_version:
         description: "Version to publish when publish_release is enabled"
         required: false
-        default: "0.5.3"
+        default: "0.5.4"
         type: string
       publish_release:
         description: "Publish a permanent GitHub Release after the installer passes validation"
@@ -50,7 +50,7 @@ jobs:
           } elseif ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -and '${{ inputs.publish_release }}' -eq 'true') {
             $version = '${{ inputs.release_version }}'
           } else {
-            $version = '0.5.3'
+            $version = '0.5.4'
           }
           if ($version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') { throw "Invalid Wippix version: $version" }
           "version=$version" >> $env:GITHUB_OUTPUT
