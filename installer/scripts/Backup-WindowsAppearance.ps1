@@ -18,7 +18,8 @@ $allowedValues = @(
     @{ SubKey = 'Software\Microsoft\Windows\DWM'; Name = 'ColorizationColor' },
     @{ SubKey = 'Software\Microsoft\Windows\DWM'; Name = 'ColorizationAfterglow' },
     @{ SubKey = 'Software\Microsoft\Windows\DWM'; Name = 'ColorizationColorBalance' },
-    @{ SubKey = 'Software\Microsoft\Windows\DWM'; Name = 'EnableAeroPeek' }
+    @{ SubKey = 'Software\Microsoft\Windows\DWM'; Name = 'EnableAeroPeek' },
+    @{ SubKey = 'Software\Microsoft\Windows\CurrentVersion\Run'; Name = 'WippixDesktop' }
 )
 
 $timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
