@@ -1963,7 +1963,7 @@ document.addEventListener("keydown", event => {
     closeCreditsPage();
     dismissAppWindow("close");
     if (!$("#settingsBackdrop").hidden) playUISound("close");
-    $("#settingsBackdrop").hidden = true;
+    closeSettingsWindow();
     closeCometMenu();
   }
 });
