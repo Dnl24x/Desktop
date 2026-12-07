@@ -159,7 +159,7 @@ public sealed class WindowsSystemBridge
         var shellType = Type.GetTypeFromProgID("WScript.Shell");
         if (shellType is null) return "[]";
         dynamic shell = Activator.CreateInstance(shellType)!;
-        var apps = new List<object>();
+        var apps = new List<(string Name, object Payload)>();
         var targets = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var folder in folders)
@@ -190,7 +190,7 @@ public sealed class WindowsSystemBridge
                     }
                     catch { }
                     targets[id] = shortcut;
-                    apps.Add(new { id, name, icon });
+                    apps.Add((name, (object)new { id, name, icon }));
                 }
                 catch { }
             }
@@ -200,7 +200,7 @@ public sealed class WindowsSystemBridge
             _installedAppShortcuts.Clear();
             foreach (var pair in targets) _installedAppShortcuts[pair.Key] = pair.Value;
         }
-        return JsonSerializer.Serialize(apps.OrderBy(item => ((dynamic)item).name, StringComparer.CurrentCultureIgnoreCase).Take(48));
+        return JsonSerializer.Serialize(apps.OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase).Take(48).Select(item => item.Payload));
     }
 
     public bool LaunchInstalledApp(string appId)
@@ -219,6 +219,7 @@ public sealed class WindowsSystemBridge
     public string GetFileSystemRootsJson()
     {
         var roots = new List<object>();
+        var knownPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var drive in DriveInfo.GetDrives())
         {
             try
@@ -228,20 +229,19 @@ public sealed class WindowsSystemBridge
             }
             catch { }
         }
-        AddKnownFolder(roots, Environment.SpecialFolder.Desktop, "Desktop");
-        AddKnownFolder(roots, Environment.SpecialFolder.MyDocuments, "Documents");
-        AddKnownFolder(roots, Environment.SpecialFolder.MyPictures, "Pictures");
-        AddKnownFolder(roots, Environment.SpecialFolder.MyMusic, "Music");
-        AddKnownFolder(roots, Environment.SpecialFolder.MyVideos, "Videos");
-        AddKnownFolder(roots, Environment.SpecialFolder.Downloads, "Downloads");
+        AddKnownFolder(roots, knownPaths, Environment.SpecialFolder.Desktop, "Desktop");
+        AddKnownFolder(roots, knownPaths, Environment.SpecialFolder.MyDocuments, "Documents");
+        AddKnownFolder(roots, knownPaths, Environment.SpecialFolder.MyPictures, "Pictures");
+        AddKnownFolder(roots, knownPaths, Environment.SpecialFolder.MyMusic, "Music");
+        AddKnownFolder(roots, knownPaths, Environment.SpecialFolder.MyVideos, "Videos");
+        AddKnownFolder(roots, knownPaths, Environment.SpecialFolder.Downloads, "Downloads");
         return JsonSerializer.Serialize(roots);
     }
 
-    private static void AddKnownFolder(List<object> roots, Environment.SpecialFolder folder, string name)
+    private static void AddKnownFolder(List<object> roots, HashSet<string> knownPaths, Environment.SpecialFolder folder, string name)
     {
         var path = Environment.GetFolderPath(folder);
-        if (!string.IsNullOrWhiteSpace(path) && Directory.Exists(path) &&
-            !roots.OfType<dynamic>().Any(item => string.Equals((string)item.path, path, StringComparison.OrdinalIgnoreCase)))
+        if (!string.IsNullOrWhiteSpace(path) && Directory.Exists(path) && knownPaths.Add(path))
             roots.Add(new { name, path, kind = "folder", detail = "User folder" });
     }
 
@@ -249,14 +249,14 @@ public sealed class WindowsSystemBridge
     {
         var fullPath = Path.GetFullPath(path ?? string.Empty);
         if (!Directory.Exists(fullPath)) throw new DirectoryNotFoundException("This folder is unavailable.");
-        var entries = new List<object>();
+        var entries = new List<(int Sort, string Name, object Payload)>();
         foreach (var directory in Directory.EnumerateDirectories(fullPath).Take(500))
         {
             try
             {
                 var info = new DirectoryInfo(directory);
                 if ((info.Attributes & FileAttributes.Hidden) != 0) continue;
-                entries.Add(new { name = info.Name, path = info.FullName, kind = "folder", size = (long?)null, modified = info.LastWriteTime });
+                entries.Add((0, info.Name, new { name = info.Name, path = info.FullName, kind = "folder", size = (long?)null, modified = info.LastWriteTime }));
             }
             catch { }
         }
@@ -266,11 +266,11 @@ public sealed class WindowsSystemBridge
             {
                 var info = new FileInfo(file);
                 if ((info.Attributes & FileAttributes.Hidden) != 0) continue;
-                entries.Add(new { name = info.Name, path = info.FullName, kind = "file", size = info.Length, modified = info.LastWriteTime });
+                entries.Add((1, info.Name, new { name = info.Name, path = info.FullName, kind = "file", size = info.Length, modified = info.LastWriteTime }));
             }
             catch { }
         }
-        return JsonSerializer.Serialize(new { path = fullPath, parent = Directory.GetParent(fullPath)?.FullName, items = entries.OrderBy(item => ((dynamic)item).kind == "folder" ? 0 : 1).ThenBy(item => ((dynamic)item).name, StringComparer.CurrentCultureIgnoreCase) });
+        return JsonSerializer.Serialize(new { path = fullPath, parent = Directory.GetParent(fullPath)?.FullName, items = entries.OrderBy(item => item.Sort).ThenBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase).Select(item => item.Payload) });
     }
 
     public void OpenFileSystemItem(string path)
