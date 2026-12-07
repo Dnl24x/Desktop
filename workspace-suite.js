@@ -185,7 +185,9 @@
       if (!event.altKey && !event.ctrlKey) launchSelectedApp();
     });
     document.addEventListener("keydown", event => {
-      if (event.ctrlKey && event.altKey && !event.shiftKey && event.key.toLowerCase() === "w") {
+      const typing = event.target.closest("input, textarea, select, [contenteditable=\"true\"]");
+      if (!typing && document.hasFocus() && document.visibilityState === "visible" &&
+          event.ctrlKey && event.altKey && !event.shiftKey && event.key.toLowerCase() === "w") {
         event.preventDefault(); cycleWindow(false);
       }
       if (event.key === "Escape" && switcher) {
