@@ -42,12 +42,24 @@
     return button;
   }
   function render() {
-    dock.querySelectorAll(".windows-installed-app").forEach(item => item.remove());
     const byId = new Map(catalog.map(app => [app.id, app]));
     pinned = pinned.filter(id => byId.has(id));
-    for (const id of new Set([...pinned, ...running])) {
+    const wanted = new Set([...pinned, ...running]);
+    const existing = new Map([...dock.querySelectorAll(".windows-installed-app")]
+      .map(button => [button.dataset.windowsAppId, button]));
+    for (const [id, button] of existing) {
+      if (!wanted.has(id) || !byId.has(id)) button.remove();
+    }
+    for (const id of wanted) {
       const app = byId.get(id);
-      if (app) dock.append(makeButton(app));
+      if (!app) continue;
+      const button = existing.get(id);
+      if (button) {
+        button.classList.toggle("is-running", running.has(id));
+        button.title = app.name + (pinned.includes(id) ? " · Right-click to remove from Wippix dock" : " · Currently running");
+      } else {
+        dock.append(makeButton(app));
+      }
     }
     save();
   }
@@ -75,7 +87,7 @@
       };
       window.dispatchEvent(new CustomEvent("wippix:apps-ready",{detail:{count:catalog.length}}));
       await refreshRunning();
-      window.setInterval(refreshRunning, 5000);
+      window.setInterval(refreshRunning, 15000);
     } catch (error) {
       console.warn("Windows app discovery unavailable.", error);
       window.dispatchEvent(new CustomEvent("wippix:toast",{detail:{message:"Windows apps could not be loaded into the dock."}}));

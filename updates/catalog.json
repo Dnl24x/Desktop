@@ -4,6 +4,14 @@
     "date": "2026-12-07",
     "sections": [
       {
+        "title": "Performance and stability",
+        "items": [
+          "Stopped continuously repainting Liquid Glass window canvases while the desktop is idle; glass now redraws when a window changes or moves",
+          "Reduced unnecessary dock rebuilding during running-app checks and slowed background process polling",
+          "Fixed dock magnification so it correctly handles dynamically added Windows app icons"
+        ]
+      },
+      {
         "title": "Windows app migration",
         "items": [
           "Wippix reads installed desktop applications and Microsoft Store apps from Windows",

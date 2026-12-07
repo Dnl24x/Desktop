@@ -469,34 +469,24 @@
       glGlass.drawArrays(glGlass.TRIANGLES,0,3);
     }
     opticalSurfaces.set(surface,draw);
-    let liquidAnimationFrame=0;
-    let lastLiquidFrame=0;
+    // Keep the optical surface event-driven. A permanent animation loop for every
+    // open window was repainting multiple WebGL canvases 24 times per second,
+    // even while the desktop was idle. Redraw only when the window changes.
     const syncLiquidAnimation=()=>{
       if(!isAppWindowSurface) return;
       const host=surface.closest("#appWindowBackdrop");
-      const visible=!!host&&!host.hidden&&!document.hidden&&surface.getBoundingClientRect().width>1;
-      if(visible&&!liquidAnimationFrame){
-        const animate=now=>{
-          const currentHost=surface.closest("#appWindowBackdrop");
-          if(!currentHost||currentHost.hidden||document.hidden||surface.getBoundingClientRect().width<2){
-            liquidAnimationFrame=0;
-            return;
-          }
-          const dragging=!!surface.querySelector(".app-window-header.is-dragging");
-          const mobileRender=isMobileViewport();
-          const frameInterval=mobileRender?1000/18:(dragging?1000/60:1000/24);
-          if(now-lastLiquidFrame>=frameInterval){
-            draw(now);
-            lastLiquidFrame=now;
-          }
-          liquidAnimationFrame=requestAnimationFrame(animate);
-        };
-        liquidAnimationFrame=requestAnimationFrame(animate);
-      }else if(!visible&&liquidAnimationFrame){
-        cancelAnimationFrame(liquidAnimationFrame);
-        liquidAnimationFrame=0;
-      }
+      if(host&&!host.hidden&&!document.hidden&&surface.getBoundingClientRect().width>1) draw();
     };
+    let glassMoveFrame=0;
+    if(isAppWindowSurface){
+      surface.addEventListener("pointermove",()=>{
+        if(!surface.querySelector(".app-window-header.is-dragging")||glassMoveFrame) return;
+        glassMoveFrame=requestAnimationFrame(()=>{
+          glassMoveFrame=0;
+          draw();
+        });
+      },{passive:true});
+    }
 
     const observer=new ResizeObserver(()=>requestAnimationFrame(()=>draw()));
     observer.observe(surface);
