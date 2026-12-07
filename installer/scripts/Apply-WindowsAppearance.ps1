@@ -5,7 +5,11 @@
 param(
     [Parameter(Mandatory = $true)]
     [ValidateScript({ Test-Path -LiteralPath $_ -PathType Leaf })]
-    [string]$BackupFile
+    [string]$BackupFile,
+
+    [Parameter(Mandatory = $true)]
+    [ValidateScript({ Test-Path -LiteralPath $_ -PathType Leaf })]
+    [string]$HostExecutablePath
 )
 
 $ErrorActionPreference = 'Stop'
@@ -13,13 +17,15 @@ $ErrorActionPreference = 'Stop'
 $targetValues = @(
     @{ SubKey = 'Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; Name = 'AppsUseLightTheme'; Value = 0 },
     @{ SubKey = 'Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; Name = 'SystemUsesLightTheme'; Value = 0 },
-    @{ SubKey = 'Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; Name = 'EnableTransparency'; Value = 1 }
+    @{ SubKey = 'Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; Name = 'EnableTransparency'; Value = 1 },
+    @{ SubKey = 'Software\Microsoft\Windows\CurrentVersion\Run'; Name = 'WippixDesktop'; Value = '"' + $HostExecutablePath + '"' }
 )
 
 $allowedNames = @{
     'Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' = @('AppsUseLightTheme', 'SystemUsesLightTheme', 'EnableTransparency')
     'Control Panel\Desktop' = @('WallPaper', 'WallpaperStyle', 'TileWallpaper')
     'Software\Microsoft\Windows\DWM' = @('ColorizationColor', 'ColorizationAfterglow', 'ColorizationColorBalance', 'EnableAeroPeek')
+    'Software\Microsoft\Windows\CurrentVersion\Run' = @('WippixDesktop')
 }
 
 $backup = Get-Content -LiteralPath $BackupFile -Raw | ConvertFrom-Json
@@ -52,12 +58,17 @@ foreach ($target in $targetValues) {
     }
 
     try {
-        $key.SetValue($target.Name, [int]$target.Value, [Microsoft.Win32.RegistryValueKind]::DWord)
+        if ($target.Value -is [string]) {
+            $key.SetValue($target.Name, [string]$target.Value, [Microsoft.Win32.RegistryValueKind]::String)
+        }
+        else {
+            $key.SetValue($target.Name, [int]$target.Value, [Microsoft.Win32.RegistryValueKind]::DWord)
+        }
     }
     finally {
         $key.Dispose()
     }
 }
 
-Write-Output 'Wippix appearance settings applied: dark app mode, dark system mode, and transparency enabled.'
+Write-Output 'Wippix appearance settings applied and the desktop renderer registered to start at sign-in.'
 Write-Output 'Windows may require the user to sign out and back in before every visual change is reflected.'
