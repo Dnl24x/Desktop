@@ -1,7 +1,7 @@
 ; Wippix Desktop Skin installer
 #define MyAppName "Wippix Desktop"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.5.8.3"
+  #define MyAppVersion "0.5.8.4"
 #endif
 #define MyAppPublisher "Dnl24x"
 
@@ -74,9 +74,6 @@ begin
     Result := 'Wippix is still running. The installer has not replaced any files. Close Wippix from Task Manager, then run the installer again.';
 end;
 
-function ShellExecuteW(hwnd: HWND; lpOperation, lpFile, lpParameters, lpDirectory: string; nShowCmd: Integer): Integer;
-  external 'ShellExecuteW@shell32.dll stdcall';
-
 function IsUpdateMode(): Boolean;
 var
   I: Integer;
@@ -92,19 +89,8 @@ end;
 
 function InitializeSetup(): Boolean;
 begin
-  // The 0.5.7.x updater launches the installer without /UPDATE. Detect an
-  // existing Wippix installation and re-launch this same package silently.
-  // Newer updater versions already pass /UPDATE and skip this hand-off.
-  if (not IsUpdateMode()) and
-     FileExists(ExpandConstant('{localappdata}\WippixSkin\installation.json')) then
-  begin
-    if ShellExecuteW(0, '', ExpandConstant('{srcexe}'),
-      '/UPDATE /VERYSILENT /NORESTART /SP-', '', SW_HIDE) <= 32 then
-      MsgBox('Wippix could not start the automatic update. Run the downloaded installer again.', mbError, MB_OK);
-    Result := False;
-    exit;
-  end;
-
+  // Manual downloads always show the normal installer.
+  // Silent mode is reserved for the in-app updater, which explicitly passes /UPDATE.
   if IsUpdateMode() then
   begin
     Result := FileExists(ExpandConstant('{localappdata}\WippixSkin\installation.json'));
