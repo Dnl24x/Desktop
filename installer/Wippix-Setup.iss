@@ -161,22 +161,17 @@ begin
 
     DeleteFile(ExpandConstant('{app}\WebView2Setup.exe'));
 
-    if not IsUpdateMode() then
-    begin
-      WizardForm.StatusLabel.Caption := 'Creating and verifying the appearance backup, then applying Wippix...';
-      PowerShellPath := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
-      Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
-        ExpandConstant('{app}\scripts\Install-Wippix.ps1') + '"';
-  
-      if not Exec(PowerShellPath, Params, ExpandConstant('{app}\scripts'),
-        SW_HIDE, ewWaitUntilTerminated, ResultCode) then
-        RaiseException('Windows PowerShell could not be started. No Wippix changes were applied.');
-  
-      if ResultCode <> 0 then
-        RaiseException('Wippix setup did not complete. The installer attempted to restore your original appearance. Your backup has been kept for recovery.');
-  
-  
-    end;
+    WizardForm.StatusLabel.Caption := 'Applying and verifying Wippix Windows integration...';
+    PowerShellPath := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
+    Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
+      ExpandConstant('{app}\scripts\Install-Wippix.ps1') + '"';
+
+    if not Exec(PowerShellPath, Params, ExpandConstant('{app}\scripts'),
+      SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+      RaiseException('Windows PowerShell could not be started. Wippix integration was not applied.');
+
+    if ResultCode <> 0 then
+      RaiseException('Wippix setup did not complete. The installer attempted to restore your original appearance. Your backup has been kept for recovery.');
 
     WizardForm.StatusLabel.Caption := 'Starting Wippix and checking that it stays running...';
     Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +

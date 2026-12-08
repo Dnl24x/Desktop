@@ -14,7 +14,7 @@
 
   const gl = canvas.getContext("webgl2", {
     alpha: false,
-    antialias: true,
+    antialias: false,
     powerPreference: "high-performance",
     preserveDrawingBuffer: true
   });
@@ -371,8 +371,8 @@
     surface.insertBefore(layer,surface.firstChild);
     const glGlass=layer.getContext("webgl2",{
       alpha:true,
-      antialias:true,
-      powerPreference:isAppWindowSurface?"high-performance":"low-power"
+      antialias:false,
+      powerPreference:"low-power"
     });
     if(!glGlass) {
       console.warn("Desktop: WebGL 2 unavailable for optical glass; using translucent fallback.");
@@ -437,7 +437,7 @@
       const dragging=isAppWindowSurface&&!!surface.querySelector(".app-window-header.is-dragging");
       const deviceScale=window.devicePixelRatio||1;
       const mobileRender=isMobileViewport();
-      const dpr=Math.min(deviceScale,mobileRender?1.0:(dragging?1.0:1.35));
+      const dpr=Math.min(deviceScale,1.0);
       const width=Math.max(1,Math.round(layoutWidth*dpr)), height=Math.max(1,Math.round(layoutHeight*dpr));
       if(layer.width!==width||layer.height!==height) { layer.width=width; layer.height=height; }
       glGlass.viewport(0,0,width,height);
@@ -516,38 +516,22 @@
   };
   const lockGlassSelectors=[
     "#lockAccountButton",
-    "#lockNotifications .lock-notification",
-    "#lockNotifications .lock-notification-actions button",
-    "#lockNotifications .lock-notification-dismiss",
     "#lockStatusBar .lock-status-toggle",
-    ".lock-screen-footer button",
-    "#lockWidgets"
+    ".lock-screen-footer button"
   ];
   lockGlassSelectors.forEach(selector=>{
     document.querySelectorAll(selector).forEach(installLockGlassSurface);
   });
-  // Notifications can arrive after startup; give each new card the same lens.
-  const lockNotificationFeed=document.getElementById("lockNotificationFeed");
-  if(lockNotificationFeed){
-    const lockNotificationObserver=new MutationObserver(()=>{
-      lockNotificationFeed.querySelectorAll(".lock-notification").forEach(installLockGlassSurface);
-    });
-    lockNotificationObserver.observe(lockNotificationFeed,{childList:true});
-  }
-
+  // Notification cards keep their CSS glass material. Avoid allocating a separate
+  // WebGL context for every card as notifications arrive.
   const settingsBackdrop=document.getElementById("settingsBackdrop");
   const settingsSurface=settingsBackdrop?.querySelector(".settings-modal");
   if(controlPanel) installOpticalGlass(controlPanel);
 
   const dockSurface=document.querySelector(".dock");
   if(dockSurface) installOpticalGlass(dockSurface);
-  const installDesktopIconGlass = () => {
-    document.querySelectorAll(".desktop-icon .folder-icon, .desktop-icon .bin-icon, .desktop-icon .pinned-app-art").forEach(surface => installOpticalGlass(surface));
-  };
-  installDesktopIconGlass();
-  const desktopIconGlassObserver = new MutationObserver(() => requestAnimationFrame(installDesktopIconGlass));
-  desktopIconGlassObserver.observe(document.querySelector(".desktop-icons") || document.body, { childList: true, subtree: true });
-
+  // Desktop icons use CSS glass styling; per-icon WebGL contexts exhausted
+  // WebView2's graphics resources on icon-heavy desktops.
   const installWindowMaterials=()=>{
     document.querySelectorAll(".app-window, .settings-modal, .comet-system-menu, .start-menu").forEach(surface=>{
       surface.classList.add("comet-liquid-window");
@@ -1119,7 +1103,7 @@
     });
 
   function resizeAndDraw() {
-    const dpr = Math.min(window.devicePixelRatio || 1, isMobileViewport() ? 1.0 : 1.35);
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobileViewport() ? 1.0 : 1.15);
     const width = Math.round(innerWidth * dpr);
     const height = Math.round(innerHeight * dpr);
     if (canvas.width !== width || canvas.height !== height) {

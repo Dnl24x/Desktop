@@ -24,6 +24,7 @@ internal sealed class DesktopLayerForm : Form
 
     private readonly WebView2 _webView;
     private readonly WindowsSystemBridge _systemBridge = new();
+    private readonly System.Windows.Forms.Timer _desktopIntegrationTimer = new() { Interval = 2000 };
     private bool _attachedToDesktop;
     private bool _taskbarHidden;
     private Rectangle _originalWorkArea;
@@ -178,6 +179,8 @@ internal sealed class DesktopLayerForm : Form
                 throw new InvalidOperationException("Windows did not expose its taskbar window to Wippix.");
 
             _taskbarHidden = true;
+            _desktopIntegrationTimer.Tick += (_, _) => MaintainDesktopIntegration();
+            _desktopIntegrationTimer.Start();
 
         }
         catch (Exception exception)
@@ -199,8 +202,29 @@ internal sealed class DesktopLayerForm : Form
         }
     }
 
+    private void MaintainDesktopIntegration()
+    {
+        if (!_taskbarHidden || IsDisposed || !IsHandleCreated)
+            return;
+
+        var fullScreen = Screen.PrimaryScreen?.Bounds ?? SystemInformation.VirtualScreen;
+        if (!TaskbarController.TryGetWorkArea(out var currentWorkArea) ||
+            currentWorkArea != fullScreen)
+        {
+            if (TaskbarController.TryGetWorkArea(out currentWorkArea))
+                TaskbarController.ExpandMaximizedWindows(currentWorkArea, fullScreen);
+
+            TaskbarController.SetWorkArea(fullScreen);
+        }
+
+        // Explorer can recreate or show its taskbar after shell refreshes.
+        TaskbarController.SetVisible(false);
+    }
+
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
+        _desktopIntegrationTimer.Stop();
+        _desktopIntegrationTimer.Dispose();
         if (_workAreaCaptured)
         {
             TaskbarController.SetWorkArea(_originalWorkArea);
