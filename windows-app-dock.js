@@ -8,6 +8,7 @@
   const fallbackIcon = name => '<span class="windows-app-monogram" aria-hidden="true">' + String(name || "A").trim().slice(0,1).toUpperCase().replace(/[&<>"]/g, "") + '</span>';
   let catalog = [];
   let pinned = [];
+  let bridgeAttempts = 0;
   let running = new Set();
   try { pinned = JSON.parse(localStorage.getItem(KEY) || "null") || []; } catch { pinned = []; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(pinned)); } catch {} }
@@ -86,7 +87,17 @@
   }
   async function init() {
     const host = bridge();
-    if (!host) return;
+    if (!host) {
+      // WebView2 can expose host objects a little after deferred scripts run.
+      // Retry briefly instead of leaving the Windows-app dock permanently empty.
+      if (++bridgeAttempts < 20) {
+        window.setTimeout(init, 500);
+      } else {
+        window.dispatchEvent(new CustomEvent("wippix:toast",{detail:{message:"Windows app integration is unavailable. Restart Wippix to reconnect it."}}));
+      }
+      return;
+    }
+    bridgeAttempts = 0;
     try {
       catalog = JSON.parse(await host.GetInstalledAppsJson()) || [];
       if (!Array.isArray(catalog)) catalog = [];
