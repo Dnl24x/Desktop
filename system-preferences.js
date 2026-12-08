@@ -35,7 +35,7 @@
     pane.innerHTML = `
       <div class="preferences-section-heading"><span class="eyebrow">${eyebrow}</span><h3>${title}</h3><p>${description}</p></div>
       <div class="preferences-security-grid">${cards.map(card => `
-        <button type="button" class="preferences-security-card" ${card.action ? `data-windows-setting="${card.action}"` : card.lock ? 'data-wippix-lock-studio="true"' : card.wallpaper ? 'data-wippix-wallpaper="true"' : 'data-windows-setting="about"'}>
+        <button type="button" class="preferences-security-card" ${card.action ? `data-windows-setting="${card.action}"` : card.lock ? 'data-wippix-lock-studio="true"' : card.secureLock ? 'data-wippix-secure-lock="true"' : card.wallpaper ? 'data-wippix-wallpaper="true"' : 'data-windows-setting="about"'}>
           <strong>${card.title}</strong><span>${card.description}</span>
         </button>`).join("")}</div>`;
     return pane;
@@ -58,6 +58,7 @@
   ]);
   const personalization = makeSettingsPane("personalization", "YOUR WIPPIX EXPERIENCE", "Personalization", "Use Wippix's existing customization tools, with Windows appearance controls available when needed.", [
     {title:"Wippix Lock Screen Studio",description:"Customize the existing Wippix lock screen",lock:true},
+    {title:"Secure Windows lock",description:"Lock the actual Windows session using Windows sign-in and Windows Hello",secureLock:true},
     {title:"Desktop wallpaper",description:"Choose the Wippix desktop wallpaper",wallpaper:true},
     {title:"Windows lock screen",description:"Open Windows lock-screen appearance settings",action:"lockscreen"},
     {title:"Colors & themes",description:"Windows accent colours and themes",action:"colors"},
@@ -143,6 +144,19 @@
   });
   modal.querySelector('[data-wippix-wallpaper]')?.addEventListener("click", () => {
     document.querySelector("#desktopWallpaperUpload")?.click();
+  });
+
+  modal.querySelector('[data-wippix-secure-lock]')?.addEventListener("click", async () => {
+    const bridge = window.chrome?.webview?.hostObjects?.wippixSystem;
+    if (!bridge) {
+      if (typeof showToast === "function") showToast("Secure Windows locking is available in the installed Wippix desktop.");
+      return;
+    }
+    try {
+      await bridge.ExecutePowerAction("lock");
+    } catch {
+      if (typeof showToast === "function") showToast("Windows could not lock this session.");
+    }
   });
   const securityTabIndex = { overview: 0, device: 1, firewall: 3, apps: 4, account: 5, privacy: 6 };
   const launchSecurity = key => {
