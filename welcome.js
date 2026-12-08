@@ -90,6 +90,12 @@
   function revealLockScreenFallback() {
     const lock = $("#lockScreen");
     if (!lock) return false;
+    // Startup recovery must restore interaction as well as visibility. The
+    // normal app.js path clears inert in openLockScreen(); this path is used
+    // precisely when that module did not finish initialising.
+    lock.inert = false;
+    lock.removeAttribute("inert");
+    lock.style.pointerEvents = "auto";
     lock.classList.remove("is-unlocking");
     lock.classList.add("is-visible");
     lock.setAttribute("aria-hidden", "false");
