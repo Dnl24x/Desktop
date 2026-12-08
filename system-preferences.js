@@ -128,6 +128,19 @@
     if (typeof openLockScreen === "function") openLockScreen();
     else document.querySelector("#lockCustomizeButton, #openLockScreen")?.click();
   });
+
+  // Route every integration card to the native Windows Settings page through
+  // the installed host bridge. Keep this delegated so newly added cards work.
+  modal.addEventListener("click", event => {
+    const card = event.target.closest("[data-windows-setting]");
+    if (!card) return;
+    const page = card.dataset.windowsSetting;
+    if (typeof openWindowsSettingsPage === "function") {
+      openWindowsSettingsPage(page);
+    } else {
+      document.dispatchEvent(new CustomEvent("wippix:open-windows-settings", { detail: { page } }));
+    }
+  });
   modal.querySelector('[data-wippix-wallpaper]')?.addEventListener("click", () => {
     document.querySelector("#desktopWallpaperUpload")?.click();
   });
