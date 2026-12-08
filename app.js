@@ -2782,7 +2782,8 @@ function refreshLockPinStatus() {
 function openLockScreen() {
   window.clearTimeout(lockUnlockTimer);
   lockScreen.inert = false;
-  lockScreen.classList.remove("is-unlocking");
+  lockScreen.classList.remove("is-dismissed", "is-unlocking");
+  lockScreen.style.removeProperty("pointer-events");
   try { closeCometMenu(); } catch (error) { console.warn("Could not close the system menu before locking.", error); }
   try { applyLockPrefs(); } catch (error) { console.error("Some lock-screen preferences could not be applied.", error); }
   // Reveal the lock screen even if a saved preference or optional control fails.
@@ -2810,6 +2811,9 @@ function closeLockScreen() {
   lockUnlockTimer = window.setTimeout(() => {
     lockScreen.classList.remove("is-visible", "is-unlocking");
     lockScreen.setAttribute("aria-hidden", "true");
+    // Remove the full-screen lock layer from layout and hit-testing after unlock.
+    lockScreen.style.setProperty("pointer-events", "none", "important");
+    lockScreen.classList.add("is-dismissed");
   }, 820);
 }
 function requestUnlock() {
