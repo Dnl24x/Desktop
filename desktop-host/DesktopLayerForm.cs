@@ -381,15 +381,15 @@ internal static class TaskbarController
                     return true;
             }
 
-            if (!GetWindowRect(window, out var nativeBounds))
+            // GetWindowRect includes invisible resize borders and is DPI-virtualized.
+            // DWM_EXTENDED_FRAME_BOUNDS gives the actual visible frame in screen pixels.
+            if (!TryGetVisibleFrameBounds(window, out var bounds))
                 return true;
 
-            var bounds = Rectangle.FromLTRB(
-                nativeBounds.Left, nativeBounds.Top, nativeBounds.Right, nativeBounds.Bottom);
-
-            // Only touch windows constrained by the former taskbar edge.
-            // Floating, snapped and secondary-monitor windows remain unchanged.
-            if (Math.Abs(bounds.Bottom - previousWorkArea.Bottom) > 8 ||
+            // Compare against the old usable-screen edge using the visible frame,
+            // not the invisible resize border. This is important for Chrome and
+            // other custom-framed applications.
+            if (Math.Abs(bounds.Bottom - previousWorkArea.Bottom) > 16 ||
                 bounds.Top < fullScreen.Top ||
                 bounds.Top >= fullScreen.Bottom)
                 return true;
@@ -468,9 +468,29 @@ internal static class TaskbarController
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool IsZoomed(IntPtr window);
 
+    private static bool TryGetVisibleFrameBounds(IntPtr window, out Rectangle bounds)
+    {
+        bounds = Rectangle.Empty;
+        if (DwmGetWindowAttribute(window, 9 /* DWMWA_EXTENDED_FRAME_BOUNDS */,
+            out NativeRect rect, Marshal.SizeOf<NativeRect>()) == 0)
+        {
+            bounds = Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
+            return bounds.Width > 0 && bounds.Height > 0;
+        }
+
+        if (!GetWindowRect(window, out rect))
+            return false;
+        bounds = Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
+        return bounds.Width > 0 && bounds.Height > 0;
+    }
+
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetWindowRect(IntPtr window, out NativeRect rect);
+
+    [DllImport("dwmapi.dll", PreserveSig = true)]
+    private static extern int DwmGetWindowAttribute(
+        IntPtr window, int attribute, out NativeRect value, int valueSize);
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
