@@ -778,7 +778,12 @@ public sealed class WindowsSystemBridge
             ["time"] = "ms-settings:dateandtime",
             ["accessibility"] = "ms-settings:easeofaccess",
             ["about"] = "ms-settings:about",
-            ["security"] = "ms-settings:windowsdefender"
+            ["security"] = "ms-settings:windowsdefender",
+            ["printers"] = "ms-settings:printers",
+            ["mousetouchpad"] = "ms-settings:mousetouchpad",
+            ["typing"] = "ms-settings:typing",
+            ["mobile-devices"] = "ms-settings:mobile-devices",
+            ["colors"] = "ms-settings:colors"
         };
 
         if (!allowedPages.TryGetValue(page ?? string.Empty, out var uri))
