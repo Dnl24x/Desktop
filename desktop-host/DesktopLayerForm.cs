@@ -211,13 +211,16 @@ internal sealed class DesktopLayerForm : Form
         if (!TaskbarController.TryGetWorkArea(out var currentWorkArea) ||
             currentWorkArea != fullScreen)
         {
-            if (TaskbarController.TryGetWorkArea(out currentWorkArea))
-                TaskbarController.ExpandMaximizedWindows(currentWorkArea, fullScreen);
-
             TaskbarController.SetWorkArea(fullScreen);
         }
 
-        // Explorer can recreate or show its taskbar after shell refreshes.
+        // Recheck against the original taskbar edge, not the already-expanded
+        // work area. This catches maximized windows that retained their old
+        // visible bottom edge after the first work-area change.
+        if (_workAreaCaptured)
+            TaskbarController.ExpandMaximizedWindows(_originalWorkArea, fullScreen);
+
+        // Only issue SW_HIDE if Explorer actually made a taskbar window visible.
         TaskbarController.SetVisible(false);
     }
 
@@ -410,16 +413,22 @@ internal static class TaskbarController
             if (!TryGetVisibleFrameBounds(window, out var bounds))
                 return true;
 
-            // Compare against the old usable-screen edge using the visible frame,
-            // not the invisible resize border. This is important for Chrome and
-            // other custom-framed applications.
+            // DWM visible bounds are used only to detect the old taskbar edge.
+            // SetWindowPos must receive GetWindowRect's outer bounds, including
+            // invisible resize borders. Passing DWM bounds here can leave a
+            // visible strip at the bottom of maximized Chrome windows.
             if (Math.Abs(bounds.Bottom - previousWorkArea.Bottom) > 16 ||
                 bounds.Top < fullScreen.Top ||
                 bounds.Top >= fullScreen.Bottom)
                 return true;
 
-            var targetHeight = fullScreen.Bottom - bounds.Top;
-            if (targetHeight <= bounds.Height)
+            if (!GetWindowRect(window, out var outerRect))
+                return true;
+
+            var outer = Rectangle.FromLTRB(outerRect.Left, outerRect.Top, outerRect.Right, outerRect.Bottom);
+            var extraHeight = fullScreen.Bottom - previousWorkArea.Bottom;
+            var targetHeight = outer.Height + extraHeight;
+            if (targetHeight <= outer.Height)
                 return true;
 
             const uint flags = 0x0004 /* SWP_NOZORDER */ |
@@ -427,8 +436,8 @@ internal static class TaskbarController
                                0x0020 /* SWP_FRAMECHANGED */ |
                                0x0200 /* SWP_NOOWNERZORDER */ |
                                0x4000 /* SWP_ASYNCWINDOWPOS */;
-            if (SetWindowPos(window, IntPtr.Zero, bounds.Left, bounds.Top,
-                bounds.Width, targetHeight, flags))
+            if (SetWindowPos(window, IntPtr.Zero, outer.Left, outer.Top,
+                outer.Width, targetHeight, flags))
                 adjusted++;
 
             return true;
@@ -451,7 +460,8 @@ internal static class TaskbarController
             if (GetClassName(window, className, className.Capacity) > 0 &&
                 targetClasses.Contains(className.ToString()))
             {
-                ShowWindow(window, visible ? SwShow : SwHide);
+                if (IsWindowVisible(window) != visible)
+                    ShowWindow(window, visible ? SwShow : SwHide);
                 count++;
             }
             return true;

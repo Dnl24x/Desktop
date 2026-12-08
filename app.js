@@ -2669,6 +2669,7 @@ $("#clearDesktopWallpaper").addEventListener("click", () => {
 
 // Desktop lock screen: visual lock, optional local demo PIN, and personalisation.
 const lockScreen = $("#lockScreen");
+lockScreen.inert = true;
 const lockPinPanel = $("#lockPinPanel");
 const lockPinEntry = $("#lockPinEntry");
 const lockPinKey = "desktop.lock-pin.v1";
@@ -2780,6 +2781,7 @@ function refreshLockPinStatus() {
 }
 function openLockScreen() {
   window.clearTimeout(lockUnlockTimer);
+  lockScreen.inert = false;
   lockScreen.classList.remove("is-unlocking");
   try { closeCometMenu(); } catch (error) { console.warn("Could not close the system menu before locking.", error); }
   try { applyLockPrefs(); } catch (error) { console.error("Some lock-screen preferences could not be applied.", error); }
@@ -2799,6 +2801,7 @@ function openLockScreen() {
 }
 function closeLockScreen() {
   if (!lockScreen.classList.contains("is-visible")) return;
+  lockScreen.inert = true;
   lockScreen.classList.add("is-unlocking");
   lockPinPanel.hidden = true;
   lockPinEntry.value = "";
