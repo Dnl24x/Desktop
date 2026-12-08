@@ -20,9 +20,56 @@
   nav.setAttribute("aria-label", "Settings categories");
   nav.innerHTML = [
     ["general", "General"],
+    ["system", "System"],
+    ["devices", "Devices"],
+    ["personalization", "Personalization"],
     ["security", "Security & Privacy"],
+    ["windows", "Windows integration"],
     ["shortcuts", "Keyboard Shortcuts"]
   ].map(([id,label], index) => `<button type="button" class="preferences-tab${index===0?" is-active":""}" data-preferences-tab="${id}" aria-selected="${index===0}">${label}</button>`).join("");
+
+  const makeSettingsPane = (id, eyebrow, title, description, cards) => {
+    const pane = document.createElement("section");
+    pane.className = "preferences-pane";
+    pane.dataset.preferencesPane = id;
+    pane.innerHTML = `
+      <div class="preferences-section-heading"><span class="eyebrow">${eyebrow}</span><h3>${title}</h3><p>${description}</p></div>
+      <div class="preferences-security-grid">${cards.map(card => `
+        <button type="button" class="preferences-security-card" ${card.action ? `data-windows-setting="${card.action}"` : card.lock ? 'data-wippix-lock-studio="true"' : 'data-windows-setting="about"'}>
+          <strong>${card.title}</strong><span>${card.description}</span>
+        </button>`).join("")}</div>`;
+    return pane;
+  };
+
+  const system = makeSettingsPane("system", "WIPPIX SYSTEM", "System", "Open the real Windows controls from the Wippix settings surface.", [
+    {title:"Display",description:"Resolution, scaling and multiple displays",action:"display"},
+    {title:"Sound",description:"Output, input and audio devices",action:"sound"},
+    {title:"Power & battery",description:"Power mode and sleep settings",action:"power"},
+    {title:"Storage",description:"Storage usage and cleanup",action:"storage"},
+    {title:"About this PC",description:"Device information and Windows version",action:"about"},
+    {title:"Windows Update",description:"Check Windows update status",action:"update"}
+  ]);
+  const devices = makeSettingsPane("devices", "CONNECTED HARDWARE", "Devices", "Manage connected devices through their native Windows controls.", [
+    {title:"Bluetooth",description:"Pair and manage Bluetooth devices",action:"bluetooth"},
+    {title:"Printers & scanners",description:"Manage printers and connected scanners",action:"printers"},
+    {title:"Mouse & touchpad",description:"Pointer, scrolling and touchpad options",action:"mousetouchpad"},
+    {title:"Keyboard",description:"Input and keyboard preferences",action:"typing"},
+    {title:"Phone link",description:"Connect your phone to Windows",action:"mobile-devices"}
+  ]);
+  const personalization = makeSettingsPane("personalization", "YOUR WIPPIX EXPERIENCE", "Personalization", "Use Wippix's existing customization tools, with Windows appearance controls available when needed.", [
+    {title:"Wippix Lock Screen Studio",description:"Customize the existing Wippix lock screen",lock:true},
+    {title:"Desktop wallpaper",description:"Choose the Wippix desktop wallpaper"},
+    {title:"Windows lock screen",description:"Open Windows lock-screen appearance settings",action:"lockscreen"},
+    {title:"Colors & themes",description:"Windows accent colours and themes",action:"colors"},
+    {title:"Taskbar",description:"Windows taskbar appearance and behaviour",action:"taskbar"}
+  ]);
+  const windowsIntegration = makeSettingsPane("windows", "WINDOWS INTEGRATION", "Windows integration", "Wippix is the preferred visual control surface. Native Windows pages remain available for settings that still require them.", [
+    {title:"Network & internet",description:"Wi-Fi, Ethernet and network settings",action:"network"},
+    {title:"Notifications",description:"Windows notification permissions",action:"notifications"},
+    {title:"Accounts & sign-in",description:"Windows account and sign-in options",action:"accounts"},
+    {title:"Privacy & permissions",description:"App permissions and privacy controls",action:"privacy"},
+    {title:"Accessibility",description:"Accessibility and ease-of-access settings",action:"accessibility"}
+  ]);
 
   const security = document.createElement("section");
   security.className = "preferences-pane";
@@ -75,7 +122,15 @@
     modal.querySelectorAll("[data-preferences-pane]").forEach(pane => pane.classList.toggle("is-active", pane.dataset.preferencesPane === id));
   });
 
-  modal.append(nav, general, security, shortcuts);
+  modal.append(nav, general, system, devices, personalization, security, windowsIntegration, shortcuts);
+
+  modal.querySelector('[data-wippix-lock-studio]')?.addEventListener("click", () => {
+    if (typeof openLockScreen === "function") openLockScreen();
+    else document.querySelector("#lockCustomizeButton, #openLockScreen")?.click();
+  });
+  modal.querySelector('[data-preferences-pane="personalization"] .preferences-security-card:nth-child(2)')?.addEventListener("click", () => {
+    document.querySelector("#desktopWallpaperUpload")?.click();
+  });
   const securityTabIndex = { overview: 0, device: 1, firewall: 3, apps: 4, account: 5, privacy: 6 };
   const launchSecurity = key => {
     if (typeof openApp === "function") openApp("Security", $("#openSettings"));
