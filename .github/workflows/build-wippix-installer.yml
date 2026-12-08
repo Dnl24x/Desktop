@@ -173,7 +173,7 @@ jobs:
           "should_publish=$($shouldPublish.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
 
       - name: Publish stable GitHub Release
-        if: github.ref_type == 'tag' || steps.publish.outputs.should_publish == 'true'
+        if: github.ref_type == 'tag' || github.ref == 'refs/heads/main' || steps.publish.outputs.should_publish == 'true'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.version.outputs.version }}
@@ -185,3 +185,4 @@ jobs:
             installer/Output/Wippix-Update.json
           draft: false
           prerelease: false
+          overwrite_files: true
