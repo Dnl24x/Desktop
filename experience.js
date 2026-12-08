@@ -105,11 +105,25 @@
     const item = event.target.closest("[data-open], [data-start-app]");
     if (item) recordApp(item.dataset.open || item.dataset.startApp);
   });
-  const observer = new MutationObserver(() => {
-    if ($(".start-menu")) renderRecent();
-    if ($(".settings-modal")) addPersonalisation();
+  // Render once for menus already present. The observer below only reacts when
+  // a menu/modal root is inserted, never to changes made inside those roots.
+  // Watching every descendant caused renderRecent() to observe its own DOM
+  // rewrite and repeatedly rebuild the recent-app list after the first launch.
+  const observer = new MutationObserver(records => {
+    let startMenuAdded = false;
+    let settingsModalAdded = false;
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node.nodeType !== Node.ELEMENT_NODE) continue;
+        if (node.matches?.(".start-menu") || node.querySelector?.(".start-menu")) startMenuAdded = true;
+        if (node.matches?.(".settings-modal") || node.querySelector?.(".settings-modal")) settingsModalAdded = true;
+      }
+    }
+    if (startMenuAdded) renderRecent();
+    if (settingsModalAdded) addPersonalisation();
   });
   observer.observe(document.body, { childList: true, subtree: true });
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { applyPrefs(); addPersonalisation(); }, { once: true });
-  else { applyPrefs(); addPersonalisation(); }
+  const initialise = () => { applyPrefs(); addPersonalisation(); renderRecent(); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialise, { once: true });
+  else initialise();
 })();
