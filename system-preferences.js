@@ -35,7 +35,7 @@
     pane.innerHTML = `
       <div class="preferences-section-heading"><span class="eyebrow">${eyebrow}</span><h3>${title}</h3><p>${description}</p></div>
       <div class="preferences-security-grid">${cards.map(card => `
-        <button type="button" class="preferences-security-card" ${card.action ? `data-windows-setting="${card.action}"` : card.lock ? 'data-wippix-lock-studio="true"' : 'data-windows-setting="about"'}>
+        <button type="button" class="preferences-security-card" ${card.action ? `data-windows-setting="${card.action}"` : card.lock ? 'data-wippix-lock-studio="true"' : card.wallpaper ? 'data-wippix-wallpaper="true"' : 'data-windows-setting="about"'}>
           <strong>${card.title}</strong><span>${card.description}</span>
         </button>`).join("")}</div>`;
     return pane;
@@ -58,7 +58,7 @@
   ]);
   const personalization = makeSettingsPane("personalization", "YOUR WIPPIX EXPERIENCE", "Personalization", "Use Wippix's existing customization tools, with Windows appearance controls available when needed.", [
     {title:"Wippix Lock Screen Studio",description:"Customize the existing Wippix lock screen",lock:true},
-    {title:"Desktop wallpaper",description:"Choose the Wippix desktop wallpaper"},
+    {title:"Desktop wallpaper",description:"Choose the Wippix desktop wallpaper",wallpaper:true},
     {title:"Windows lock screen",description:"Open Windows lock-screen appearance settings",action:"lockscreen"},
     {title:"Colors & themes",description:"Windows accent colours and themes",action:"colors"},
     {title:"Taskbar",description:"Windows taskbar appearance and behaviour",action:"taskbar"}
@@ -128,7 +128,7 @@
     if (typeof openLockScreen === "function") openLockScreen();
     else document.querySelector("#lockCustomizeButton, #openLockScreen")?.click();
   });
-  modal.querySelector('[data-preferences-pane="personalization"] .preferences-security-card:nth-child(2)')?.addEventListener("click", () => {
+  modal.querySelector('[data-wippix-wallpaper]')?.addEventListener("click", () => {
     document.querySelector("#desktopWallpaperUpload")?.click();
   });
   const securityTabIndex = { overview: 0, device: 1, firewall: 3, apps: 4, account: 5, privacy: 6 };
