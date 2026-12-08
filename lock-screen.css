@@ -52,14 +52,6 @@
   pointer-events: auto;
 }
 
-/* An unlocked lock screen must never remain above the desktop hit-test surface. */
-#lockScreen.wippix-lock-screen-051.is-dismissed {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-}
-
 #lockScreen.wippix-lock-screen-051,
 #lockScreen.wippix-lock-screen-051 * {
   box-sizing: border-box;
