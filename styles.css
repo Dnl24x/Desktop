@@ -848,8 +848,14 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   cursor: pointer;
   font-size: 18px;
 }
-.window-lights { display: flex; gap: 5px; }
+.window-lights { display: flex; gap: 7px; justify-self: end; align-items: center; }
 .window-lights i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.72); }
+.window-control { width: 13px; height: 13px; min-width: 13px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; box-shadow: inset 0 1px 1px rgba(255,255,255,.38), 0 1px 3px rgba(0,0,0,.22); }
+.window-control:hover { filter: brightness(1.12); transform: scale(1.08); }
+.window-control:focus-visible { outline: 2px solid rgba(255,255,255,.9); outline-offset: 3px; }
+.window-minimize { background: linear-gradient(145deg,#ffe08b,#e8a52c); }
+.window-maximize { background: linear-gradient(145deg,#a9edaa,#35ad58); }
+.window-close { background: linear-gradient(145deg,#ff9b9b,#e44b56); }
 .window-lights i:nth-child(2) { opacity: .65; }
 .window-lights i:nth-child(3) { opacity: .4; }
 .app-window-content { padding: 22px; overflow: auto; max-height: calc(78vh - 48px); }
