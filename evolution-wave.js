@@ -235,9 +235,10 @@
 
   /* 8. Shared motion language for menus, panels, widgets and app windows. */
   function initMotion() {
+    // The app library, settings modal, window header and notification panel are
+    // static shell elements. Their enhancements are installed by init() once.
+    // Dynamic widgets and notification cards have their own narrowly scoped hooks.
     document.body.classList.add("wippix-evolution-wave");
-    const observer=new MutationObserver(()=>{enhanceAppLibrary();initCustomisation();initSnapLayouts();initWidgetThemes();initNotifications();});
-    observer.observe(document.body,{childList:true,subtree:true});
   }
   function init() {
     initWorkspaces();initCustomisation();initSnapLayouts();enhanceAppLibrary();initWidgetThemes();initControlCentre();initNotifications();initMotion();

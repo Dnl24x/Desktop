@@ -537,8 +537,8 @@
       surface.classList.add("comet-liquid-window");
     });
   };
-  const windowMaterialObserver=new MutationObserver(()=>requestAnimationFrame(installWindowMaterials));
-  windowMaterialObserver.observe(document.body,{childList:true,subtree:true});
+  // These surfaces are already present in index.html. Apply the shared class once;
+  // watching the entire document here only schedules redundant full-page scans.
   installWindowMaterials();
 
   // The app window is a real optical-glass surface, not just a CSS-tinted panel.
