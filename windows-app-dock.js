@@ -125,7 +125,8 @@
       };
       window.dispatchEvent(new CustomEvent("wippix:apps-ready",{detail:{count:catalog.length}}));
       await refreshRunning();
-      window.setInterval(refreshRunning, 6000);
+      // Native scans are now background-cached; a 10-second cadence keeps dock state fresh without needless polling.
+      window.setInterval(refreshRunning, 10000);
     } catch (error) {
       console.warn("Windows app discovery unavailable.", error);
       window.dispatchEvent(new CustomEvent("wippix:toast",{detail:{message:"Windows apps could not be loaded into the dock."}}));
