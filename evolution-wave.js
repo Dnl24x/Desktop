@@ -148,7 +148,7 @@
     const key="desktop.widget-theme.v1";const theme=localStorage.getItem(key)||"glass";
     const apply=()=>{$$(".placed-widget").forEach(w=>{w.dataset.evolutionTheme=theme;});document.body.dataset.widgetTheme=theme;};
     apply();
-    const observer=new MutationObserver(apply);observer.observe($("#placedWidgets")||document.body,{childList:true,subtree:true});
+    const widgetContainer=$("#placedWidgets");if(widgetContainer){const observer=new MutationObserver(apply);observer.observe(widgetContainer,{childList:true});}
     const tray=$("#widgetTray");
     if(tray&&!$("#evolutionWidgetTheme")) {
       const wrap=document.createElement("div");wrap.id="evolutionWidgetTheme";wrap.className="evolution-widget-theme";

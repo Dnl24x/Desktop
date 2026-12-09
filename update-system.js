@@ -16,7 +16,75 @@ function syncMenu(){const n=$("[data-wippix-update-action='whats-new']"),u=$("[d
 function recordVersion(){const old=localStorage.getItem(K.installed)||localStorage.getItem("desktop.updates.last-intro-version.v1");if(old&&compare(CURRENT_VERSION,old)>0){localStorage.setItem(K.newsVersion,CURRENT_VERSION);localStorage.setItem(K.newsUntil,String(Date.now()+86400000))}localStorage.setItem(K.installed,CURRENT_VERSION);const n=$("#wippixInstalledVersion");if(n)n.textContent=CURRENT_VERSION;syncMenu()}
 function updateCount(){const f=$("#lockNotificationFeed");if(!f)return;const c=f.querySelectorAll(".lock-notification").length,s=$("#lockNotificationSummary"),b=$("#lockNotificationCount");if(s)s.textContent=c+(c===1?" recent alert":" recent alerts");if(b){b.textContent=String(c);b.hidden=!c}}
 function notify(){if(!latest||localStorage.getItem(K.dismissed)===latest.version)return;const f=$("#lockNotificationFeed");if(!f||f.querySelector("[data-wippix-update-notification]"))return;const c=document.createElement("article");c.className="lock-notification wippix-update-notification";c.dataset.wippixUpdateNotification="";c.innerHTML='<span class="notification-app-icon notification-app-wippix" aria-hidden="true">✦</span><div class="lock-notification-content"><div class="lock-notification-meta"><strong>Wippix Update</strong><time>Just now</time></div><p></p><button type="button" class="wippix-update-notification-action" data-wippix-update-action="download">Download update</button></div><button class="lock-notification-dismiss" type="button" data-wippix-update-dismiss aria-label="Dismiss Wippix update notification">×</button>';$("p",c).textContent="Wippix "+latest.version+" is available. Download the verified installer to update your desktop.";f.prepend(c);updateCount();toast("Wippix "+latest.version+" is available")}
-async function check(manual=false){if(checking)return;checking=true;if(manual)status("Checking GitHub for the latest stable release…");try{let data;const native=bridge();if(native&&typeof native.GetLatestReleaseJson==="function"){data=JSON.parse(await native.GetLatestReleaseJson())}else{const r=await json(RELEASE_API),v=String(r.tag_name||"").replace(/^v/i,"");if(!v||compare(v,CURRENT_VERSION)<=0){latest=null;ready=false;status("You’re up to date · Wippix "+CURRENT_VERSION);const b=$("#wippixInstallUpdate");if(b)b.hidden=true;syncMenu();return}const a=(r.assets||[]).find(x=>x.name==="Wippix-Desktop-Setup.exe"),m=(r.assets||[]).find(x=>x.name==="Wippix-Update.json");if(!a?.browser_download_url)throw Error("The latest stable release does not include the Wippix installer.");let digest=String(a.digest||"").replace(/^sha256:/i,"");if(!/^[a-f0-9]{64}$/i.test(digest)&&m?.browser_download_url){const manifest=await json(m.browser_download_url);digest=String(manifest.sha256||"");data={...manifest,version:manifest.version||v}}else{data={product:"Wippix Desktop",version:v,installerUrl:a.browser_download_url,sha256:digest,notes:r.body||""}}}const v=String(data.version||"");if(!v||compare(v,CURRENT_VERSION)<=0){latest=null;ready=false;status("You’re up to date · Wippix "+CURRENT_VERSION);const b=$("#wippixInstallUpdate");if(b)b.hidden=true;syncMenu();return}if(data.product!=="Wippix Desktop"||!/^https:\/\/github\.com\/Dnl24x\/Desktop\/releases\/download\/v[\d.]+\/Wippix-Desktop-Setup\.exe$/i.test(data.installerUrl||"")||!/^[a-f0-9]{64}$/i.test(data.sha256||""))throw Error("The published update information failed validation.");latest={...data,version:v};status("Update available · Wippix "+v);const b=$("#wippixInstallUpdate");if(b){b.hidden=false;b.disabled=false;b.textContent="Download update "+v}syncMenu();notify()}catch(e){latest=null;syncMenu();const msg="Could not check for updates · "+e.message;status(msg);if(manual)toast(msg)}finally{checking=false}}
+async function check(manual=false){
+  if(checking)return;
+  checking=true;
+  if(manual)status("Checking GitHub for the latest stable release…");
+  try{
+    // Fetch through the browser's asynchronous network stack. Calling the old
+    // native GetLatestReleaseJson method blocked the WebView2 host thread while
+    // HttpClient waited for GitHub (up to 20 seconds).
+    const release=await json(RELEASE_API);
+    const version=String(release.tag_name||"").replace(/^v/i,"");
+    if(!version||compare(version,CURRENT_VERSION)<=0){
+      latest=null;ready=false;
+      status("You’re up to date · Wippix "+CURRENT_VERSION);
+      const button=$("#wippixInstallUpdate");
+      if(button)button.hidden=true;
+      syncMenu();
+      return;
+    }
+
+    const installer=(release.assets||[]).find(asset=>asset.name==="Wippix-Desktop-Setup.exe");
+    const manifestAsset=(release.assets||[]).find(asset=>asset.name==="Wippix-Update.json");
+    if(!installer?.browser_download_url)throw Error("The latest stable release does not include the Wippix installer.");
+
+    let digest=String(installer.digest||"").replace(/^sha256:/i,"");
+    let data;
+    if(/^[a-f0-9]{64}$/i.test(digest)){
+      data={product:"Wippix Desktop",version,installerUrl:installer.browser_download_url,sha256:digest,notes:release.body||""};
+    }else if(manifestAsset?.browser_download_url){
+      const manifest=await json(manifestAsset.browser_download_url);
+      data={...manifest,version:manifest.version||version};
+    }else{
+      throw Error("GitHub did not provide a verified installer checksum.");
+    }
+
+    const remoteVersion=String(data.version||"");
+    if(!remoteVersion||compare(remoteVersion,CURRENT_VERSION)<=0){
+      latest=null;ready=false;
+      status("You’re up to date · Wippix "+CURRENT_VERSION);
+      const button=$("#wippixInstallUpdate");
+      if(button)button.hidden=true;
+      syncMenu();
+      return;
+    }
+    if(data.product!=="Wippix Desktop"||
+      !/^https:\/\/github\.com\/Dnl24x\/Desktop\/releases\/download\/v[\d.]+\/Wippix-Desktop-Setup\.exe$/i.test(data.installerUrl||"")||
+      !/^[a-f0-9]{64}$/i.test(data.sha256||"")){
+      throw Error("The published update information failed validation.");
+    }
+
+    latest={...data,version:remoteVersion};
+    status("Update available · Wippix "+remoteVersion);
+    const button=$("#wippixInstallUpdate");
+    if(button){
+      button.hidden=false;
+      button.disabled=false;
+      button.textContent="Download update "+remoteVersion;
+    }
+    syncMenu();
+    notify();
+  }catch(error){
+    latest=null;
+    syncMenu();
+    const message="Could not check for updates · "+error.message;
+    status(message);
+    if(manual)toast(message);
+  }finally{
+    checking=false;
+  }
+}
 async function poll(){const n=bridge();if(!n)return;try{const s=JSON.parse(await n.GetUpdateDownloadStatus());progress(s.progress,s.message+(s.state==="downloading"?" · "+s.progress+"%":""),s.state!=="idle");if(s.state==="starting"||s.state==="downloading"){setTimeout(poll,500);return}downloading=false;const b=$("#wippixInstallUpdate");if(b)b.disabled=false;if(s.state==="ready"){ready=true;status("Wippix "+s.version+" downloaded and verified.");if(b)b.textContent="Install update & restart";progress(100,"Verified installer saved · ready to install");syncMenu();toast("Wippix update downloaded and verified")}else{ready=false;status("Update download failed · "+s.message);progress(0,s.message)}}catch(e){downloading=false;status("Could not read update status · "+e.message);const b=$("#wippixInstallUpdate");if(b)b.disabled=false}}
 async function download(){if(!latest||downloading)return;const n=bridge();if(!n){status("In-app installation is available in the installed Wippix desktop.");return}downloading=true;status("Preparing Wippix "+latest.version+"…");const b=$("#wippixInstallUpdate");if(b)b.disabled=true;progress(0,"Preparing secure download");try{await n.BeginUpdateDownload(latest.installerUrl,latest.sha256,latest.version);poll()}catch(e){downloading=false;if(b)b.disabled=false;status("Could not start download · "+e.message);progress(0,e.message)}}
 async function install(){const n=bridge();if(!n)return;if(!confirm("Wippix will close briefly, install the verified update, and restart. Your settings and original Windows appearance backup will be kept. You will not need to run first-time setup again. Continue?"))return;try{await n.PrepareUpdateInstall();status("Closing Wippix and opening the installer…");setTimeout(()=>{try{n.ExitForUpdate()}catch{}},700)}catch(e){status("Could not start the installer · "+e.message);toast("Could not start the Wippix installer.")}}
