@@ -448,24 +448,24 @@ internal static class TaskbarController
 
     public static int SetVisible(bool visible)
     {
-        var targetClasses = new HashSet<string>(StringComparer.Ordinal)
-        {
-            "Shell_TrayWnd",
-            "Shell_SecondaryTrayWnd"
-        };
+        // Find taskbar windows by class instead of enumerating every top-level
+        // application window on each desktop-integration timer tick.
         var count = 0;
-        EnumWindows((window, _) =>
+        foreach (var className in new[] { "Shell_TrayWnd", "Shell_SecondaryTrayWnd" })
         {
-            var className = new StringBuilder(128);
-            if (GetClassName(window, className, className.Capacity) > 0 &&
-                targetClasses.Contains(className.ToString()))
+            var previous = IntPtr.Zero;
+            while (true)
             {
+                var window = FindWindowEx(IntPtr.Zero, previous, className, null);
+                if (window == IntPtr.Zero)
+                    break;
+
+                previous = window;
                 if (IsWindowVisible(window) != visible)
                     ShowWindow(window, visible ? SwShow : SwHide);
                 count++;
             }
-            return true;
-        }, IntPtr.Zero);
+        }
         return count;
     }
 
@@ -489,6 +489,9 @@ internal static class TaskbarController
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetClassName(IntPtr window, StringBuilder className, int maxCount);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr childAfter, string className, string? windowName);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
