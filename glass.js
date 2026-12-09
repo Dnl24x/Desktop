@@ -509,10 +509,13 @@
   // Apply it to individual notification cards and lock controls, never the
   // Notification Centre wrapper or the status-bar container (which creates
   // the unwanted large outline around the whole notification area).
+  // Lock-screen controls are small UI elements, so they use the existing CSS
+  // Liquid Glass material instead of allocating one WebGL context per button.
+  // WebView2 has a finite GPU-context budget; these extra contexts duplicated
+  // the full wallpaper texture and could exhaust graphics resources at unlock.
   const installLockGlassSurface=surface=>{
     if(!surface) return;
     surface.classList.add("comet-lock-glass");
-    installOpticalGlass(surface);
   };
   const lockGlassSelectors=[
     "#lockAccountButton",
