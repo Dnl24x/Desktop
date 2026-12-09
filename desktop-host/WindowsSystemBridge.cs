@@ -753,13 +753,15 @@ public sealed class WindowsSystemBridge
 
     public string GetSystemStatusJson()
     {
-        var wireless = NetworkInterface.GetAllNetworkInterfaces()
-            .Where(item => item.NetworkInterfaceType == NetworkInterfaceType.Wireless80211)
-            .ToArray();
-        var wifiConnected = wireless.Any(item => item.OperationalStatus == OperationalStatus.Up);
-        var ethernetConnected = NetworkInterface.GetAllNetworkInterfaces()
-            .Any(item => item.NetworkInterfaceType == NetworkInterfaceType.Ethernet &&
-                         item.OperationalStatus == OperationalStatus.Up);
+        // Query the adapter list once; the previous version performed two full
+        // network-interface enumerations on every status refresh.
+        var interfaces = NetworkInterface.GetAllNetworkInterfaces();
+        var wifiConnected = interfaces.Any(item =>
+            item.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 &&
+            item.OperationalStatus == OperationalStatus.Up);
+        var ethernetConnected = interfaces.Any(item =>
+            item.NetworkInterfaceType == NetworkInterfaceType.Ethernet &&
+            item.OperationalStatus == OperationalStatus.Up);
         var power = SystemInformation.PowerStatus;
         var batteryPercent = power.BatteryChargeStatus == BatteryChargeStatus.NoSystemBattery
             ? (int?)null
