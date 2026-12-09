@@ -158,6 +158,20 @@ for (let i = 1; i <= 12; i++) {
 }
 
 const pad = value => String(value).padStart(2, "0");
+const clockDateFormatter = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
+const clockWeekdayFormatter = new Intl.DateTimeFormat(undefined, { weekday: "long" });
+const clockElements = {
+  hour: $("#hourHand"),
+  minute: $("#minuteHand"),
+  second: $("#secondHand"),
+  digitalTime: $("#digitalTime"),
+  topTime: $("#topTime"),
+  clockDate: $("#clockDate"),
+  topDate: $("#topDate"),
+  dayLabel: $("#dayLabel"),
+  dockTime: $("#dockTime"),
+  dockDate: $("#dockDate")
+};
 
 function updateClock() {
   const now = new Date();
@@ -166,21 +180,21 @@ function updateClock() {
   const s = now.getSeconds();
   const ms = now.getMilliseconds();
 
-  $("#hourHand").style.transform = `rotate(${((h % 12) + m / 60) * 30}deg)`;
-  $("#minuteHand").style.transform = `rotate(${(m + s / 60) * 6}deg)`;
-  $("#secondHand").style.transform = `rotate(${(s + ms / 1000) * 6}deg)`;
+  clockElements.hour.style.transform = `rotate(${((h % 12) + m / 60) * 30}deg)`;
+  clockElements.minute.style.transform = `rotate(${(m + s / 60) * 6}deg)`;
+  clockElements.second.style.transform = `rotate(${(s + ms / 1000) * 6}deg)`;
 
   const time = `${pad(h)}:${pad(m)}`;
-  const date = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(now);
-  const weekday = new Intl.DateTimeFormat(undefined, { weekday: "long" }).format(now);
+  const date = clockDateFormatter.format(now);
+  const weekday = clockWeekdayFormatter.format(now);
 
-  $("#digitalTime").textContent = time;
-  $("#topTime").textContent = time;
-  $("#clockDate").textContent = date;
-  $("#topDate").textContent = `${weekday}, ${date}`;
-  $("#dayLabel").textContent = weekday.toUpperCase();
-  if ($("#dockTime")) $("#dockTime").textContent = time;
-  if ($("#dockDate")) $("#dockDate").textContent = date;
+  clockElements.digitalTime.textContent = time;
+  clockElements.topTime.textContent = time;
+  clockElements.clockDate.textContent = date;
+  clockElements.topDate.textContent = `${weekday}, ${date}`;
+  clockElements.dayLabel.textContent = weekday.toUpperCase();
+  if (clockElements.dockTime) clockElements.dockTime.textContent = time;
+  if (clockElements.dockDate) clockElements.dockDate.textContent = date;
 }
 
 updateClock();
