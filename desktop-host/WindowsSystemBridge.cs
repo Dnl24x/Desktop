@@ -27,6 +27,12 @@ public sealed class WindowsSystemBridge
     private readonly Dictionary<string, string> _installedAppProcessNames = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _installedAppNames = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _appCatalogLock = new();
+    // Window enumeration can involve many cross-process Win32 calls. Keep it off the
+    // WebView/UI thread and serve the most recent completed snapshot to JavaScript.
+    private readonly object _runningAppsCacheLock = new();
+    private string _runningAppsJsonCache = "[]";
+    private DateTime _runningAppsCacheUpdatedUtc = DateTime.MinValue;
+    private bool _runningAppsRefreshInProgress;
 
     public string BeginUpdateDownload(string installerUrl, string expectedSha256, string version)
     {
@@ -415,6 +421,9 @@ public sealed class WindowsSystemBridge
             }
         }
 
+        // The dock's running-app state is refreshed in the background after the
+        // catalogue is ready, so the first poll does not enumerate windows on the UI thread.
+        QueueRunningAppsRefresh(force: true);
         return JsonSerializer.Serialize(selected.Select(item => new
         {
             id = item.Key,
@@ -463,6 +472,47 @@ public sealed class WindowsSystemBridge
     }
 
     public string GetRunningAppsJson()
+    {
+        QueueRunningAppsRefresh();
+        lock (_runningAppsCacheLock)
+            return _runningAppsJsonCache;
+    }
+
+    private void QueueRunningAppsRefresh(bool force = false)
+    {
+        lock (_runningAppsCacheLock)
+        {
+            if (_runningAppsRefreshInProgress)
+                return;
+            if (!force && DateTime.UtcNow - _runningAppsCacheUpdatedUtc < TimeSpan.FromSeconds(8))
+                return;
+            _runningAppsRefreshInProgress = true;
+        }
+
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var snapshot = BuildRunningAppsJson();
+                lock (_runningAppsCacheLock)
+                {
+                    _runningAppsJsonCache = snapshot;
+                    _runningAppsCacheUpdatedUtc = DateTime.UtcNow;
+                }
+            }
+            catch
+            {
+                // Keep the last good snapshot if Windows temporarily rejects enumeration.
+            }
+            finally
+            {
+                lock (_runningAppsCacheLock)
+                    _runningAppsRefreshInProgress = false;
+            }
+        });
+    }
+
+    private string BuildRunningAppsJson()
     {
         var visibleWindows = new List<(string ProcessName, string Title)>();
         EnumWindows((window, _) =>
