@@ -10,16 +10,17 @@
 .control-tile{min-width:0}
 .control-tile>span{font-size:20px}
 .control-tile small{font-size:10px}
-.app-window.is-snapped{position:fixed!important;top:74px!important;bottom:24px!important;width:calc(50vw - 30px)!important;height:auto!important;max-height:none!important;transform:none!important}
+.app-window.is-snapped{position:fixed!important;top:68px!important;bottom:14px!important;width:calc(50vw - 22px)!important;height:auto!important;max-height:none!important;translate:none!important;transform:none!important}
 .app-window.is-snapped[data-snap="left"]{left:14px!important;right:auto!important}
 .app-window.is-snapped[data-snap="right"]{right:14px!important;left:auto!important}
 .app-window.is-snapped[data-snap-preview]{outline:2px solid rgba(210,238,255,.8)}
-.app-window.is-maximized{position:fixed!important;inset:58px 12px 18px!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;transform:none!important}
+#appWindowBackdrop.is-maximized,#appWindowBackdrop:has(.app-window.is-maximized){position:fixed!important;inset:0!important;z-index:10050!important;padding:0!important;display:grid!important;place-items:stretch!important}
+.app-window.is-maximized{position:relative!important;inset:auto!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;border-radius:0!important;translate:none!important;transform:none!important}
 .wippix-window-switcher{position:fixed;z-index:20000;left:50%;top:50%;transform:translate(-50%,-44%) scale(.96);opacity:0;padding:20px 28px;min-width:220px;text-align:center;border:1px solid rgba(255,255,255,.35);border-radius:20px;background:rgba(224,239,252,.75);color:#19324d;backdrop-filter:blur(26px);box-shadow:0 20px 60px rgba(0,0,0,.24);transition:.18s ease}
 .wippix-window-switcher.is-visible{opacity:1;transform:translate(-50%,-50%) scale(1)}.wippix-window-switcher[hidden]{display:none}.wippix-window-switcher span,.wippix-window-switcher small{display:block;font-size:10px;letter-spacing:.1em;color:#617a94}.wippix-window-switcher strong{display:block;margin:9px 0;font-size:18px}
 body.wippix-focus-mode .notification-centre-trigger{opacity:.45}body.wippix-focus-mode .toast{opacity:.75}
 body.wippix-dark-mode{filter:none}body.wippix-dark-mode .settings-modal,body.wippix-dark-mode .control-centre,body.wippix-dark-mode .app-window{filter:brightness(.78) contrast(1.06)}
-@media(max-width:760px){.notification-centre-panel{top:auto;right:10px;bottom:78px;width:calc(100vw - 20px);max-height:65vh}.app-window.is-snapped{left:8px!important;right:8px!important;top:58px!important;bottom:76px!important;width:auto!important}.app-window.is-maximized{inset:42px 6px 70px!important}}
+@media(max-width:760px){.notification-centre-panel{top:auto;right:10px;bottom:78px;width:calc(100vw - 20px);max-height:65vh}.app-window.is-snapped{left:8px!important;right:8px!important;top:54px!important;bottom:10px!important;width:auto!important}#appWindowBackdrop.is-maximized,#appWindowBackdrop:has(.app-window.is-maximized){padding:0!important}.app-window.is-maximized{inset:auto!important;width:100%!important;height:100%!important;border-radius:0!important}}
 
 /* Files workspace: quick search, text-file editor and compact item affordances. */
 .finder-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -45,13 +46,3 @@ body.wippix-dark-mode .notification-centre-item{background:rgba(255,255,255,.08)
 .wippix-update-settings-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
 .wippix-update-settings-actions button{border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:8px 10px;background:rgba(255,255,255,.18);color:inherit;font-size:11px;cursor:pointer}
 @media(max-width:600px){.wippix-update-settings-card{align-items:flex-start;flex-direction:column}.wippix-update-settings-actions{justify-content:flex-start}}
-
-/* Keep Wippix's app switcher above desktop panels and modals. */
-.wippix-window-switcher{z-index:30000!important;pointer-events:auto;isolation:isolate}
-
-
-/* 0.5.7 — maximize means the full Wippix desktop viewport. */
-.app-window.is-maximized{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;max-width:none!important;max-height:none!important;border-radius:0!important;transform:none!important;translate:none!important}
-#appWindowBackdrop.is-maximized{inset:0!important;padding:0!important}
-#appWindowBackdrop.is-maximized .app-window-content{max-height:none!important}
-@media(max-width:760px){.app-window.is-maximized{inset:0!important;width:100vw!important;height:100dvh!important}#appWindowBackdrop.is-maximized{inset:0!important;padding:0!important}}

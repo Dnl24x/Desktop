@@ -14,7 +14,7 @@
 
   const gl = canvas.getContext("webgl2", {
     alpha: false,
-    antialias: false,
+    antialias: true,
     powerPreference: "high-performance",
     preserveDrawingBuffer: true
   });
@@ -26,7 +26,7 @@
     let fallbackWallpaperRequest = 0;
     const paintFallback = () => {
       const mobileRender = isMobileViewport();
-    const dpr = Math.min(window.devicePixelRatio || 1, mobileRender ? 1.0 : 1.35);
+    const dpr = Math.min(window.devicePixelRatio || 1, mobileRender ? 1.15 : 1.75);
       canvas.width = Math.round(innerWidth * dpr);
       canvas.height = Math.round(innerHeight * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -371,8 +371,8 @@
     surface.insertBefore(layer,surface.firstChild);
     const glGlass=layer.getContext("webgl2",{
       alpha:true,
-      antialias:false,
-      powerPreference:"low-power"
+      antialias:true,
+      powerPreference:isAppWindowSurface?"high-performance":"low-power"
     });
     if(!glGlass) {
       console.warn("Desktop: WebGL 2 unavailable for optical glass; using translucent fallback.");
@@ -427,7 +427,7 @@
       return true;
     };
     const draw=(frameTime=performance.now())=>{
-      if(document.hidden||!backdropSource||!backdropSource.width||!backdropSource.height||surface.closest("[hidden]")) return;
+      if(!backdropSource||!backdropSource.width||!backdropSource.height) return;
       const rect=surface.getBoundingClientRect();
       const layoutWidth=surface.offsetWidth, layoutHeight=surface.offsetHeight;
       if(layoutWidth<2||layoutHeight<2) return;
@@ -437,7 +437,7 @@
       const dragging=isAppWindowSurface&&!!surface.querySelector(".app-window-header.is-dragging");
       const deviceScale=window.devicePixelRatio||1;
       const mobileRender=isMobileViewport();
-      const dpr=Math.min(deviceScale,1.0);
+      const dpr=Math.min(deviceScale,mobileRender?1.0:(dragging?1.1:1.75));
       const width=Math.max(1,Math.round(layoutWidth*dpr)), height=Math.max(1,Math.round(layoutHeight*dpr));
       if(layer.width!==width||layer.height!==height) { layer.width=width; layer.height=height; }
       glGlass.viewport(0,0,width,height);
@@ -469,24 +469,34 @@
       glGlass.drawArrays(glGlass.TRIANGLES,0,3);
     }
     opticalSurfaces.set(surface,draw);
-    // Keep the optical surface event-driven. A permanent animation loop for every
-    // open window was repainting multiple WebGL canvases 24 times per second,
-    // even while the desktop was idle. Redraw only when the window changes.
+    let liquidAnimationFrame=0;
+    let lastLiquidFrame=0;
     const syncLiquidAnimation=()=>{
       if(!isAppWindowSurface) return;
       const host=surface.closest("#appWindowBackdrop");
-      if(host&&!host.hidden&&!document.hidden&&surface.getBoundingClientRect().width>1) draw();
+      const visible=!!host&&!host.hidden&&!document.hidden&&surface.getBoundingClientRect().width>1;
+      if(visible&&!liquidAnimationFrame){
+        const animate=now=>{
+          const currentHost=surface.closest("#appWindowBackdrop");
+          if(!currentHost||currentHost.hidden||document.hidden||surface.getBoundingClientRect().width<2){
+            liquidAnimationFrame=0;
+            return;
+          }
+          const dragging=!!surface.querySelector(".app-window-header.is-dragging");
+          const mobileRender=isMobileViewport();
+          const frameInterval=mobileRender?1000/18:(dragging?1000/60:1000/24);
+          if(now-lastLiquidFrame>=frameInterval){
+            draw(now);
+            lastLiquidFrame=now;
+          }
+          liquidAnimationFrame=requestAnimationFrame(animate);
+        };
+        liquidAnimationFrame=requestAnimationFrame(animate);
+      }else if(!visible&&liquidAnimationFrame){
+        cancelAnimationFrame(liquidAnimationFrame);
+        liquidAnimationFrame=0;
+      }
     };
-    let glassMoveFrame=0;
-    if(isAppWindowSurface){
-      surface.addEventListener("pointermove",()=>{
-        if(!surface.querySelector(".app-window-header.is-dragging")||glassMoveFrame) return;
-        glassMoveFrame=requestAnimationFrame(()=>{
-          glassMoveFrame=0;
-          draw();
-        });
-      },{passive:true});
-    }
 
     const observer=new ResizeObserver(()=>requestAnimationFrame(()=>draw()));
     observer.observe(surface);
@@ -505,43 +515,47 @@
   }
 
 
-  // Reuse the exact optical renderer from the Dnl24x account capsule.
-  // Apply it to individual notification cards and lock controls, never the
-  // Notification Centre wrapper or the status-bar container (which creates
-  // the unwanted large outline around the whole notification area).
-  // Lock-screen controls are small UI elements, so they use the existing CSS
-  // Liquid Glass material instead of allocating one WebGL context per button.
-  // WebView2 has a finite GPU-context budget; these extra contexts duplicated
-  // the full wallpaper texture and could exhaust graphics resources at unlock.
-  const installLockGlassSurface=surface=>{
-    if(!surface) return;
-    surface.classList.add("comet-lock-glass");
-  };
+  // The lock screen is intentionally CSS-only Liquid Glass.
+  // Do not allocate a separate WebGL context for every lock-screen card/button:
+  // those canvases are hidden by the lock-screen CSS and can exhaust the
+  // browser's WebGL context budget, taking the actual wallpaper renderer down.
   const lockGlassSelectors=[
+    "#lockStatusBar",
+    "#lockWidgets .lock-widget",
     "#lockAccountButton",
-    "#lockStatusBar .lock-status-toggle",
-    ".lock-screen-footer button"
+    "#lockNotifications .lock-notification",
+    "#lockQuickBar button",
+    ".lock-screen-footer button",
+    "#lockAccountMenu",
+    "#lockCustomizePanel",
+    "#lockPinPanel"
   ];
   lockGlassSelectors.forEach(selector=>{
-    document.querySelectorAll(selector).forEach(installLockGlassSurface);
+    document.querySelectorAll(selector).forEach(surface=>{
+      surface.classList.add("comet-lock-glass");
+    });
   });
-  // Notification cards keep their CSS glass material. Avoid allocating a separate
-  // WebGL context for every card as notifications arrive.
+
   const settingsBackdrop=document.getElementById("settingsBackdrop");
   const settingsSurface=settingsBackdrop?.querySelector(".settings-modal");
   if(controlPanel) installOpticalGlass(controlPanel);
 
   const dockSurface=document.querySelector(".dock");
   if(dockSurface) installOpticalGlass(dockSurface);
-  // Desktop icons use CSS glass styling; per-icon WebGL contexts exhausted
-  // WebView2's graphics resources on icon-heavy desktops.
+  const installDesktopIconGlass = () => {
+    document.querySelectorAll(".desktop-icon .folder-icon, .desktop-icon .bin-icon, .desktop-icon .pinned-app-art").forEach(surface => installOpticalGlass(surface));
+  };
+  installDesktopIconGlass();
+  const desktopIconGlassObserver = new MutationObserver(() => requestAnimationFrame(installDesktopIconGlass));
+  desktopIconGlassObserver.observe(document.querySelector(".desktop-icons") || document.body, { childList: true, subtree: true });
+
   const installWindowMaterials=()=>{
     document.querySelectorAll(".app-window, .settings-modal, .comet-system-menu, .start-menu").forEach(surface=>{
       surface.classList.add("comet-liquid-window");
     });
   };
-  // These surfaces are already present in index.html. Apply the shared class once;
-  // watching the entire document here only schedules redundant full-page scans.
+  const windowMaterialObserver=new MutationObserver(()=>requestAnimationFrame(installWindowMaterials));
+  windowMaterialObserver.observe(document.body,{childList:true,subtree:true});
   installWindowMaterials();
 
   // The app window is a real optical-glass surface, not just a CSS-tinted panel.
@@ -813,8 +827,26 @@
         background:transparent !important;
         scrollbar-color:rgba(225,240,255,.5) rgba(7,18,32,.22);
       }
-      #appWindowBackdrop .app-window.is-maximized {
-        width:100% !important;height:100% !important;max-height:none !important;
+      #appWindowBackdrop.is-maximized,
+      #appWindowBackdrop:has(.app-window.is-maximized) {
+        z-index:10050 !important;
+        padding:0 !important;
+        place-items:stretch !important;
+      }
+      #appWindowBackdrop .app-window.is-maximized,
+      #appWindowBackdrop .app-window.comet-liquid-window.is-maximized {
+        position:relative !important;
+        inset:auto !important;
+        width:100% !important;
+        height:100% !important;
+        min-width:0 !important;
+        min-height:0 !important;
+        max-width:none !important;
+        max-height:none !important;
+        margin:0 !important;
+        border-radius:0 !important;
+        translate:none !important;
+        transform:none !important;
       }
       #appWindowBackdrop .notes-area,
       #appWindowBackdrop .browser-form input {
@@ -1106,7 +1138,7 @@
     });
 
   function resizeAndDraw() {
-    const dpr = Math.min(window.devicePixelRatio || 1, isMobileViewport() ? 1.0 : 1.15);
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobileViewport() ? 1.15 : 1.75);
     const width = Math.round(innerWidth * dpr);
     const height = Math.round(innerHeight * dpr);
     if (canvas.width !== width || canvas.height !== height) {

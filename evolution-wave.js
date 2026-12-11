@@ -109,11 +109,20 @@
     button.addEventListener("click",()=>panel.hidden=!panel.hidden);
     panel.addEventListener("click",e=>{
       const action=e.target.closest("[data-snap]")?.dataset.snap;if(!action)return;
-      const win=$(".app-window");if(!win)return;
-      win.classList.remove("is-snapped","is-maximized");
-      if(action==="left"||action==="right"){win.classList.add("is-snapped");win.style.left=action==="left"?"2%":"52%";win.style.top="12%";win.style.width="46%";win.style.height="76%";}
-      if(action==="full"){win.classList.add("is-maximized");win.style.cssText="";}
-      if(action==="restore"){win.style.cssText="";win.classList.remove("is-maximized","is-snapped");}
+      const win=$(".app-window"), backdrop=$("#appWindowBackdrop");if(!win)return;
+      if(action==="full"){
+        if(typeof window.WippixSetWindowMaximized==="function") window.WippixSetWindowMaximized(true);
+        else { win.classList.remove("is-snapped"); win.classList.add("is-maximized"); backdrop?.classList.add("is-maximized"); }
+      } else if(action==="restore"){
+        if(typeof window.WippixSetWindowMaximized==="function") window.WippixSetWindowMaximized(false);
+        else { win.classList.remove("is-maximized","is-snapped"); backdrop?.classList.remove("is-maximized"); }
+      } else if(action==="left"||action==="right"){
+        if(typeof window.WippixSetWindowMaximized==="function") window.WippixSetWindowMaximized(false, true);
+        win.classList.remove("is-maximized"); backdrop?.classList.remove("is-maximized");
+        win.classList.add("is-snapped"); win.dataset.snap=action;
+        win.style.removeProperty("--window-drag-x"); win.style.removeProperty("--window-drag-y");
+        win.style.removeProperty("left"); win.style.removeProperty("top"); win.style.removeProperty("width"); win.style.removeProperty("height");
+      }
       panel.hidden=true;
     });
     document.addEventListener("pointerdown",e=>{if(!panel.hidden&&!panel.contains(e.target)&&!button.contains(e.target))panel.hidden=true;});
@@ -148,7 +157,7 @@
     const key="desktop.widget-theme.v1";const theme=localStorage.getItem(key)||"glass";
     const apply=()=>{$$(".placed-widget").forEach(w=>{w.dataset.evolutionTheme=theme;});document.body.dataset.widgetTheme=theme;};
     apply();
-    const widgetContainer=$("#placedWidgets");if(widgetContainer){const observer=new MutationObserver(apply);observer.observe(widgetContainer,{childList:true});}
+    const observer=new MutationObserver(apply);observer.observe($("#placedWidgets")||document.body,{childList:true,subtree:true});
     const tray=$("#widgetTray");
     if(tray&&!$("#evolutionWidgetTheme")) {
       const wrap=document.createElement("div");wrap.id="evolutionWidgetTheme";wrap.className="evolution-widget-theme";
@@ -235,10 +244,9 @@
 
   /* 8. Shared motion language for menus, panels, widgets and app windows. */
   function initMotion() {
-    // The app library, settings modal, window header and notification panel are
-    // static shell elements. Their enhancements are installed by init() once.
-    // Dynamic widgets and notification cards have their own narrowly scoped hooks.
     document.body.classList.add("wippix-evolution-wave");
+    const observer=new MutationObserver(()=>{enhanceAppLibrary();initCustomisation();initSnapLayouts();initWidgetThemes();initNotifications();});
+    observer.observe(document.body,{childList:true,subtree:true});
   }
   function init() {
     initWorkspaces();initCustomisation();initSnapLayouts();enhanceAppLibrary();initWidgetThemes();initControlCentre();initNotifications();initMotion();

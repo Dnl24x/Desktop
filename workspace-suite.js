@@ -115,9 +115,19 @@
       if (event.button !== 0 || event.target.closest("button") || win.classList.contains("is-maximized")) return;
       snapDrag = { x: event.clientX, y: event.clientY, moved: false };
     });
+    function setMaximized(state) {
+      if (typeof window.WippixSetWindowMaximized === "function") {
+        window.WippixSetWindowMaximized(state);
+      } else {
+        win.classList.toggle("is-maximized", state);
+        backdrop.classList.toggle("is-maximized", state);
+        win.classList.remove("is-snapped");
+        delete win.dataset.snap;
+      }
+    }
     function snap(side) {
       if (!visible()) return;
-      win.classList.remove("is-maximized");
+      setMaximized(false);
       win.classList.add("is-snapped");
       win.dataset.snap = side;
       win.style.removeProperty("--window-drag-x");
@@ -143,21 +153,20 @@
       if (event.clientX <= edge) snap("left");
       else if (event.clientX >= innerWidth - edge) snap("right");
       else if (event.clientY <= edge) {
-        win.classList.remove("is-snapped"); delete win.dataset.snap; win.classList.add("is-maximized");
+        setMaximized(true);
       } else { delete win.dataset.snapPreview; }
     });
     header.addEventListener("pointercancel", () => { snapDrag = null; delete win.dataset.snapPreview; });
     header.addEventListener("dblclick", event => {
       if (event.target.closest("button")) return;
-      const maximized = win.classList.toggle("is-maximized");
-      win.classList.remove("is-snapped"); delete win.dataset.snap;
-      if (!maximized) { win.style.removeProperty("--window-snap"); win.style.setProperty("--window-drag-x","0px"); win.style.setProperty("--window-drag-y","0px"); }
+      const next = !win.classList.contains("is-maximized");
+      setMaximized(next);
     });
     function cycleWindow(reverse = false) {
       if (!switcher) {
         switcher = document.createElement("div");
         switcher.className = "wippix-window-switcher";
-        switcher.innerHTML = '<span>OPEN APPS</span><strong></strong><small>Release Ctrl + Alt to open · Esc to cancel</small>';
+        switcher.innerHTML = '<span>OPEN APPS</span><strong></strong><small>Release Alt to open · Esc to cancel</small>';
         document.body.appendChild(switcher);
         const activeName = $("#appWindowTitle")?.textContent;
         const activeIndex = switcherApps.indexOf(activeName);
@@ -182,13 +191,11 @@
       }
     }
     document.addEventListener("keyup", event => {
-      if (!event.altKey && !event.ctrlKey) launchSelectedApp();
+      if (event.key === "Alt") launchSelectedApp();
     });
     document.addEventListener("keydown", event => {
-      const typing = event.target.closest("input, textarea, select, [contenteditable=\"true\"]");
-      if (!typing && document.hasFocus() && document.visibilityState === "visible" &&
-          event.ctrlKey && event.altKey && !event.shiftKey && event.key.toLowerCase() === "w") {
-        event.preventDefault(); cycleWindow(false);
+      if (event.altKey && event.key === "Tab") {
+        event.preventDefault(); cycleWindow(event.shiftKey);
       }
       if (event.key === "Escape" && switcher) {
         switcher.classList.remove("is-visible");
@@ -197,7 +204,7 @@
       if (event.metaKey || event.ctrlKey) return;
       if (event.altKey && event.key === "ArrowLeft") { event.preventDefault(); snap("left"); }
       if (event.altKey && event.key === "ArrowRight") { event.preventDefault(); snap("right"); }
-      if (event.altKey && event.key === "ArrowUp") { event.preventDefault(); win.classList.remove("is-snapped"); delete win.dataset.snap; win.classList.add("is-maximized"); }
+      if (event.altKey && event.key === "ArrowUp") { event.preventDefault(); setMaximized(true); }
     });
     const observer = new MutationObserver(() => {
       if (backdrop.hidden) { win.classList.remove("is-snapped"); delete win.dataset.snap; delete win.dataset.snapPreview; win.style.removeProperty("--window-snap"); }

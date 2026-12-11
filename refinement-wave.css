@@ -41,6 +41,12 @@
   -webkit-backdrop-filter:url(#cometWindowLens) blur(4px) saturate(195%) contrast(1.12)!important;
   backdrop-filter:url(#cometWindowLens) blur(4px) saturate(195%) contrast(1.12)!important;
 }
+#appWindowBackdrop .app-window.comet-liquid-window.is-maximized{
+  border-radius:0!important;
+  border-left:0!important;
+  border-right:0!important;
+  border-bottom:0!important;
+}
 #appWindowBackdrop .app-window.comet-liquid-window::before{
   content:"";position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none;
   background:

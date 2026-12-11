@@ -1,31 +1,6 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const queryAll = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-// Cache the wallpaper snapshot used by the lock screen; WebGL canvas encoding is expensive.
-(() => {
-  let snapshot = null, refreshFrame = 0;
-  window.getWippixDesktopWallpaperSnapshot = () => {
-    if (snapshot) return snapshot;
-    try {
-      const canvas = document.getElementById("wallpaperCanvas");
-      if (canvas?.width && canvas?.height) snapshot = canvas.toDataURL("image/jpeg", .88);
-    } catch {}
-    return snapshot || "";
-  };
-  const invalidate = () => {
-    snapshot = null;
-    if (refreshFrame) cancelAnimationFrame(refreshFrame);
-    refreshFrame = requestAnimationFrame(() => {
-      refreshFrame = requestAnimationFrame(() => {
-        refreshFrame = 0;
-        if (document.querySelector("#lockScreen.is-visible")) window.WippixLockScreen051?.apply?.();
-      });
-    });
-  };
-  window.addEventListener("comet:wallpaper", invalidate, {passive:true});
-  window.addEventListener("resize", invalidate, {passive:true});
-})();
-
 // Migrate saved preferences from the previous internal namespace.
 const previousStoragePrefix = ["come", "tos."].join("");
 const currentStoragePrefix = "desktop.";
@@ -158,20 +133,6 @@ for (let i = 1; i <= 12; i++) {
 }
 
 const pad = value => String(value).padStart(2, "0");
-const clockDateFormatter = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
-const clockWeekdayFormatter = new Intl.DateTimeFormat(undefined, { weekday: "long" });
-const clockElements = {
-  hour: $("#hourHand"),
-  minute: $("#minuteHand"),
-  second: $("#secondHand"),
-  digitalTime: $("#digitalTime"),
-  topTime: $("#topTime"),
-  clockDate: $("#clockDate"),
-  topDate: $("#topDate"),
-  dayLabel: $("#dayLabel"),
-  dockTime: $("#dockTime"),
-  dockDate: $("#dockDate")
-};
 
 function updateClock() {
   const now = new Date();
@@ -180,26 +141,23 @@ function updateClock() {
   const s = now.getSeconds();
   const ms = now.getMilliseconds();
 
-  clockElements.hour.style.transform = `rotate(${((h % 12) + m / 60) * 30}deg)`;
-  clockElements.minute.style.transform = `rotate(${(m + s / 60) * 6}deg)`;
-  clockElements.second.style.transform = `rotate(${(s + ms / 1000) * 6}deg)`;
+  $("#hourHand").style.transform = `rotate(${((h % 12) + m / 60) * 30}deg)`;
+  $("#minuteHand").style.transform = `rotate(${(m + s / 60) * 6}deg)`;
+  $("#secondHand").style.transform = `rotate(${(s + ms / 1000) * 6}deg)`;
 
   const time = `${pad(h)}:${pad(m)}`;
-  const date = clockDateFormatter.format(now);
-  const weekday = clockWeekdayFormatter.format(now);
+  const date = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(now);
+  const weekday = new Intl.DateTimeFormat(undefined, { weekday: "long" }).format(now);
 
-  clockElements.digitalTime.textContent = time;
-  clockElements.topTime.textContent = time;
-  clockElements.clockDate.textContent = date;
-  clockElements.topDate.textContent = `${weekday}, ${date}`;
-  clockElements.dayLabel.textContent = weekday.toUpperCase();
-  if (clockElements.dockTime) clockElements.dockTime.textContent = time;
-  if (clockElements.dockDate) clockElements.dockDate.textContent = date;
+  $("#digitalTime").textContent = time;
+  $("#topTime").textContent = time;
+  $("#clockDate").textContent = date;
+  $("#topDate").textContent = `${weekday}, ${date}`;
+  $("#dayLabel").textContent = weekday.toUpperCase();
 }
 
 updateClock();
-// The clock only displays whole seconds; avoid rebuilding dates and touching the DOM 10 times per second.
-setInterval(updateClock, 1000);
+setInterval(updateClock, 100);
 
 // Widgets: always draggable, no Edit mode required
 const editButton = $("#editButton");
@@ -677,11 +635,10 @@ function openRecycleBin(event) {
   appTitle.textContent = "Recycling Bin";
 
   if (!recycledWidgets.length) {
-    appContent.innerHTML = '<div class="bin-empty"><span>♲</span><h3>Bin is empty</h3><p>Items you remove from the desktop will appear here.</p><div id="windowsRecycleSection"></div></div>';
+    appContent.innerHTML = '<div class="bin-empty"><span>♲</span><h3>Bin is empty</h3><p>Items you remove from the desktop will appear here.</p></div>';
   } else {
     appContent.innerHTML = `
       <div class="bin-toolbar"><span>${recycledWidgets.length} item${recycledWidgets.length === 1 ? "" : "s"}</span><button type="button" id="emptyBinButton">Empty Bin</button></div>
-      <div id="windowsRecycleSection"></div>
       <div class="bin-items">${recycledWidgets.map((item,index) => {
         const title = widgetInfo[item.kind]?.title || "Widget";
         return `<div class="bin-item"><span class="bin-item-icon">▤</span><span><strong>${title}</strong><small>Desktop widget</small></span><button type="button" data-restore-bin="${index}">Restore</button></div>`;
@@ -708,33 +665,15 @@ function openRecycleBin(event) {
     }));
   }
 
-  const winBinSection = $("#windowsRecycleSection");
-  if (winBinSection && windowsBridge && typeof windowsBridge.GetRecycleBinStatusJson === "function") {
-    Promise.resolve(windowsBridge.GetRecycleBinStatusJson()).then(raw => {
-      if (!winBinSection.isConnected) return;
-      const info = JSON.parse(raw || "{}");
-      if (!info.available) return;
-      const mb = (Number(info.sizeBytes || 0) / (1024 * 1024)).toFixed(1);
-      winBinSection.innerHTML = `<div class="bin-toolbar"><span>Windows Recycle Bin: ${info.itemCount} item${info.itemCount === 1 ? "" : "s"} (${mb} MB)</span><div><button type="button" id="openWindowsBinBtn">Open in Explorer</button> <button type="button" id="emptyWindowsBinBtn"${info.itemCount ? "" : " disabled"}>Empty Windows Bin</button></div></div>`;
-      $("#openWindowsBinBtn")?.addEventListener("click", () => windowsBridge.OpenWindowsRecycleBin?.());
-      $("#emptyWindowsBinBtn")?.addEventListener("click", async () => {
-        if (!window.confirm("Permanently delete all items in the Windows Recycle Bin?")) return;
-        const ok = await windowsBridge.EmptyWindowsRecycleBin?.();
-        showToast(ok ? "Windows Recycle Bin emptied." : "Could not empty Windows Recycle Bin.");
-        openRecycleBin();
-      });
-    }).catch(() => {});
-  }
-
   if (!alreadyOpen) playWindowArrival(appOriginElement);
 }
-$("#recycleBin")?.addEventListener("click", openRecycleBin);
+$("#recycleBin").addEventListener("click", openRecycleBin);
 $("#dockBinButton").addEventListener("click", openRecycleBin);
-$("#recycleBin")?.addEventListener("dragover", event => {
+$("#recycleBin").addEventListener("dragover", event => {
   event.preventDefault();
   event.dataTransfer.dropEffect = "move";
 });
-$("#recycleBin")?.addEventListener("drop", event => {
+$("#recycleBin").addEventListener("drop", event => {
   event.preventDefault();
   const id = event.dataTransfer.getData("desktop-widget-id");
   const card = queryAll(".placed-widget", placedWidgets).find(item => item.dataset.id === id);
@@ -848,95 +787,73 @@ window.addEventListener("resize", () => {
   });
 });
 
-// Connectivity and status are read from the Windows session in the installed desktop host.
+// Wi-Fi and Control Centre are local desktop UI toggles (not hardware controls).
 const wifiButton = $("#wifiButton");
 const bluetoothStatusButton = $("#bluetoothStatusButton");
 const networkStatusIsland = $("#networkStatusIsland");
 const controlWifiToggle = $("#controlWifiToggle");
 const controlCentreButton = $("#controlCentreButton");
 const controlCentre = $("#controlCentre");
-const windowsBridge = window.chrome?.webview?.hostObjects?.wippixSystem;
-let nativeSystemStatus = null;
-
-function openWindowsSettingsPage(page) {
-  if (!windowsBridge) {
-    showToast("Real Windows controls are available in the installed Wippix desktop.");
-    return;
-  }
-  try { windowsBridge.OpenWindowsSettings(page); }
-  catch { showToast("Windows Settings could not be opened."); }
+let wifiEnabled = localStorage.getItem("desktop.wifi") !== "off";
+let bluetoothEnabled = localStorage.getItem("desktop.bluetooth") !== "off";
+function renderNetworkStatus() {
+  wifiButton.classList.toggle("is-disabled", !wifiEnabled);
+  wifiButton.setAttribute("aria-pressed", String(wifiEnabled));
+  wifiButton.setAttribute("aria-label", wifiEnabled ? "Turn Wi-Fi off" : "Turn Wi-Fi on");
+  bluetoothStatusButton.classList.toggle("is-disabled", !bluetoothEnabled);
+  bluetoothStatusButton.setAttribute("aria-pressed", String(bluetoothEnabled));
+  bluetoothStatusButton.setAttribute("aria-label", bluetoothEnabled ? "Turn Bluetooth off" : "Turn Bluetooth on");
+  networkStatusIsland.classList.toggle("is-empty", !wifiEnabled && !bluetoothEnabled);
 }
-
-async function refreshWindowsSystemStatus() {
-  if (!windowsBridge) return;
-  try {
-    nativeSystemStatus = JSON.parse(await windowsBridge.GetSystemStatusJson());
-    const wifiConnected = !!(nativeSystemStatus.wifiConnected || nativeSystemStatus.ethernetConnected);
-    wifiButton.classList.toggle("is-disabled", !wifiConnected);
-    wifiButton.setAttribute("aria-label", wifiConnected ? "Open network settings — connected" : "Open network settings — disconnected");
-    wifiButton.title = wifiConnected ? "Network connected · Open settings" : "Not connected · Open settings";
-    networkStatusIsland.classList.toggle("is-empty", !wifiConnected);
-    const language = nativeSystemStatus.inputLanguage || nativeSystemStatus.locale || "—";
-    const languageNode = $("#windowsLanguage");
-    if (languageNode) languageNode.textContent = language.split("-")[0].toUpperCase();
-    if ($("#dockLanguage")) $("#dockLanguage").textContent = language.split("-")[0].toUpperCase();
-    const dockBatteryNode = $("#dockBattery");
-    if (dockBatteryNode) {
-      dockBatteryNode.hidden = !nativeSystemStatus.hasBattery;
-      dockBatteryNode.innerHTML = nativeSystemStatus.hasBattery ? '<svg class="battery-status-icon" viewBox="0 0 28 16" aria-hidden="true"><rect x="1" y="2" width="23" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M26 6v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="3.5" y="4.5" width="' + Math.max(1, Math.min(18, 18 * nativeSystemStatus.batteryPercent / 100)) + '" height="7" rx="1.4" fill="currentColor"/></svg><span>' + nativeSystemStatus.batteryPercent + '%</span>' : "";
-    }
-    const batteryNode = $("#windowsBattery");
-    if (batteryNode) {
-      batteryNode.hidden = !nativeSystemStatus.hasBattery;
-      batteryNode.innerHTML = nativeSystemStatus.hasBattery
-        ? '<svg class="battery-status-icon" viewBox="0 0 28 16" aria-hidden="true"><rect x="1" y="2" width="23" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M26 6v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="3.5" y="4.5" width="' + Math.max(1, Math.min(18, 18 * nativeSystemStatus.batteryPercent / 100)) + '" height="7" rx="1.4" fill="currentColor"/></svg><span>' + (nativeSystemStatus.batteryCharging ? '⚡ ' : '') + nativeSystemStatus.batteryPercent + '%</span>'
-        : "";
-      batteryNode.title = nativeSystemStatus.hasBattery
-        ? "Windows battery · " + nativeSystemStatus.batteryPercent + "%"
-        : "";
-    }
-    $("#controlWifiLabel").textContent = wifiConnected ? "Connected" : "Not connected";
-    $("#bluetoothLabel").textContent = "Manage in Windows";
-    controlWifiToggle.classList.toggle("active", wifiConnected);
-    controlWifiToggle.setAttribute("aria-pressed", String(wifiConnected));
-    $("#bluetoothToggle").classList.remove("active");
-    $("#bluetoothToggle").setAttribute("aria-pressed", "false");
-    $("#lockStatusBar")?.classList.toggle("is-empty", !wifiConnected);
-    if (typeof nativeSystemStatus.masterVolumePercent === "number" &&
-        performance.now() - lastSoundInputAt > 1500) {
-      const vol = Math.max(0, Math.min(100, nativeSystemStatus.masterVolumePercent));
-      soundSlider.value = String(vol);
-      soundSlider.style.setProperty("--sound-level", vol + "%");
-    }
-    if (nativeSystemStatus.brightnessSupported === true &&
-        typeof nativeSystemStatus.brightnessPercent === "number" &&
-        performance.now() - lastBrightnessInputAt > 1500) {
-      const level = Math.max(35, Math.min(100, nativeSystemStatus.brightnessPercent));
-      brightnessSlider.value = String(level);
-      document.documentElement.style.setProperty("--desktop-brightness", "1");
-      document.documentElement.style.setProperty("--desktop-dim-overlay", "0");
-    }
-  } catch {
-    showToast("Windows system status could not be read.");
+function renderWifi() {
+  controlWifiToggle.classList.toggle("active", wifiEnabled);
+  controlWifiToggle.setAttribute("aria-pressed", String(wifiEnabled));
+  $("#controlWifiLabel").textContent = wifiEnabled ? "Connected" : "Off";
+  const lockToggle = $("#lockWifiToggle");
+  if (lockToggle) {
+    lockToggle.classList.toggle("active", wifiEnabled);
+    lockToggle.setAttribute("aria-pressed", String(wifiEnabled));
+    lockToggle.setAttribute("aria-label", wifiEnabled ? "Turn Wi-Fi off" : "Turn Wi-Fi on");
+    $("#lockStatusBar")?.classList.toggle("is-empty", !wifiEnabled && !bluetoothEnabled);
+    $("#lockStatusBar")?.classList.toggle("one-active", wifiEnabled !== bluetoothEnabled);
   }
+  renderNetworkStatus();
 }
-
-wifiButton.addEventListener("click", () => openWindowsSettingsPage("network"));
-$("#dockWifiButton")?.addEventListener("click", () => openWindowsSettingsPage("network"));
-$("#dockBluetoothButton")?.addEventListener("click", () => openWindowsSettingsPage("bluetooth"));
-$("#dockPowerButton")?.addEventListener("click", () => $("#brandButton").click());
-$("#dockClockButton")?.addEventListener("click", () => openWindowsSettingsPage("time"));
-document.addEventListener("click", event => {
-  const shortcut = event.target.closest("[data-windows-setting]");
-  if (shortcut) openWindowsSettingsPage(shortcut.dataset.windowsSetting);
-});
-bluetoothStatusButton.addEventListener("click", () => openWindowsSettingsPage("bluetooth"));
-controlWifiToggle.addEventListener("click", () => openWindowsSettingsPage("wifi"));
-$("#bluetoothToggle").addEventListener("click", () => openWindowsSettingsPage("bluetooth"));
-$("#lockWifiToggle").addEventListener("click", () => openWindowsSettingsPage("wifi"));
-$("#lockBluetoothToggle").addEventListener("click", () => openWindowsSettingsPage("bluetooth"));
-refreshWindowsSystemStatus();
-window.setInterval(refreshWindowsSystemStatus, 10000);
+function renderBluetooth() {
+  $("#bluetoothToggle").classList.toggle("active", bluetoothEnabled);
+  $("#bluetoothToggle").setAttribute("aria-pressed", String(bluetoothEnabled));
+  $("#bluetoothLabel").textContent = bluetoothEnabled ? "On" : "Off";
+  const lockToggle = $("#lockBluetoothToggle");
+  if (lockToggle) {
+    lockToggle.classList.toggle("active", bluetoothEnabled);
+    lockToggle.setAttribute("aria-pressed", String(bluetoothEnabled));
+    lockToggle.setAttribute("aria-label", bluetoothEnabled ? "Turn Bluetooth off" : "Turn Bluetooth on");
+    $("#lockStatusBar")?.classList.toggle("is-empty", !wifiEnabled && !bluetoothEnabled);
+    $("#lockStatusBar")?.classList.toggle("one-active", wifiEnabled !== bluetoothEnabled);
+  }
+  renderNetworkStatus();
+}
+function toggleWifi() {
+  playUISound("toggle");
+  wifiEnabled = !wifiEnabled;
+  localStorage.setItem("desktop.wifi", wifiEnabled ? "on" : "off");
+  renderWifi();
+}
+function toggleBluetooth() {
+  playUISound("toggle");
+  bluetoothEnabled = !bluetoothEnabled;
+  localStorage.setItem("desktop.bluetooth", bluetoothEnabled ? "on" : "off");
+  renderBluetooth();
+}
+wifiButton.addEventListener("click", toggleWifi);
+bluetoothStatusButton.addEventListener("click", toggleBluetooth);
+controlWifiToggle.addEventListener("click", toggleWifi);
+$("#bluetoothToggle").addEventListener("click", toggleBluetooth);
+// Lock-screen connectivity controls share the same state and actions as Control Centre.
+$("#lockWifiToggle").addEventListener("click", toggleWifi);
+$("#lockBluetoothToggle").addEventListener("click", toggleBluetooth);
+renderWifi();
+renderBluetooth();
 controlCentreButton.addEventListener("click", event => {
   event.stopPropagation();
   const opening = controlCentre.hidden;
@@ -952,32 +869,11 @@ document.addEventListener("click", event => {
   }
 });
 const brightnessSlider = $("#brightnessSlider"), soundSlider = $("#soundSlider");
-let lastBrightnessInputAt = 0;
-let lastSoundInputAt = 0;
-function applyDesktopBrightness(value, syncWindows = false){
-  const level=Math.max(35,Math.min(100,Number(value)||100));
-  if (syncWindows && windowsBridge && typeof windowsBridge.SetBrightnessPercent === "function") {
-    try { windowsBridge.SetBrightnessPercent(Math.round(level)); } catch {}
-    if (nativeSystemStatus?.brightnessSupported) {
-      document.documentElement.style.setProperty("--desktop-brightness", "1");
-      document.documentElement.style.setProperty("--desktop-dim-overlay", "0");
-      return;
-    }
-  }
-  document.documentElement.style.setProperty("--desktop-brightness",String(level/100));
-  document.documentElement.style.setProperty("--desktop-dim-overlay",String((100-level)/100*.42));
-}
-function applyDesktopSound(value, syncWindows = false){
-  const level=Math.max(0,Math.min(100,Number(value)||0));
-  document.querySelectorAll("audio, video").forEach(media=>{media.volume=level/100;});
-  soundSlider.style.setProperty("--sound-level",level+"%");
-  if (syncWindows && windowsBridge && typeof windowsBridge.SetMasterVolumePercent === "function") {
-    try { windowsBridge.SetMasterVolumePercent(Math.round(level)); } catch {}
-  }
-}
-brightnessSlider.value=localStorage.getItem("desktop.brightness")||"100";soundSlider.value=localStorage.getItem("desktop.sound")||"72";applyDesktopBrightness(brightnessSlider.value, false);applyDesktopSound(soundSlider.value, false);
-brightnessSlider.addEventListener("input",event=>{lastBrightnessInputAt=performance.now();applyDesktopBrightness(event.target.value, true);localStorage.setItem("desktop.brightness",event.target.value);});
-soundSlider.addEventListener("input",event=>{lastSoundInputAt=performance.now();applyDesktopSound(event.target.value, true);localStorage.setItem("desktop.sound",event.target.value);});
+function applyDesktopBrightness(value){const level=Math.max(35,Math.min(100,Number(value)||100));document.documentElement.style.setProperty("--desktop-brightness",String(level/100));document.documentElement.style.setProperty("--desktop-dim-overlay",String((100-level)/100*.42));}
+function applyDesktopSound(value){const level=Math.max(0,Math.min(100,Number(value)||0));document.querySelectorAll("audio, video").forEach(media=>{media.volume=level/100;});soundSlider.style.setProperty("--sound-level",level+"%");}
+brightnessSlider.value=localStorage.getItem("desktop.brightness")||"100";soundSlider.value=localStorage.getItem("desktop.sound")||"72";applyDesktopBrightness(brightnessSlider.value);applyDesktopSound(soundSlider.value);
+brightnessSlider.addEventListener("input",event=>{applyDesktopBrightness(event.target.value);localStorage.setItem("desktop.brightness",event.target.value);});
+soundSlider.addEventListener("input",event=>{applyDesktopSound(event.target.value);localStorage.setItem("desktop.sound",event.target.value);});
 
 // Edit now only controls the visual editing state
 editButton.addEventListener("click", () => {
@@ -1073,10 +969,20 @@ function setWindowOrigin(sourceElement) {
 function playWindowArrival(sourceElement) {
   playUISound("pop");
   appWindow.classList.remove("is-closing", "is-minimizing", "is-opening", "is-origin-opening", "is-maximized", "is-snapped");
+  appBackdrop.classList.remove("is-closing", "is-minimizing", "is-maximized");
   delete appWindow.dataset.snap;
   delete appWindow.dataset.snapPreview;
+  appWindow.style.removeProperty("left");
+  appWindow.style.removeProperty("top");
+  appWindow.style.removeProperty("width");
+  appWindow.style.removeProperty("height");
   appWindow.style.removeProperty("--window-snap");
-  appBackdrop.classList.remove("is-closing", "is-minimizing", "is-maximized");
+  const maxBtn = $(".window-lights .window-maximize");
+  if (maxBtn) {
+    maxBtn.title = "Full screen";
+    maxBtn.setAttribute("aria-label", "Toggle full screen");
+    maxBtn.setAttribute("aria-pressed", "false");
+  }
   appBackdrop.hidden = false;
   void appBackdrop.offsetWidth;
   window.dispatchEvent(new Event("comet:glass-refresh"));
@@ -1090,15 +996,8 @@ function playWindowArrival(sourceElement) {
 }
 
 function restoreMinimizedApp() {
-  if (!appIsMinimized || !activeAppName || appWindowBusy) return;
+  if (!appIsMinimized || !activeAppName) return;
   appIsMinimized = false;
-  appWindow.classList.remove("is-minimized","is-minimizing","is-maximized","is-snapped","is-closing");
-  delete appWindow.dataset.snap;
-  delete appWindow.dataset.snapPreview;
-  appWindow.style.removeProperty("--window-snap");
-  appWindow.style.setProperty("--window-drag-x","0px");
-  appWindow.style.setProperty("--window-drag-y","0px");
-  appBackdrop.classList.remove("is-maximized","is-minimizing","is-closing");
   playWindowArrival(appOriginElement);
 }
 
@@ -1151,7 +1050,6 @@ function finderIconMarkup(item) {
   return '<svg viewBox="0 0 48 44" aria-hidden="true" class="finder-type-icon finder-type-'+type+'">'+path+'</svg>';
 }
 function renderFilesApp() {
-  if (window.WippixNativeFinder?.render()) return;
   const folder = getFilesFolder();
   if (!folder) { filesPath = []; return renderFilesApp(); }
   const crumbs = ["Home", ...filesPath];
@@ -1251,174 +1149,6 @@ function renderFilesApp() {
   });
 }
 
-function renderSystemApp(name) {
-  const isTaskManager = name === "Task Manager";
-  const tabs = isTaskManager
-    ? ["Processes", "Performance", "App history", "Startup apps", "Users", "Details", "Services"]
-    : ["Overview", "Device security", "Protection history", "Firewall & network", "App & browser control", "Account protection", "Privacy"];
-  const key = isTaskManager ? "task-manager" : "security";
-  const tabMarkup = tabs.map((tab,index) =>
-    '<button class="system-app-tab' + (index === 0 ? ' is-active' : '') + '" type="button" role="tab" id="' + key + '-tab-' + index + '" aria-selected="' + (index === 0) + '" aria-controls="' + key + '-panel" tabindex="' + (index === 0 ? 0 : -1) + '" data-system-tab="' + index + '">' + tab + '</button>'
-  ).join("");
-  appContent.innerHTML =
-    '<section class="wippix-system-app wippix-system-app-' + key + '" aria-label="' + name + '">' +
-      '<nav class="system-app-tabs" role="tablist" aria-label="' + name + ' sections">' + tabMarkup + '</nav>' +
-      '<div class="system-app-panel" id="' + key + '-panel" role="tabpanel" aria-labelledby="' + key + '-tab-0"></div>' +
-    '</section>';
-
-  const tabButtons = [...appContent.querySelectorAll("[data-system-tab]")];
-  const panel = appContent.querySelector(".system-app-panel");
-  const bridge = window.chrome?.webview?.hostObjects?.wippixSystem;
-
-  const renderPanel = async index => {
-    if (isTaskManager && index === 0) {
-      panel.innerHTML = '<div class="system-app-content"><div class="system-app-heading"><div><span class="eyebrow">LIVE WINDOWS DATA</span><h3>Processes</h3><p>Running processes reported by Windows.</p></div><button type="button" class="system-app-refresh" data-system-refresh>Refresh</button></div><div class="system-app-table-wrap"><table class="system-app-table"><thead><tr><th>Name</th><th>PID</th><th>Memory</th></tr></thead><tbody data-process-rows><tr><td colspan="3">Loading live process information…</td></tr></tbody></table></div><p class="system-app-footnote" data-process-count>Waiting for Windows…</p></div>';
-      if (!bridge) {
-        panel.querySelector("[data-process-rows]").textContent = "Live process data is available in the installed Wippix desktop layer.";
-        panel.querySelector("[data-process-count]").textContent = "Browser preview mode — no Windows process access.";
-        return;
-      }
-      const refresh = async (attempt = 0) => {
-        const rows = panel.querySelector("[data-process-rows]");
-        const count = panel.querySelector("[data-process-count]");
-        if (!rows || !rows.isConnected) return;
-        if (attempt === 0) {
-          rows.textContent = "Refreshing…";
-          if (typeof bridge.RefreshProcesses === "function") bridge.RefreshProcesses();
-        }
-        try {
-          let processes;
-          if (typeof bridge.GetProcessesStateJson === "function") {
-            const state = JSON.parse(await bridge.GetProcessesStateJson());
-            if (!state.ready && attempt < 15) {
-              window.setTimeout(() => refresh(attempt + 1), 250);
-              return;
-            }
-            processes = state.processes || [];
-          } else {
-            processes = JSON.parse(await bridge.GetProcessesJson());
-          }
-          rows.replaceChildren();
-          for (const process of processes) {
-            const row = document.createElement("tr");
-            for (const value of [process.name, process.id, String(process.memoryMb) + " MB"]) {
-              const cell = document.createElement("td");
-              cell.textContent = String(value);
-              row.append(cell);
-            }
-            rows.append(row);
-          }
-          count.textContent = processes.length + " processes shown · live snapshot from Windows";
-          if (!processes.length) rows.textContent = "Windows did not return any processes.";
-        } catch {
-          rows.textContent = "Windows process information could not be read.";
-          count.textContent = "Try refreshing, or open the native Windows Task Manager.";
-        }
-      };
-      panel.querySelector("[data-system-refresh]")?.addEventListener("click", () => refresh(0));
-      await refresh(0);
-      return;
-    }
-
-    if (!isTaskManager && index === 0) {
-      panel.innerHTML = '<div class="system-app-content"><div class="system-app-heading"><div><span class="eyebrow">WINDOWS DEFENDER</span><h3>Security overview</h3><p>These values are queried from the actual Microsoft Defender service.</p></div><button type="button" class="system-app-refresh" data-security-refresh>Refresh</button></div><div class="security-status-grid" data-defender-status><div class="security-status-card">Checking Windows Defender…</div></div><p class="system-app-footnote" data-security-updated></p><button type="button" class="system-app-native-action" data-open-native-security>Open Windows Security</button></div>';
-      const status = panel.querySelector("[data-defender-status]");
-      const updated = panel.querySelector("[data-security-updated]");
-      const loadStatus = async (attempt = 0) => {
-        if (!status || !status.isConnected) return;
-        if (attempt === 0) {
-          status.textContent = "Checking Windows Defender…";
-          updated.textContent = "";
-          if (!bridge) {
-            status.textContent = "Live Defender status is available in the installed Wippix desktop layer.";
-            updated.textContent = "Browser preview mode — no Windows security access.";
-            return;
-          }
-          if (typeof bridge.RefreshDefenderStatus === "function") bridge.RefreshDefenderStatus();
-        }
-        try {
-          const result = JSON.parse(await bridge.GetDefenderStatusJson());
-          if (result.pending && attempt < 30) {
-            window.setTimeout(() => loadStatus(attempt + 1), 350);
-            return;
-          }
-          if (!result.available) {
-            status.textContent = result.message || "Windows Defender status is unavailable.";
-            return;
-          }
-          const values = [
-            ["Antivirus", result.antivirusEnabled],
-            ["Real-time protection", result.realTimeProtectionEnabled],
-            ["Behavior monitoring", result.behaviorMonitorEnabled],
-            ["Antispyware", result.antispywareEnabled]
-          ];
-          status.replaceChildren();
-          for (const [label, enabled] of values) {
-            const card = document.createElement("div");
-            card.className = "security-status-card";
-            const heading = document.createElement("span");
-            heading.textContent = label;
-            const value = document.createElement("strong");
-            value.textContent = enabled ? "Enabled" : "Disabled";
-            value.dataset.status = enabled ? "enabled" : "disabled";
-            card.append(heading, value);
-            status.append(card);
-          }
-          updated.textContent = result.signatureLastUpdated
-            ? "Antivirus signatures last updated: " + new Date(result.signatureLastUpdated).toLocaleString()
-            : "Windows did not report a signature update time.";
-        } catch {
-          status.textContent = "Windows Defender status could not be read.";
-          updated.textContent = "Open Windows Security to view the authoritative device status.";
-        }
-      };
-      panel.querySelector("[data-security-refresh]")?.addEventListener("click", () => loadStatus(0));
-      panel.querySelector("[data-open-native-security]")?.addEventListener("click", () => {
-        if (bridge) bridge.OpenWindowsSecurity();
-        else showToast("Windows Security opens from the installed Wippix desktop.");
-      });
-      await loadStatus(0);
-      return;
-    }
-
-    const fallbackDescription = isTaskManager
-      ? "This section is not connected to Windows yet. The real Windows Task Manager remains available."
-      : "This security control is not connected to Wippix yet. Use the real Windows Security app for its current settings.";
-    panel.innerHTML = '<div class="system-app-content system-app-coming-soon"><span class="eyebrow">WINDOWS INTEGRATION</span><h3>' + tabs[index] + '</h3><p>' + fallbackDescription + '</p><button type="button" class="system-app-native-action" data-open-native>' + (isTaskManager ? "Open Task Manager" : "Open Windows Security") + '</button></div>';
-    panel.querySelector("[data-open-native]")?.addEventListener("click", () => {
-      if (!bridge) {
-        showToast(isTaskManager ? "Task Manager opens from the installed Wippix desktop." : "Windows Security opens from the installed Wippix desktop.");
-        return;
-      }
-      if (isTaskManager) bridge.OpenTaskManager();
-      else bridge.OpenWindowsSecurity();
-    });
-  };
-
-  const activate = index => {
-    tabButtons.forEach((button,i) => {
-      const active = i === index;
-      button.classList.toggle("is-active",active);
-      button.setAttribute("aria-selected",String(active));
-      button.tabIndex = active ? 0 : -1;
-    });
-    panel.setAttribute("aria-labelledby",tabButtons[index].id);
-    void renderPanel(index);
-  };
-  tabButtons.forEach((button,index) => {
-    button.addEventListener("click",() => activate(index));
-    button.addEventListener("keydown",event => {
-      if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
-      event.preventDefault();
-      const next = event.key === "Home" ? 0 : event.key === "End" ? tabButtons.length-1
-        : (index + (event.key === "ArrowRight" ? 1 : -1) + tabButtons.length) % tabButtons.length;
-      activate(next);
-      tabButtons[next].focus();
-    });
-  });
-  void renderPanel(0);
-}
-
 function openApp(name, sourceElement, preserveFilesPath = false) {
   if (name === "Settings") {
     $("#openSettings").click();
@@ -1433,87 +1163,13 @@ function openApp(name, sourceElement, preserveFilesPath = false) {
 
   activeAppName = name;
   appOriginElement = sourceElement || null;
-  const settingsAreOpen = !$("#settingsBackdrop")?.hidden;
-  appBackdrop.classList.toggle("settings-companion-open", settingsAreOpen);
-  $("#settingsBackdrop")?.classList.toggle("settings-companion-open", settingsAreOpen);
   appWindow.style.setProperty("--window-drag-x", "0px");
   appWindow.style.setProperty("--window-drag-y", "0px");
   appIsMinimized = false;
   appTitle.textContent = name;
   playWindowArrival(appOriginElement);
 
-  if (name === "App Library") {
-    const cleanApps = list => {
-      const seen = new Set();
-      return (Array.isArray(list) ? list : [])
-        .filter(app => app && typeof app.id === "string" && typeof app.name === "string")
-        .map(app => ({ ...app, name: app.name.trim() }))
-        .filter(app => app.name && !/^unknown(?: app)?$/i.test(app.name) && !app.name.includes("??"))
-        .sort((a,b) => a.name.localeCompare(b.name, undefined, {sensitivity:"base"}))
-        .filter(app => { const key=app.name.toLocaleLowerCase(); if(seen.has(key))return false; seen.add(key); return true; });
-    };
-    const categoryFor = name => {
-      const n=name.toLowerCase();
-      if(/chrome|edge|firefox|opera|brave|browser|vivaldi|tor/.test(n))return "Internet";
-      if(/photo|paint|camera|gallery|media|music|video|film|spotify|vlc|clipchamp|sound|audio/.test(n))return "Media";
-      if(/word|excel|powerpoint|outlook|onenote|notepad|notes|writer|office|teams|zoom|calendar|calculator/.test(n))return "Productivity";
-      if(/visual studio|vscode|code editor|git|developer|python|node|android studio|intellij/.test(n))return "Development";
-      if(/game|xbox|steam|minecraft|roblox|epic/.test(n))return "Games";
-      if(/settings|control panel|task manager|security|defender|windows tools|device|driver|update|powershell|terminal|services|system/.test(n))return "System";
-      return "Other";
-    };
-    const categories=["All","Productivity","Internet","Media","Development","Games","System","Other"];
-    let installed=cleanApps(window.WippixWindowsApps?.list?.()||[]);
-    let activeFilter="all",activeCategory="All";
-    appContent.innerHTML=`
-      <section class="windows-app-library">
-        <div class="wippix-app-toolbar"><div><strong>Applications</strong><small>Installed on this PC</small></div><span data-library-count>${installed.length} apps</span></div>
-        <input class="finder-search windows-app-library-search" type="search" data-library-search placeholder="Search your apps…" aria-label="Search installed apps">
-        <div class="windows-app-library-filters" role="group" aria-label="App status">
-          <button type="button" data-library-filter="all" class="is-active" aria-pressed="true">All</button>
-          <button type="button" data-library-filter="running" aria-pressed="false">Running</button>
-          <button type="button" data-library-filter="pinned" aria-pressed="false">Pinned</button>
-        </div>
-        <nav class="windows-app-library-categories" aria-label="App categories">
-          ${categories.map(category=>'<button type="button" data-library-category="'+category+'"'+(category==="All"?' class="is-active" aria-pressed="true"':' aria-pressed="false"')+'>'+category+'</button>').join("")}
-        </nav>
-        <div class="windows-app-library-groups" data-library-groups></div>
-        <p class="wippix-library-empty" data-library-empty hidden>No matching apps.</p>
-      </section>`;
-    const groups=appContent.querySelector("[data-library-groups]"),empty=appContent.querySelector("[data-library-empty]");
-    const search=appContent.querySelector("[data-library-search]"),count=appContent.querySelector("[data-library-count]");
-    const statusFilters=[...appContent.querySelectorAll("[data-library-filter]")],categoryFilters=[...appContent.querySelectorAll("[data-library-category]")];
-    const fallbackLetter=name=>{const letter=String(name||"").trim().match(/[A-Za-z0-9]/);return letter?letter[0].toUpperCase():"A";};
-    const renderCard=(app,running)=>{
-      const item=document.createElement("button");item.type="button";item.className="start-menu-app"+(running.has(app.id)?" is-running":"");item.dataset.windowsAppId=app.id;item.title=app.name+(running.has(app.id)?" · Running":"");
-      const art=document.createElement("span");art.className="start-menu-app-icon";
-      if(app.icon){const img=document.createElement("img");img.src=app.icon;img.alt="";img.loading="lazy";img.decoding="async";img.onerror=()=>{img.remove();art.textContent=fallbackLetter(app.name);};art.append(img);}else art.textContent=fallbackLetter(app.name);
-      const label=document.createElement("span");label.className="windows-app-library-label";label.textContent=app.name;item.append(art,label);return item;
-    };
-    const renderLibrary=query=>{
-      const running=new Set(window.WippixWindowsApps?.running?.()||[]),pinnedNow=new Set(window.WippixWindowsApps?.pinned?.()||[]);
-      let matches=installed.filter(app=>!query||app.name.toLocaleLowerCase().includes(query));
-      if(activeFilter==="running")matches=matches.filter(app=>running.has(app.id));
-      if(activeFilter==="pinned")matches=matches.filter(app=>pinnedNow.has(app.id));
-      if(activeCategory!=="All")matches=matches.filter(app=>categoryFor(app.name)===activeCategory);
-      groups.replaceChildren();
-      const grouped=activeCategory==="All"&&!query
-        ?categories.slice(1).map(category=>({category,apps:matches.filter(app=>categoryFor(app.name)===category)})).filter(group=>group.apps.length)
-        :[{category:activeCategory==="All"?"Search results":activeCategory,apps:matches}];
-      grouped.forEach(group=>{const section=document.createElement("section");section.className="windows-app-library-group";const heading=document.createElement("h3");heading.textContent=group.category;const grid=document.createElement("div");grid.className="windows-app-library-grid";group.apps.forEach(app=>grid.append(renderCard(app,running)));section.append(heading,grid);groups.append(section);});
-      empty.hidden=matches.length!==0;
-      empty.textContent=activeFilter==="running"?"No apps are currently running.":activeFilter==="pinned"?"No apps are pinned to the Wippix dock.":installed.length?"No apps match your search or category.":"No installed apps were found on this Windows account.";
-      if(count)count.textContent=installed.length+(installed.length===1?" app":" apps");
-    };
-    const setStatusFilter=filter=>{activeFilter=filter;statusFilters.forEach(button=>{const active=button.dataset.libraryFilter===filter;button.classList.toggle("is-active",active);button.setAttribute("aria-pressed",String(active));});renderLibrary(search.value.trim().toLocaleLowerCase());};
-    const setCategory=category=>{activeCategory=categories.includes(category)?category:"All";categoryFilters.forEach(button=>{const active=button.dataset.libraryCategory===activeCategory;button.classList.toggle("is-active",active);button.setAttribute("aria-pressed",String(active));});renderLibrary(search.value.trim().toLocaleLowerCase());};
-    statusFilters.forEach(button=>button.addEventListener("click",()=>setStatusFilter(button.dataset.libraryFilter)));
-    categoryFilters.forEach(button=>button.addEventListener("click",()=>setCategory(button.dataset.libraryCategory)));
-    renderLibrary("");search.addEventListener("input",event=>renderLibrary(event.target.value.trim().toLocaleLowerCase()));
-    window.WippixRefreshAppLibrary=()=>{installed=cleanApps(window.WippixWindowsApps?.list?.()||[]);renderLibrary(search.value.trim().toLocaleLowerCase());};
-    window.addEventListener("wippix:apps-running",()=>{if(activeFilter==="running")renderLibrary(search.value.trim().toLocaleLowerCase());else{const running=new Set(window.WippixWindowsApps?.running?.()||[]);groups.querySelectorAll("[data-windows-app-id]").forEach(item=>item.classList.toggle("is-running",running.has(item.dataset.windowsAppId)));}});
-    groups.addEventListener("click",async event=>{const item=event.target.closest("[data-windows-app-id]");if(!item)return;try{const launcher=window.WippixWindowsApps?.launch;if(typeof launcher==="function")await launcher(item.dataset.windowsAppId);else{const host=window.chrome?.webview?.hostObjects?.wippixSystem;if(!host)throw new Error("Windows app launching is unavailable.");if(!(typeof host.ActivateInstalledApp==="function"&&await host.ActivateInstalledApp(item.dataset.windowsAppId)))await host.LaunchInstalledApp(item.dataset.windowsAppId);}}catch(error){showToast("Could not open app: "+(error?.message||"Windows app unavailable"));}});
-  } else if (name === "Notes") {
+  if (name === "Notes") {
     appContent.innerHTML = `
       <section class="wippix-notes-app">
         <div class="wippix-app-toolbar">
@@ -1630,8 +1286,6 @@ function openApp(name, sourceElement, preserveFilesPath = false) {
         showToast("Enter a valid website address.");
       }
     });
-  } else if (name === "Task Manager" || name === "Security") {
-    renderSystemApp(name);
   } else {
     if (!preserveFilesPath) filesPath = [];
     renderFilesApp();
@@ -1643,17 +1297,14 @@ queryAll("[data-open]").forEach(button => {
 });
 
 const pinnedAppsKey = "desktop.pinned-apps.v1";
-const appNames = ["App Library", "Files", "Browser", "Gallery", "Music", "Notes", "Settings", "Task Manager", "Security"];
+const appNames = ["Files", "Browser", "Gallery", "Music", "Notes", "Settings"];
 const appIconNames = {
-  "App Library": "finder",
   Files: "finder",
   Browser: "safari",
   Gallery: "photos",
   Music: "music",
   Notes: "notes",
-  Settings: "system-settings",
-  "Task Manager": "system-settings",
-  Security: "system-settings"
+  Settings: "system-settings"
 };
 let pinnedApps = [];
 try { pinnedApps = JSON.parse(localStorage.getItem(pinnedAppsKey) || "[]").filter(name => appNames.includes(name) && name !== "Files"); }
@@ -2007,10 +1658,22 @@ function openStartMenu() {
       <span aria-hidden="true">⌕</span>
       <input id="startMenuSearch" type="search" placeholder="Search apps" autocomplete="off">
     </label>
-    <div class="start-menu-section-title"><strong>Apps</strong><span>Windows</span></div>
+    <div class="start-menu-section-title"><strong>Pinned</strong><span>Apps</span></div>
     <div class="start-menu-apps">
-      <button class="start-menu-app" type="button" data-start-item data-start-app="App Library" data-search="app library all installed windows apps">
-        <span class="start-menu-app-icon" aria-hidden="true">▦</span><span>App Library</span>
+      <button class="start-menu-app" type="button" data-start-item data-start-app="Files" data-search="files file manager">
+        <span class="start-menu-app-icon wippix-icon wippix-icon-finder" aria-hidden="true"></span><span>Files</span>
+      </button>
+      <button class="start-menu-app" type="button" data-start-item data-start-app="Browser" data-search="browser internet web">
+        <span class="start-menu-app-icon wippix-icon wippix-icon-safari" aria-hidden="true"></span><span>Browser</span>
+      </button>
+      <button class="start-menu-app" type="button" data-start-item data-start-app="Gallery" data-search="gallery photos images">
+        <span class="start-menu-app-icon wippix-icon wippix-icon-photos" aria-hidden="true"></span><span>Gallery</span>
+      </button>
+      <button class="start-menu-app" type="button" data-start-item data-start-app="Music" data-search="music audio">
+        <span class="start-menu-app-icon wippix-icon wippix-icon-music" aria-hidden="true"></span><span>Music</span>
+      </button>
+      <button class="start-menu-app" type="button" data-start-item data-start-app="Notes" data-search="notes text">
+        <span class="start-menu-app-icon wippix-icon wippix-icon-notes" aria-hidden="true"></span><span>Notes</span>
       </button>
       <button class="start-menu-app" type="button" data-start-item data-start-action="settings" data-start-app="Settings" data-search="settings preferences">
         <span class="start-menu-app-icon wippix-icon wippix-icon-system-settings" aria-hidden="true"></span><span>Settings</span>
@@ -2023,7 +1686,6 @@ function openStartMenu() {
     </div>
   `;
   document.body.appendChild(startMenuPanel);
-  // Installed Windows apps are opened from App Library; no demo app shortcuts are injected here.
   // Commit the hidden starting styles before applying the open state.
   void startMenuPanel.offsetWidth;
   startMenuButton.setAttribute("aria-expanded", "true");
@@ -2033,8 +1695,6 @@ function openStartMenu() {
     showIconContextMenu(event, item.dataset.startApp, pinnedApps.includes(item.dataset.startApp));
   });
   startMenuPanel.addEventListener("click", event => {
-    const windowsApp = event.target.closest("[data-windows-app-id]");
-    if (windowsApp) { closeStartMenu(); window.chrome?.webview?.hostObjects?.wippixSystem?.LaunchInstalledApp(windowsApp.dataset.windowsAppId); return; }
     const item = event.target.closest("[data-start-app], [data-start-action]");
     if (!item) return;
     closeStartMenu();
@@ -2063,11 +1723,10 @@ function openStartMenu() {
   });
 }
 
-window.addEventListener("wippix:apps-ready", () => window.WippixRefreshAppLibrary?.());
-
 startMenuButton.addEventListener("click", event => {
   event.stopPropagation();
-  openApp("Files", startMenuButton);
+  if (startMenuPanel) closeStartMenu();
+  else openStartMenu();
 });
 
 document.addEventListener("click", event => {
@@ -2081,16 +1740,50 @@ document.addEventListener("keydown", event => {
 });
 
 
+function setAppWindowMaximized(maximized, silent = false) {
+  const next = Boolean(maximized);
+  appWindow.classList.remove("is-snapped", "is-origin-opening", "is-opening");
+  delete appWindow.dataset.snap;
+  delete appWindow.dataset.snapPreview;
+  appWindow.style.removeProperty("left");
+  appWindow.style.removeProperty("top");
+  appWindow.style.removeProperty("width");
+  appWindow.style.removeProperty("height");
+  appWindow.style.removeProperty("--window-snap");
+  appWindow.style.setProperty("--window-drag-x", "0px");
+  appWindow.style.setProperty("--window-drag-y", "0px");
+
+  appWindow.classList.toggle("is-maximized", next);
+  appBackdrop.classList.toggle("is-maximized", next);
+
+  const maxBtn = $(".window-lights .window-maximize");
+  if (maxBtn) {
+    maxBtn.title = next ? "Restore window" : "Full screen";
+    maxBtn.setAttribute("aria-label", next ? "Restore window" : "Toggle full screen");
+    maxBtn.setAttribute("aria-pressed", String(next));
+  }
+
+  if (!silent) playUISound(next ? "open" : "close");
+  requestAnimationFrame(() => window.dispatchEvent(new CustomEvent("comet:glass-refresh", { detail: { surface: appWindow } })));
+  window.setTimeout(() => window.dispatchEvent(new CustomEvent("comet:glass-refresh", { detail: { surface: appWindow } })), 440);
+  return next;
+}
+window.WippixSetWindowMaximized = setAppWindowMaximized;
+
 function dismissAppWindow(mode = "close") {
   if (appBackdrop.hidden || appWindowBusy) return;
   appWindowBusy = true;
 
   // Remove fullscreen before measuring the window's flight back to its icon.
   appWindow.classList.remove("is-maximized", "is-snapped", "is-origin-opening", "is-opening", "is-closing", "is-minimizing");
+  appBackdrop.classList.remove("is-maximized", "is-closing", "is-minimizing");
   delete appWindow.dataset.snap;
   delete appWindow.dataset.snapPreview;
+  appWindow.style.removeProperty("left");
+  appWindow.style.removeProperty("top");
+  appWindow.style.removeProperty("width");
+  appWindow.style.removeProperty("height");
   appWindow.style.removeProperty("--window-snap");
-  appBackdrop.classList.remove("is-maximized", "is-closing", "is-minimizing");
   void appWindow.offsetWidth;
 
   if (mode === "minimize") {
@@ -2104,11 +1797,6 @@ function dismissAppWindow(mode = "close") {
     window.setTimeout(() => {
       appWindow.classList.remove("is-minimizing");
       appBackdrop.hidden = true;
-      appWindow.style.setProperty("--window-drag-x","0px");
-      appWindow.style.setProperty("--window-drag-y","0px");
-      appWindow.style.removeProperty("--window-snap");
-      delete appWindow.dataset.snap;
-      delete appWindow.dataset.snapPreview;
       appWindowBusy = false;
     }, 620);
   } else {
@@ -2118,8 +1806,6 @@ function dismissAppWindow(mode = "close") {
     window.setTimeout(() => {
       appWindow.classList.remove("is-closing");
       appBackdrop.hidden = true;
-      appBackdrop.classList.remove("settings-companion-open");
-      $("#settingsBackdrop")?.classList.remove("settings-companion-open");
       activeAppName = null;
       appOriginElement = null;
       appWindowBusy = false;
@@ -2130,17 +1816,105 @@ function dismissAppWindow(mode = "close") {
 $(".window-lights").addEventListener("click", event => {
   const control = event.target.closest("[data-window-action]");
   if (!control) return;
+  event.stopPropagation();
   const action = control.dataset.windowAction;
   if (action === "close") dismissAppWindow("close");
   if (action === "minimize") dismissAppWindow("minimize");
   if (action === "maximize") {
-    const maximized = appWindow.classList.toggle("is-maximized");
-    playUISound(maximized ? "open" : "close");
-    appBackdrop.classList.toggle("is-maximized", maximized);
-    control.title = maximized ? "Restore window" : "Full screen";
-    control.setAttribute("aria-label", maximized ? "Restore window" : "Toggle full screen");
+    setAppWindowMaximized(!appWindow.classList.contains("is-maximized"));
   }
 });
+
+// Top-left Wippix desktop window addon (replaces Windows' native 3 right-aligned buttons)
+(() => {
+  const shellControls = document.getElementById("wippixShellControls");
+  if (!shellControls) return;
+  const getTauriWindow = () => {
+    try {
+      return window.__TAURI__?.window?.getCurrentWindow?.() || null;
+    } catch {
+      return null;
+    }
+  };
+  const toggleShellFullscreen = async () => {
+    const tauriWin = getTauriWindow();
+    if (tauriWin) {
+      try {
+        const isFs = typeof tauriWin.isFullscreen === "function" ? await tauriWin.isFullscreen() : false;
+        if (typeof tauriWin.setFullscreen === "function") {
+          await tauriWin.setFullscreen(!isFs);
+          document.body.classList.toggle("wippix-shell-fullscreen", !isFs);
+          return;
+        }
+        if (typeof tauriWin.toggleMaximize === "function") {
+          await tauriWin.toggleMaximize();
+          return;
+        }
+      } catch {}
+    }
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+        document.body.classList.remove("wippix-shell-fullscreen");
+      } else if (document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
+        document.body.classList.add("wippix-shell-fullscreen");
+      }
+    } catch {
+      showToast("Press F11 to toggle full screen.");
+    }
+  };
+
+  shellControls.addEventListener("click", async event => {
+    const control = event.target.closest("[data-shell-action]");
+    if (!control) return;
+    event.stopPropagation();
+    const action = control.dataset.shellAction;
+    const tauriWin = getTauriWindow();
+    if (action === "close") {
+      playUISound("close");
+      if (tauriWin && typeof tauriWin.close === "function") {
+        try { await tauriWin.close(); return; } catch {}
+      }
+      if (!appBackdrop.hidden) {
+        dismissAppWindow("close");
+      } else if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      } else {
+        openLockScreen();
+      }
+    } else if (action === "minimize") {
+      playUISound("close");
+      if (tauriWin && typeof tauriWin.minimize === "function") {
+        try { await tauriWin.minimize(); return; } catch {}
+      }
+      if (!appBackdrop.hidden) {
+        dismissAppWindow("minimize");
+      } else {
+        $("#hideWidgetsButton")?.click();
+      }
+    } else if (action === "maximize") {
+      playUISound("open");
+      await toggleShellFullscreen();
+    }
+  });
+
+  document.addEventListener("fullscreenchange", () => {
+    const isFs = Boolean(document.fullscreenElement);
+    document.body.classList.toggle("wippix-shell-fullscreen", isFs);
+    const maxBtn = shellControls.querySelector('[data-shell-action="maximize"]');
+    if (maxBtn) {
+      maxBtn.title = isFs ? "Exit full screen" : "Full screen";
+      maxBtn.setAttribute("aria-pressed", String(isFs));
+    }
+  });
+
+  const topbar = document.querySelector(".topbar");
+  topbar?.addEventListener("dblclick", event => {
+    if (event.target.closest("button, a, input, select, .desktop-menu-bar, .top-island")) return;
+    toggleShellFullscreen();
+  });
+})();
 
 appBackdrop.addEventListener("click", event => {
   if (event.target === appBackdrop) dismissAppWindow("close");
@@ -2215,7 +1989,7 @@ function closeCometMenu() {
   setCometMenuOpen(false);
 }
 
-async function runCometMenuAction(action) {
+function runCometMenuAction(action) {
   closeCometMenu();
   switch (action) {
     case "settings":
@@ -2228,22 +2002,17 @@ async function runCometMenuAction(action) {
       openCreditsPage();
       break;
     case "sleep":
-    case "restart":
-    case "shutdown": {
-      const actionLabel = action === "sleep" ? "put Windows to sleep" : action === "restart" ? "restart Windows" : "shut down Windows";
-      if (!window.confirm("Do you want Wippix to " + actionLabel + "?")) break;
-      if (!windowsBridge) {
-        showToast("Real Windows power actions are available in the installed Wippix desktop.");
-        break;
-      }
-      try {
-        const result = await windowsBridge.ExecutePowerAction(action);
-        showToast(result);
-      } catch {
-        showToast("Windows could not complete that power action.");
-      }
+      showToast("The desktop is going to sleep...");
+      openLockScreen();
       break;
-    }
+    case "restart":
+      showToast("Restarting desktop...");
+      window.setTimeout(() => location.reload(), 1000);
+      break;
+    case "shutdown":
+      showToast("The desktop has shut down.");
+      document.body.classList.add("shutdown-screen");
+      break;
   }
 }
 
@@ -2281,7 +2050,7 @@ document.addEventListener("keydown", event => {
     closeCreditsPage();
     dismissAppWindow("close");
     if (!$("#settingsBackdrop").hidden) playUISound("close");
-    closeSettingsWindow();
+    $("#settingsBackdrop").hidden = true;
     closeCometMenu();
   }
 });
@@ -2406,20 +2175,15 @@ $("#openSettings").addEventListener("click", () => {
   $("#closeSettings").focus();
 });
 
-function closeSettingsWindow() {
-  settingsBackdrop.hidden = true;
-  settingsBackdrop.classList.remove("settings-companion-open");
-  appBackdrop.classList.remove("settings-companion-open");
-}
 $("#closeSettings").addEventListener("click", () => {
   playUISound("close");
-  closeSettingsWindow();
+  settingsBackdrop.hidden = true;
 });
 
 settingsBackdrop.addEventListener("click", event => {
   if (event.target === settingsBackdrop) {
     playUISound("close");
-    closeSettingsWindow();
+    settingsBackdrop.hidden = true;
   }
 });
 
@@ -2435,14 +2199,6 @@ $("#motionToggle").addEventListener("change", event => {
 });
 
 $("#wallpaperSelect").addEventListener("change", event => {
-  if (event.target.value === "custom") {
-    if (desktopWallpaperImage) {
-      if (typeof window.setDesktopWallpaperImage === "function") window.setDesktopWallpaperImage(desktopWallpaperImage);
-    } else {
-      $("#desktopWallpaperUpload").click();
-    }
-    return;
-  }
   // Selecting a built-in wallpaper returns from any uploaded photo to the shader background.
   desktopWallpaperImage = "";
   if (typeof window.setDesktopWallpaperImage === "function") window.setDesktopWallpaperImage("");
@@ -2510,52 +2266,6 @@ document.addEventListener("keydown", event => {
 // Persist appearance settings between visits
 const appearanceStorageKey = "desktop.appearance.v1";
 let desktopWallpaperImage = "";
-
-// A dedicated image layer guarantees custom photos remain visible even if the
-// WebGL wallpaper texture cannot be uploaded on a particular browser/GPU.
-let customWallpaperLayer = null;
-function setCustomWallpaperLayer(source) {
-  const canvas = $("#wallpaperCanvas");
-  if (!customWallpaperLayer) {
-    customWallpaperLayer = document.createElement("img");
-    customWallpaperLayer.id = "customWallpaperLayer";
-    customWallpaperLayer.alt = "";
-    customWallpaperLayer.setAttribute("aria-hidden", "true");
-    Object.assign(customWallpaperLayer.style, {
-      position: "fixed",
-      inset: "0",
-      width: "100%",
-      height: "100%",
-      objectFit: "cover",
-      objectPosition: "center",
-      zIndex: "0",
-      pointerEvents: "none",
-      display: "none"
-    });
-    document.body.insertBefore(customWallpaperLayer, document.body.firstChild);
-  }
-  if (source) {
-    customWallpaperLayer.onload = () => {
-      customWallpaperLayer.style.display = "block";
-      if (canvas) canvas.style.visibility = "hidden";
-    };
-    customWallpaperLayer.onerror = () => {
-      customWallpaperLayer.style.display = "none";
-      if (canvas) canvas.style.visibility = "visible";
-      showToast("This wallpaper could not be displayed. Try another image.");
-    };
-    customWallpaperLayer.src = source;
-  } else {
-    customWallpaperLayer.removeAttribute("src");
-    customWallpaperLayer.style.display = "none";
-    if (canvas) canvas.style.visibility = "visible";
-  }
-}
-const glassWallpaperRenderer = window.setDesktopWallpaperImage;
-window.setDesktopWallpaperImage = source => {
-  setCustomWallpaperLayer(source);
-  if (typeof glassWallpaperRenderer === "function") glassWallpaperRenderer(source);
-};
 function saveAppearance() {
   const appearance = {
     glass: $("#glassSlider").value,
@@ -2620,102 +2330,6 @@ $("#glassSlider").addEventListener("input", saveAppearance);
 $("#motionToggle").addEventListener("change", saveAppearance);
 $("#wallpaperSelect").addEventListener("change", saveAppearance);
 
-// Custom wallpaper is staged in a live desktop preview and only persisted after Save.
-let wallpaperPreview = null;
-let wallpaperPreviewBar = null;
-
-function ensureWallpaperPreviewBar() {
-  if (wallpaperPreviewBar) return wallpaperPreviewBar;
-  const style = document.createElement("style");
-  style.id = "wallpaper-preview-styles";
-  style.textContent = `
-    body.wallpaper-preview-active #settingsBackdrop { display:none !important; }
-    .wallpaper-preview-bar {
-      position:fixed; z-index:120000; left:50%; bottom:112px; transform:translateX(-50%);
-      display:flex; align-items:center; gap:12px; padding:10px 12px;
-      border:1px solid rgba(255,255,255,.34); border-radius:24px;
-      background:rgba(22,25,32,.48); -webkit-backdrop-filter:blur(24px) saturate(1.45);
-      backdrop-filter:blur(24px) saturate(1.45); box-shadow:0 16px 50px rgba(0,0,0,.28);
-    }
-    .wallpaper-preview-bar[hidden]{display:none!important}
-    .wallpaper-preview-label{padding:0 12px;color:rgba(255,255,255,.88);font:600 12px Manrope,system-ui,sans-serif;white-space:nowrap}
-    .wallpaper-preview-action{min-width:112px;padding:12px 20px;border:1px solid rgba(255,255,255,.35);border-radius:17px;color:white;font:700 12px Manrope,system-ui,sans-serif;cursor:pointer;transition:transform .18s ease,filter .18s ease}
-    .wallpaper-preview-action:hover{transform:translateY(-2px);filter:brightness(1.12)}
-    .wallpaper-preview-save{background:linear-gradient(145deg,rgba(91,164,255,.92),rgba(47,105,210,.88));box-shadow:inset 0 1px rgba(255,255,255,.35),0 5px 18px rgba(30,90,190,.25)}
-    .wallpaper-preview-cancel{background:linear-gradient(145deg,rgba(255,88,88,.92),rgba(190,39,55,.9));box-shadow:inset 0 1px rgba(255,255,255,.3),0 5px 18px rgba(150,20,35,.24)}
-    @media(max-width:600px){.wallpaper-preview-bar{bottom:96px;width:calc(100% - 28px);justify-content:center;gap:8px;padding:9px}.wallpaper-preview-label{display:none}.wallpaper-preview-action{min-width:0;flex:1;padding:13px 12px}}
-  `;
-  document.head.append(style);
-  wallpaperPreviewBar = document.createElement("div");
-  wallpaperPreviewBar.className = "wallpaper-preview-bar";
-  wallpaperPreviewBar.hidden = true;
-  wallpaperPreviewBar.setAttribute("role", "group");
-  wallpaperPreviewBar.setAttribute("aria-label", "Wallpaper preview actions");
-  wallpaperPreviewBar.innerHTML = '<span class="wallpaper-preview-label">Previewing your desktop</span><button type="button" class="wallpaper-preview-action wallpaper-preview-cancel" id="cancelWallpaperPreview">Cancel</button><button type="button" class="wallpaper-preview-action wallpaper-preview-save" id="saveWallpaperPreview">Save</button>';
-  document.body.append(wallpaperPreviewBar);
-  $("#cancelWallpaperPreview").addEventListener("click", cancelWallpaperPreview);
-  $("#saveWallpaperPreview").addEventListener("click", saveWallpaperPreview);
-  return wallpaperPreviewBar;
-}
-
-function returnToDesktopWallpaperSettings(message) {
-  document.body.classList.remove("wallpaper-preview-active");
-  if (wallpaperPreviewBar) wallpaperPreviewBar.hidden = true;
-  settingsBackdrop.hidden = false;
-  settingsBackdrop.classList.remove("settings-companion-open");
-  appBackdrop.classList.remove("settings-companion-open");
-  const desktopTab = settingsBackdrop.querySelector('[data-settings-tab="desktop"]');
-  if (desktopTab) desktopTab.click();
-  showToast(message);
-}
-
-function cancelWallpaperPreview() {
-  if (!wallpaperPreview) return;
-  const previous = wallpaperPreview;
-  wallpaperPreview = null;
-  // Clear the native file input so the same photo can be selected again.
-  $("#desktopWallpaperUpload").value = "";
-  if (typeof window.setDesktopWallpaperImage === "function") {
-    window.setDesktopWallpaperImage(previous.image);
-  }
-  document.body.classList.toggle("midnight", previous.midnight);
-  $("#wallpaperSelect").value = previous.selection;
-  returnToDesktopWallpaperSettings("Wallpaper change cancelled.");
-}
-
-function saveWallpaperPreview() {
-  if (!wallpaperPreview) return;
-  const candidate = wallpaperPreview.candidate;
-  const previous = wallpaperPreview;
-  desktopWallpaperImage = candidate;
-  $("#wallpaperSelect").value = "custom";
-  if (!saveAppearance()) {
-    desktopWallpaperImage = previous.image;
-    if (typeof window.setDesktopWallpaperImage === "function") window.setDesktopWallpaperImage(previous.image);
-    document.body.classList.toggle("midnight", previous.midnight);
-    showToast("Could not save this wallpaper. Try a smaller photo.");
-    return;
-  }
-  wallpaperPreview = null;
-  if (typeof window.setDesktopWallpaperImage === "function") window.setDesktopWallpaperImage(candidate);
-  document.body.classList.remove("midnight");
-  returnToDesktopWallpaperSettings("Wallpaper applied.");
-}
-
-function beginWallpaperPreview(candidate) {
-  wallpaperPreview = {
-    candidate,
-    image: desktopWallpaperImage,
-    selection: $("#wallpaperSelect").value,
-    midnight: document.body.classList.contains("midnight")
-  };
-  if (typeof window.setDesktopWallpaperImage === "function") window.setDesktopWallpaperImage(candidate);
-  document.body.classList.remove("midnight");
-  closeSettingsWindow();
-  document.body.classList.add("wallpaper-preview-active");
-  ensureWallpaperPreviewBar().hidden = false;
-}
-
 $("#desktopWallpaperUpload").addEventListener("change", event => {
   const file = event.target.files?.[0];
   if (!file) return;
@@ -2739,8 +2353,16 @@ $("#desktopWallpaperUpload").addEventListener("change", event => {
         return;
       }
       context.drawImage(image, 0, 0, photo.width, photo.height);
-      const candidate = photo.toDataURL("image/jpeg", .82);
-      beginWallpaperPreview(candidate);
+      desktopWallpaperImage = photo.toDataURL("image/jpeg", .82);
+      $("#wallpaperSelect").value = "custom";
+      if (typeof window.setDesktopWallpaperImage === "function") {
+        window.setDesktopWallpaperImage(desktopWallpaperImage);
+      }
+      if (saveAppearance()) {
+        showToast("Home-screen wallpaper updated.");
+      } else {
+        showToast("Wallpaper applied, but could not be saved. Try a smaller photo.");
+      }
     };
     image.onerror = () => showToast("That wallpaper photo could not be opened.");
     image.src = reader.result;
@@ -2759,7 +2381,6 @@ $("#clearDesktopWallpaper").addEventListener("click", () => {
 
 // Desktop lock screen: visual lock, optional local demo PIN, and personalisation.
 const lockScreen = $("#lockScreen");
-lockScreen.inert = true;
 const lockPinPanel = $("#lockPinPanel");
 const lockPinEntry = $("#lockPinEntry");
 const lockPinKey = "desktop.lock-pin.v1";
@@ -2804,7 +2425,7 @@ function applyLockPrefs(prefs = readLockPrefs()) {
   let desktopWallpaper = "";
   if (!prefs.backgroundImage && wallpaperMode === "desktop") {
     const desktopCanvas = document.getElementById("wallpaperCanvas");
-    try { desktopWallpaper = window.getWippixDesktopWallpaperSnapshot?.() || (desktopCanvas ? desktopCanvas.toDataURL("image/jpeg", .88) : ""); } catch {}
+    try { if (desktopCanvas) desktopWallpaper = desktopCanvas.toDataURL("image/png"); } catch {}
   }
   wallpaper.style.backgroundImage = prefs.backgroundImage
     ? "url('" + prefs.backgroundImage + "')"
@@ -2814,13 +2435,12 @@ function applyLockPrefs(prefs = readLockPrefs()) {
   lockScreen.style.setProperty("--lock-clock-scale", String(Math.max(.65, Math.min(1.8, (Number(prefs.clockSize) || 100) / 100))));
   lockScreen.classList.toggle("lock-animations-off", prefs.animations === false);
   $("#lockQuickBar").hidden = !(lockQuickRecording || lockQuickMessageActive);
-  const windowsNetworkConnected = !!(nativeSystemStatus?.wifiConnected || nativeSystemStatus?.ethernetConnected);
-  $("#lockWifiToggle").classList.toggle("active", windowsNetworkConnected);
-  $("#lockWifiToggle").setAttribute("aria-pressed", String(windowsNetworkConnected));
-  $("#lockBluetoothToggle").classList.remove("active");
-  $("#lockBluetoothToggle").setAttribute("aria-pressed", "false");
-  $("#lockStatusBar").classList.toggle("is-empty", !windowsNetworkConnected);
-  $("#lockStatusBar").classList.remove("one-active");
+  $("#lockWifiToggle").classList.toggle("active", wifiEnabled);
+  $("#lockWifiToggle").setAttribute("aria-pressed", String(wifiEnabled));
+  $("#lockBluetoothToggle").classList.toggle("active", bluetoothEnabled);
+  $("#lockBluetoothToggle").setAttribute("aria-pressed", String(bluetoothEnabled));
+  $("#lockStatusBar").classList.toggle("is-empty", !wifiEnabled && !bluetoothEnabled);
+  $("#lockStatusBar").classList.toggle("one-active", wifiEnabled !== bluetoothEnabled);
   wallpaper.style.backgroundSize = "cover";
   wallpaper.style.backgroundPosition = "center";
   $("#lockWidgets").hidden = prefs.widgets !== true;
@@ -2871,7 +2491,6 @@ function refreshLockPinStatus() {
 }
 function openLockScreen() {
   window.clearTimeout(lockUnlockTimer);
-  lockScreen.inert = false;
   lockScreen.classList.remove("is-unlocking");
   try { closeCometMenu(); } catch (error) { console.warn("Could not close the system menu before locking.", error); }
   try { applyLockPrefs(); } catch (error) { console.error("Some lock-screen preferences could not be applied.", error); }
@@ -2891,7 +2510,6 @@ function openLockScreen() {
 }
 function closeLockScreen() {
   if (!lockScreen.classList.contains("is-visible")) return;
-  lockScreen.inert = true;
   lockScreen.classList.add("is-unlocking");
   lockPinPanel.hidden = true;
   lockPinEntry.value = "";
@@ -2979,7 +2597,6 @@ function saveLockCustomizePanel() {
 let lockCustomizeCloseTimer = null;
 function openLockCustomizePanel() {
   const panel = $("#lockCustomizePanel");
-  if (panel?.classList.contains("lock-customize-settings-inline")) return;
   window.clearTimeout(lockCustomizeCloseTimer);
   syncLockCustomizePanel();
   panel.hidden = false;
@@ -2987,22 +2604,23 @@ function openLockCustomizePanel() {
 }
 function closeLockCustomizePanel() {
   const panel = $("#lockCustomizePanel");
-  if (!panel || panel.hidden || panel.classList.contains("lock-customize-settings-inline")) return;
+  if (!panel || panel.hidden) return;
   panel.classList.remove("is-open");
   window.clearTimeout(lockCustomizeCloseTimer);
   lockCustomizeCloseTimer = window.setTimeout(() => { panel.hidden = true; }, 300);
 }
 window.closeWippixLockCustomizePanel = closeLockCustomizePanel;
-$("#lockQuickSettings")?.addEventListener("click", event => {
+$("#lockQuickSettings").addEventListener("click", event => {
   event.preventDefault(); event.stopPropagation();
   const panel = $("#lockCustomizePanel");
   if (panel.hidden) openLockCustomizePanel();
   else closeLockCustomizePanel();
 });
-$("#closeLockCustomize")?.addEventListener("click", closeLockCustomizePanel);
+$("#closeLockCustomize").addEventListener("click", closeLockCustomizePanel);
 $("#lockCustomizeDone").addEventListener("click", () => {
   saveLockCustomizePanel();
-  showToast("Lock-screen settings saved.");
+  closeLockCustomizePanel();
+  showToast("Lock screen updated.");
 });
 ["lockScreenWidgetsToggle","lockWidgetWeather","lockWidgetNext","lockWidgetCalendar","lockScreenNotificationsToggle","lockScreenDepthToggle","lockScreenGreetingInput","lockScreenClockFormat","lockScreenClockSize","lockScreenAnimationsToggle","lockScreenQuickActionsToggle","lockScreenClockStyle","lockScreenWallpaperDim","lockScreenGlassStrength","lockScreenAccountToggle","lockScreenStatusToggle"].forEach(id => {
   $("#"+id).addEventListener("change", saveLockCustomizePanel);
@@ -3216,7 +2834,7 @@ queryAll("[data-lock-quick]", lockScreen).forEach(button => button.addEventListe
   }
 }));
 
-
+window.addEventListener("storage", event => { if (event.key === "desktop.wifi") { wifiEnabled = event.newValue !== "off"; renderWifi(); applyLockPrefs(); } if (event.key === "desktop.bluetooth") { bluetoothEnabled = event.newValue !== "off"; renderBluetooth(); applyLockPrefs(); } });
 $("#lockDepthToggle").addEventListener("change", saveLockPrefs);
 $("#lockWidgetsToggle").addEventListener("change", saveLockPrefs);
 $("#lockNotificationsToggle").addEventListener("change", saveLockPrefs);
@@ -3315,10 +2933,19 @@ refreshLockPinStatus();
 const startupLockToggle = $("#startupLockToggle");
 let savedSetup = {};
 try { savedSetup = JSON.parse(localStorage.getItem("desktop.setup.v1") || "{}") || {}; } catch {}
-startupLockToggle.checked = true;
-startupLockToggle.disabled = true;
-savedSetup.lockScreen = true;
-try { localStorage.setItem("desktop.setup.v1", JSON.stringify(savedSetup)); } catch {}
+startupLockToggle.checked = savedSetup.lockScreen !== false;
+startupLockToggle.addEventListener("change", () => {
+  let currentSetup = {};
+  try { currentSetup = JSON.parse(localStorage.getItem("desktop.setup.v1") || "{}") || {}; } catch {}
+  currentSetup.lockScreen = startupLockToggle.checked;
+  try {
+    localStorage.setItem("desktop.setup.v1", JSON.stringify(currentSetup));
+    showToast(startupLockToggle.checked ? "Lock screen will appear at startup." : "Startup lock screen disabled.");
+  } catch {
+    startupLockToggle.checked = !startupLockToggle.checked;
+    showToast("Could not save the startup preference.");
+  }
+});
 
 
 
@@ -3346,6 +2973,3 @@ const lockWidgetObserver=new MutationObserver(()=>{if(!$("#lockCustomizePanel")?
 lockWidgetObserver.observe($("#lockCustomizePanel"),{attributes:true,attributeFilter:["hidden"]});
 updateLockNotificationSummary();
 window.openCometLockScreen = openLockScreen;
-
-// Tell the native host that Wippix finished initialising its desktop controls.
-window.chrome?.webview?.postMessage({ type: "wippix-ready" });
