@@ -923,7 +923,6 @@ internal sealed class SecondaryDesktopForm : Form
 
         if (message.Msg == WmWindowPosChanging &&
             !_allowZOrderAdjustment &&
-            !_lockOverlayActive &&
             message.LParam != IntPtr.Zero)
         {
             var wp = Marshal.PtrToStructure<WindowPos>(message.LParam);
