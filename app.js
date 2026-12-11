@@ -677,10 +677,11 @@ function openRecycleBin(event) {
   appTitle.textContent = "Recycling Bin";
 
   if (!recycledWidgets.length) {
-    appContent.innerHTML = '<div class="bin-empty"><span>♲</span><h3>Bin is empty</h3><p>Items you remove from the desktop will appear here.</p></div>';
+    appContent.innerHTML = '<div class="bin-empty"><span>♲</span><h3>Bin is empty</h3><p>Items you remove from the desktop will appear here.</p><div id="windowsRecycleSection"></div></div>';
   } else {
     appContent.innerHTML = `
       <div class="bin-toolbar"><span>${recycledWidgets.length} item${recycledWidgets.length === 1 ? "" : "s"}</span><button type="button" id="emptyBinButton">Empty Bin</button></div>
+      <div id="windowsRecycleSection"></div>
       <div class="bin-items">${recycledWidgets.map((item,index) => {
         const title = widgetInfo[item.kind]?.title || "Widget";
         return `<div class="bin-item"><span class="bin-item-icon">▤</span><span><strong>${title}</strong><small>Desktop widget</small></span><button type="button" data-restore-bin="${index}">Restore</button></div>`;
@@ -705,6 +706,24 @@ function openRecycleBin(event) {
       openRecycleBin();
       showToast("Widget restored to desktop.");
     }));
+  }
+
+  const winBinSection = $("#windowsRecycleSection");
+  if (winBinSection && windowsBridge && typeof windowsBridge.GetRecycleBinStatusJson === "function") {
+    Promise.resolve(windowsBridge.GetRecycleBinStatusJson()).then(raw => {
+      if (!winBinSection.isConnected) return;
+      const info = JSON.parse(raw || "{}");
+      if (!info.available) return;
+      const mb = (Number(info.sizeBytes || 0) / (1024 * 1024)).toFixed(1);
+      winBinSection.innerHTML = `<div class="bin-toolbar"><span>Windows Recycle Bin: ${info.itemCount} item${info.itemCount === 1 ? "" : "s"} (${mb} MB)</span><div><button type="button" id="openWindowsBinBtn">Open in Explorer</button> <button type="button" id="emptyWindowsBinBtn"${info.itemCount ? "" : " disabled"}>Empty Windows Bin</button></div></div>`;
+      $("#openWindowsBinBtn")?.addEventListener("click", () => windowsBridge.OpenWindowsRecycleBin?.());
+      $("#emptyWindowsBinBtn")?.addEventListener("click", async () => {
+        if (!window.confirm("Permanently delete all items in the Windows Recycle Bin?")) return;
+        const ok = await windowsBridge.EmptyWindowsRecycleBin?.();
+        showToast(ok ? "Windows Recycle Bin emptied." : "Could not empty Windows Recycle Bin.");
+        openRecycleBin();
+      });
+    }).catch(() => {});
   }
 
   if (!alreadyOpen) playWindowArrival(appOriginElement);
@@ -883,6 +902,20 @@ async function refreshWindowsSystemStatus() {
     $("#bluetoothToggle").classList.remove("active");
     $("#bluetoothToggle").setAttribute("aria-pressed", "false");
     $("#lockStatusBar")?.classList.toggle("is-empty", !wifiConnected);
+    if (typeof nativeSystemStatus.masterVolumePercent === "number" &&
+        performance.now() - lastSoundInputAt > 1500) {
+      const vol = Math.max(0, Math.min(100, nativeSystemStatus.masterVolumePercent));
+      soundSlider.value = String(vol);
+      soundSlider.style.setProperty("--sound-level", vol + "%");
+    }
+    if (nativeSystemStatus.brightnessSupported === true &&
+        typeof nativeSystemStatus.brightnessPercent === "number" &&
+        performance.now() - lastBrightnessInputAt > 1500) {
+      const level = Math.max(35, Math.min(100, nativeSystemStatus.brightnessPercent));
+      brightnessSlider.value = String(level);
+      document.documentElement.style.setProperty("--desktop-brightness", "1");
+      document.documentElement.style.setProperty("--desktop-dim-overlay", "0");
+    }
   } catch {
     showToast("Windows system status could not be read.");
   }
@@ -919,11 +952,32 @@ document.addEventListener("click", event => {
   }
 });
 const brightnessSlider = $("#brightnessSlider"), soundSlider = $("#soundSlider");
-function applyDesktopBrightness(value){const level=Math.max(35,Math.min(100,Number(value)||100));document.documentElement.style.setProperty("--desktop-brightness",String(level/100));document.documentElement.style.setProperty("--desktop-dim-overlay",String((100-level)/100*.42));}
-function applyDesktopSound(value){const level=Math.max(0,Math.min(100,Number(value)||0));document.querySelectorAll("audio, video").forEach(media=>{media.volume=level/100;});soundSlider.style.setProperty("--sound-level",level+"%");}
-brightnessSlider.value=localStorage.getItem("desktop.brightness")||"100";soundSlider.value=localStorage.getItem("desktop.sound")||"72";applyDesktopBrightness(brightnessSlider.value);applyDesktopSound(soundSlider.value);
-brightnessSlider.addEventListener("input",event=>{applyDesktopBrightness(event.target.value);localStorage.setItem("desktop.brightness",event.target.value);});
-soundSlider.addEventListener("input",event=>{applyDesktopSound(event.target.value);localStorage.setItem("desktop.sound",event.target.value);});
+let lastBrightnessInputAt = 0;
+let lastSoundInputAt = 0;
+function applyDesktopBrightness(value, syncWindows = false){
+  const level=Math.max(35,Math.min(100,Number(value)||100));
+  if (syncWindows && windowsBridge && typeof windowsBridge.SetBrightnessPercent === "function") {
+    try { windowsBridge.SetBrightnessPercent(Math.round(level)); } catch {}
+    if (nativeSystemStatus?.brightnessSupported) {
+      document.documentElement.style.setProperty("--desktop-brightness", "1");
+      document.documentElement.style.setProperty("--desktop-dim-overlay", "0");
+      return;
+    }
+  }
+  document.documentElement.style.setProperty("--desktop-brightness",String(level/100));
+  document.documentElement.style.setProperty("--desktop-dim-overlay",String((100-level)/100*.42));
+}
+function applyDesktopSound(value, syncWindows = false){
+  const level=Math.max(0,Math.min(100,Number(value)||0));
+  document.querySelectorAll("audio, video").forEach(media=>{media.volume=level/100;});
+  soundSlider.style.setProperty("--sound-level",level+"%");
+  if (syncWindows && windowsBridge && typeof windowsBridge.SetMasterVolumePercent === "function") {
+    try { windowsBridge.SetMasterVolumePercent(Math.round(level)); } catch {}
+  }
+}
+brightnessSlider.value=localStorage.getItem("desktop.brightness")||"100";soundSlider.value=localStorage.getItem("desktop.sound")||"72";applyDesktopBrightness(brightnessSlider.value, false);applyDesktopSound(soundSlider.value, false);
+brightnessSlider.addEventListener("input",event=>{lastBrightnessInputAt=performance.now();applyDesktopBrightness(event.target.value, true);localStorage.setItem("desktop.brightness",event.target.value);});
+soundSlider.addEventListener("input",event=>{lastSoundInputAt=performance.now();applyDesktopSound(event.target.value, true);localStorage.setItem("desktop.sound",event.target.value);});
 
 // Edit now only controls the visual editing state
 editButton.addEventListener("click", () => {
@@ -1224,12 +1278,26 @@ function renderSystemApp(name) {
         panel.querySelector("[data-process-count]").textContent = "Browser preview mode — no Windows process access.";
         return;
       }
-      const refresh = async () => {
+      const refresh = async (attempt = 0) => {
         const rows = panel.querySelector("[data-process-rows]");
         const count = panel.querySelector("[data-process-count]");
-        rows.textContent = "Refreshing…";
+        if (!rows || !rows.isConnected) return;
+        if (attempt === 0) {
+          rows.textContent = "Refreshing…";
+          if (typeof bridge.RefreshProcesses === "function") bridge.RefreshProcesses();
+        }
         try {
-          const processes = JSON.parse(await bridge.GetProcessesJson());
+          let processes;
+          if (typeof bridge.GetProcessesStateJson === "function") {
+            const state = JSON.parse(await bridge.GetProcessesStateJson());
+            if (!state.ready && attempt < 15) {
+              window.setTimeout(() => refresh(attempt + 1), 250);
+              return;
+            }
+            processes = state.processes || [];
+          } else {
+            processes = JSON.parse(await bridge.GetProcessesJson());
+          }
           rows.replaceChildren();
           for (const process of processes) {
             const row = document.createElement("tr");
@@ -1247,8 +1315,8 @@ function renderSystemApp(name) {
           count.textContent = "Try refreshing, or open the native Windows Task Manager.";
         }
       };
-      panel.querySelector("[data-system-refresh]")?.addEventListener("click", refresh);
-      await refresh();
+      panel.querySelector("[data-system-refresh]")?.addEventListener("click", () => refresh(0));
+      await refresh(0);
       return;
     }
 
@@ -1256,16 +1324,24 @@ function renderSystemApp(name) {
       panel.innerHTML = '<div class="system-app-content"><div class="system-app-heading"><div><span class="eyebrow">WINDOWS DEFENDER</span><h3>Security overview</h3><p>These values are queried from the actual Microsoft Defender service.</p></div><button type="button" class="system-app-refresh" data-security-refresh>Refresh</button></div><div class="security-status-grid" data-defender-status><div class="security-status-card">Checking Windows Defender…</div></div><p class="system-app-footnote" data-security-updated></p><button type="button" class="system-app-native-action" data-open-native-security>Open Windows Security</button></div>';
       const status = panel.querySelector("[data-defender-status]");
       const updated = panel.querySelector("[data-security-updated]");
-      const loadStatus = async () => {
-        status.textContent = "Checking Windows Defender…";
-        updated.textContent = "";
-        if (!bridge) {
-          status.textContent = "Live Defender status is available in the installed Wippix desktop layer.";
-          updated.textContent = "Browser preview mode — no Windows security access.";
-          return;
+      const loadStatus = async (attempt = 0) => {
+        if (!status || !status.isConnected) return;
+        if (attempt === 0) {
+          status.textContent = "Checking Windows Defender…";
+          updated.textContent = "";
+          if (!bridge) {
+            status.textContent = "Live Defender status is available in the installed Wippix desktop layer.";
+            updated.textContent = "Browser preview mode — no Windows security access.";
+            return;
+          }
+          if (typeof bridge.RefreshDefenderStatus === "function") bridge.RefreshDefenderStatus();
         }
         try {
           const result = JSON.parse(await bridge.GetDefenderStatusJson());
+          if (result.pending && attempt < 30) {
+            window.setTimeout(() => loadStatus(attempt + 1), 350);
+            return;
+          }
           if (!result.available) {
             status.textContent = result.message || "Windows Defender status is unavailable.";
             return;
@@ -1296,12 +1372,12 @@ function renderSystemApp(name) {
           updated.textContent = "Open Windows Security to view the authoritative device status.";
         }
       };
-      panel.querySelector("[data-security-refresh]")?.addEventListener("click", loadStatus);
+      panel.querySelector("[data-security-refresh]")?.addEventListener("click", () => loadStatus(0));
       panel.querySelector("[data-open-native-security]")?.addEventListener("click", () => {
         if (bridge) bridge.OpenWindowsSecurity();
         else showToast("Windows Security opens from the installed Wippix desktop.");
       });
-      await loadStatus();
+      await loadStatus(0);
       return;
     }
 

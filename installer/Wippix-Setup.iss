@@ -16,7 +16,7 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
-MinVersion=10.0.22000
+MinVersion=10.0.19041
 OutputDir=Output
 OutputBaseFilename=Wippix-Desktop-Setup
 Compression=lzma2
@@ -100,7 +100,7 @@ begin
   end;
 
   Result := MsgBox(
-    'Setup will first check Windows 11 compatibility, then request administrator approval to create a Windows System Restore point. It will also save the original appearance settings and wallpaper where possible before applying Wippix.' + #13#10 + #13#10 +
+    'Setup will first check Windows 10/11 compatibility, then request administrator approval to create a Windows System Restore point. It will also save the original appearance settings and wallpaper where possible before applying Wippix.' + #13#10 + #13#10 +
     'If the compatibility check or System Restore point creation fails, setup will stop before applying Wippix.' + #13#10 + #13#10 +
     'Important: the Wippix appearance backup and Windows System Restore point are recovery aids, NOT a complete disk image or personal-file backup. Keep important files backed up separately. A full system image is stronger protection.' + #13#10 + #13#10 +
     'Continue with Wippix installation?',
@@ -120,7 +120,7 @@ begin
 
     if not IsUpdateMode() then
     begin
-      WizardForm.StatusLabel.Caption := 'Checking Windows 11 compatibility...';
+      WizardForm.StatusLabel.Caption := 'Checking Windows 10/11 compatibility...';
       Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
         ExpandConstant('{app}\scripts\\Test-WippixCompatibility.ps1') + '"';
   

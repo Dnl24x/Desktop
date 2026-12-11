@@ -5,15 +5,18 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
-        if (args.Length == 6 && args[0] == "--restore-taskbar-on-exit" &&
+        if (args.Length >= 6 && args[0] == "--restore-taskbar-on-exit" &&
             int.TryParse(args[1], out var hostProcessId) &&
             int.TryParse(args[2], out var left) &&
             int.TryParse(args[3], out var top) &&
             int.TryParse(args[4], out var right) &&
             int.TryParse(args[5], out var bottom))
         {
-            TaskbarRecoveryWatchdog.Run(hostProcessId,
-                System.Drawing.Rectangle.FromLTRB(left, top, right, bottom));
+            var extraWorkAreas = args.Length >= 7 ? args[6] : string.Empty;
+            TaskbarRecoveryWatchdog.Run(
+                hostProcessId,
+                System.Drawing.Rectangle.FromLTRB(left, top, right, bottom),
+                extraWorkAreas);
             return;
         }
         using var mutex = new Mutex(
@@ -24,6 +27,7 @@ internal static class Program
         if (!createdNew)
             return;
 
+        Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         ApplicationConfiguration.Initialize();
 
         try

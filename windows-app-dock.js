@@ -9,6 +9,7 @@
   let catalog = [];
   let pinned = [];
   let bridgeAttempts = 0;
+  let catalogAttempts = 0;
   let running = new Set();
   try { pinned = JSON.parse(localStorage.getItem(KEY) || "null") || []; } catch { pinned = []; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(pinned)); } catch {} }
@@ -99,7 +100,17 @@
     }
     bridgeAttempts = 0;
     try {
-      catalog = JSON.parse(await host.GetInstalledAppsJson()) || [];
+      if (typeof host.GetInstalledAppsStateJson === "function") {
+        const state = JSON.parse(await host.GetInstalledAppsStateJson()) || {};
+        if (!state.ready && catalogAttempts++ < 60) {
+          window.setTimeout(init, 350);
+          return;
+        }
+        catalog = Array.isArray(state.apps) ? state.apps : [];
+      } else {
+        catalog = JSON.parse(await host.GetInstalledAppsJson()) || [];
+      }
+      catalogAttempts = 0;
       if (!Array.isArray(catalog)) catalog = [];
       if (localStorage.getItem(KEY) === null) pinned = catalog.filter(app => app.taskbarPinned).map(app => app.id);
       render();

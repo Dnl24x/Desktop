@@ -1,5 +1,5 @@
 # Preflight check for the Wippix Windows desktop host.
-# This checks the declared Windows 11 baseline; it cannot certify runtime behaviour.
+# Supports 64-bit Windows 10 (build 19041+) and Windows 11.
 
 $ErrorActionPreference = 'Stop'
 
@@ -14,8 +14,8 @@ try {
     }
 
     $build = [int]$os.BuildNumber
-    if ($build -lt 22000) {
-        throw "Wippix requires Windows 11. Detected OS build: $build."
+    if ($build -lt 19041) {
+        throw "Wippix requires Windows 10 (build 19041+) or Windows 11. Detected OS build: $build."
     }
 
     $currentVersion = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction Stop
@@ -25,11 +25,11 @@ try {
     Write-Output "Detected Windows build: $build.$ubr"
     Write-Output "Detected Windows display version: $displayVersion"
 
-    if ($displayVersion -eq '26H2' -and $build -ge 26300) {
-        Write-Output 'Windows 11 26H2 detected. The OS meets the Wippix Windows 11 baseline.'
+    if ($build -ge 22000) {
+        Write-Output "Windows 11 ($displayVersion) detected. Supported baseline."
     }
     else {
-        Write-Warning 'Windows 11 detected, but this is not identified as Windows 11 26H2. Runtime compatibility is not confirmed.'
+        Write-Output "Windows 10 ($displayVersion) detected. Supported baseline."
     }
 
     Write-Output 'WIPPIX_COMPATIBILITY_CHECK_PASSED'

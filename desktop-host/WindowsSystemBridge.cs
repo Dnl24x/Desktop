@@ -27,12 +27,43 @@ public sealed class WindowsSystemBridge
     private readonly Dictionary<string, string> _installedAppProcessNames = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _installedAppNames = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _appCatalogLock = new();
-    // Window enumeration can involve many cross-process Win32 calls. Keep it off the
-    // WebView/UI thread and serve the most recent completed snapshot to JavaScript.
+    // Window/app/status scans can involve cross-process Win32 or PowerShell calls.
+    // Keep all heavy work off the WebView/UI thread and serve cached snapshots.
+    private readonly object _installedAppsCacheLock = new();
+    private string _installedAppsJsonCache = "[]";
+    private bool _installedAppsReady;
+    private bool _installedAppsRefreshInProgress;
     private readonly object _runningAppsCacheLock = new();
     private string _runningAppsJsonCache = "[]";
     private DateTime _runningAppsCacheUpdatedUtc = DateTime.MinValue;
     private bool _runningAppsRefreshInProgress;
+    private readonly object _systemStatusCacheLock = new();
+    private string _systemStatusJsonCache = "{}";
+    private DateTime _systemStatusUpdatedUtc = DateTime.MinValue;
+    private bool _systemStatusRefreshInProgress;
+    private readonly object _processesCacheLock = new();
+    private string _processesJsonCache = "[]";
+    private DateTime _processesUpdatedUtc = DateTime.MinValue;
+    private bool _processesRefreshInProgress;
+    private readonly object _defenderCacheLock = new();
+    private string _defenderStatusJsonCache = JsonSerializer.Serialize(new { available = false, pending = true, message = "Checking Windows Defender…" });
+    private bool _defenderReady;
+    private bool _defenderRefreshInProgress;
+    private readonly object _brightnessLock = new();
+    private int? _brightnessPercent;
+    private bool _brightnessSupported;
+    private bool _brightnessChecked;
+    private bool _brightnessQueryInProgress;
+    private int _pendingBrightness = -1;
+    private bool _brightnessWriteInProgress;
+
+    public void WarmUpCaches()
+    {
+        QueueInstalledAppsRefresh();
+        QueueRunningAppsRefresh(force: true);
+        QueueSystemStatusRefresh(force: true);
+        QueueBrightnessRefresh();
+    }
 
     public string BeginUpdateDownload(string installerUrl, string expectedSha256, string version)
     {
@@ -275,6 +306,60 @@ public sealed class WindowsSystemBridge
 
     public string GetInstalledAppsJson()
     {
+        QueueInstalledAppsRefresh();
+        lock (_installedAppsCacheLock)
+            return _installedAppsJsonCache;
+    }
+
+    public string GetInstalledAppsStateJson()
+    {
+        QueueInstalledAppsRefresh();
+        lock (_installedAppsCacheLock)
+            return $"{{\"ready\":{(_installedAppsReady ? "true" : "false")},\"apps\":{_installedAppsJsonCache}}}";
+    }
+
+    public void QueueInstalledAppsRefresh(bool force = false)
+    {
+        lock (_installedAppsCacheLock)
+        {
+            if (_installedAppsRefreshInProgress || (_installedAppsReady && !force))
+                return;
+            _installedAppsRefreshInProgress = true;
+        }
+
+        // WScript.Shell COM shortcut resolution requires an STA thread.
+        var worker = new Thread(() =>
+        {
+            try
+            {
+                var json = BuildInstalledAppsJson();
+                lock (_installedAppsCacheLock)
+                {
+                    _installedAppsJsonCache = json;
+                    _installedAppsReady = true;
+                }
+            }
+            catch
+            {
+                lock (_installedAppsCacheLock)
+                    _installedAppsReady = true;
+            }
+            finally
+            {
+                lock (_installedAppsCacheLock)
+                    _installedAppsRefreshInProgress = false;
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "WippixInstalledAppsScan"
+        };
+        worker.SetApartmentState(ApartmentState.STA);
+        worker.Start();
+    }
+
+    private string BuildInstalledAppsJson()
+    {
         var programFolders = new[]
         {
             Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
@@ -450,6 +535,8 @@ public sealed class WindowsSystemBridge
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
     [DllImport("user32.dll")]
+    private static extern bool IsIconic(IntPtr window);
+    [DllImport("user32.dll")]
     private static extern bool ShowWindowAsync(IntPtr window, int command);
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr window);
@@ -580,7 +667,8 @@ public sealed class WindowsSystemBridge
             string.Equals(match.Title, appName, StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
         if (targetWindow.Handle != IntPtr.Zero)
         {
-            ShowWindowAsync(targetWindow.Handle, SwRestore);
+            if (IsIconic(targetWindow.Handle))
+                ShowWindowAsync(targetWindow.Handle, SwRestore);
             SetForegroundWindow(targetWindow.Handle);
             return true;
         }
@@ -753,8 +841,53 @@ public sealed class WindowsSystemBridge
 
     public string GetSystemStatusJson()
     {
-        // Query the adapter list once; the previous version performed two full
-        // network-interface enumerations on every status refresh.
+        QueueSystemStatusRefresh();
+        lock (_systemStatusCacheLock)
+        {
+            if (_systemStatusUpdatedUtc == DateTime.MinValue)
+                _systemStatusJsonCache = BuildSystemStatusJson();
+            return _systemStatusJsonCache;
+        }
+    }
+
+    private void QueueSystemStatusRefresh(bool force = false)
+    {
+        lock (_systemStatusCacheLock)
+        {
+            if (_systemStatusRefreshInProgress)
+                return;
+            if (!force && DateTime.UtcNow - _systemStatusUpdatedUtc < TimeSpan.FromSeconds(4))
+                return;
+            _systemStatusRefreshInProgress = true;
+        }
+
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var snapshot = BuildSystemStatusJson();
+                lock (_systemStatusCacheLock)
+                {
+                    _systemStatusJsonCache = snapshot;
+                    _systemStatusUpdatedUtc = DateTime.UtcNow;
+                }
+            }
+            catch
+            {
+                // Keep the last good snapshot if a query temporarily fails.
+            }
+            finally
+            {
+                lock (_systemStatusCacheLock)
+                    _systemStatusRefreshInProgress = false;
+            }
+        });
+    }
+
+    private string BuildSystemStatusJson()
+    {
+        QueueBrightnessRefresh();
+
         var interfaces = NetworkInterface.GetAllNetworkInterfaces();
         var wifiConnected = interfaces.Any(item =>
             item.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 &&
@@ -768,6 +901,19 @@ public sealed class WindowsSystemBridge
             : (int)Math.Round(power.BatteryLifePercent * 100);
         var inputLanguage = InputLanguage.CurrentInputLanguage?.Culture?.Name ?? CultureInfo.CurrentCulture.Name;
         var culture = CultureInfo.CurrentCulture;
+        var volumePercent = CoreAudioHelper.TryGetMasterVolume(out var vol, out var muted) ? vol : (int?)null;
+
+        int? brightnessPercent;
+        bool brightnessSupported;
+        lock (_brightnessLock)
+        {
+            brightnessPercent = _brightnessPercent;
+            brightnessSupported = _brightnessSupported;
+        }
+
+        var build = Environment.OSVersion.Version.Build;
+        var osName = build >= 22000 ? "Windows 11" : "Windows 10";
+
         return JsonSerializer.Serialize(new
         {
             wifiConnected,
@@ -775,6 +921,12 @@ public sealed class WindowsSystemBridge
             batteryPercent,
             batteryCharging = power.BatteryChargeStatus.HasFlag(BatteryChargeStatus.Charging),
             hasBattery = batteryPercent.HasValue,
+            masterVolumePercent = volumePercent,
+            masterMuted = muted,
+            brightnessPercent,
+            brightnessSupported,
+            osName,
+            osBuild = build,
             inputLanguage,
             locale = culture.Name,
             datePattern = culture.DateTimeFormat.ShortDatePattern,
@@ -782,6 +934,138 @@ public sealed class WindowsSystemBridge
             timeZone = TimeZoneInfo.Local.StandardName
         });
     }
+
+    public bool SetMasterVolumePercent(int percent)
+    {
+        var clamped = Math.Clamp(percent, 0, 100);
+        var ok = CoreAudioHelper.TrySetMasterVolume(clamped);
+        if (ok)
+            QueueSystemStatusRefresh(force: true);
+        return ok;
+    }
+
+    public bool SetMasterMute(bool muted)
+    {
+        var ok = CoreAudioHelper.TrySetMasterMute(muted);
+        if (ok)
+            QueueSystemStatusRefresh(force: true);
+        return ok;
+    }
+
+    public bool SetBrightnessPercent(int percent)
+    {
+        var clamped = Math.Clamp(percent, 5, 100);
+        lock (_brightnessLock)
+        {
+            _pendingBrightness = clamped;
+            if (_brightnessWriteInProgress)
+                return _brightnessSupported;
+            _brightnessWriteInProgress = true;
+        }
+
+        _ = Task.Run(() =>
+        {
+            while (true)
+            {
+                int target;
+                lock (_brightnessLock)
+                {
+                    target = _pendingBrightness;
+                    _pendingBrightness = -1;
+                    if (target < 0)
+                    {
+                        _brightnessWriteInProgress = false;
+                        return;
+                    }
+                }
+
+                if (DisplayBrightnessHelper.TrySetBrightness(target))
+                {
+                    lock (_brightnessLock)
+                    {
+                        _brightnessPercent = target;
+                        _brightnessSupported = true;
+                        _brightnessChecked = true;
+                    }
+                }
+            }
+        });
+
+        lock (_brightnessLock)
+            return _brightnessSupported;
+    }
+
+    private void QueueBrightnessRefresh()
+    {
+        lock (_brightnessLock)
+        {
+            if (_brightnessQueryInProgress)
+                return;
+            if (_brightnessChecked && !_brightnessSupported)
+                return;
+            _brightnessQueryInProgress = true;
+        }
+
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var supported = DisplayBrightnessHelper.TryGetBrightness(out var percent);
+                lock (_brightnessLock)
+                {
+                    _brightnessSupported = supported;
+                    _brightnessPercent = supported ? percent : null;
+                    _brightnessChecked = true;
+                }
+            }
+            catch
+            {
+                lock (_brightnessLock)
+                    _brightnessChecked = true;
+            }
+            finally
+            {
+                lock (_brightnessLock)
+                    _brightnessQueryInProgress = false;
+            }
+        });
+    }
+
+    public string GetRecycleBinStatusJson()
+    {
+        var info = new ShQueryRbInfo { cbSize = Marshal.SizeOf<ShQueryRbInfo>() };
+        var hr = SHQueryRecycleBin(null, ref info);
+        if (hr != 0)
+            return JsonSerializer.Serialize(new { available = false, itemCount = 0L, sizeBytes = 0L });
+        return JsonSerializer.Serialize(new { available = true, itemCount = info.i64NumItems, sizeBytes = info.i64Size });
+    }
+
+    public void OpenWindowsRecycleBin()
+    {
+        Process.Start(new ProcessStartInfo("explorer.exe", "shell:RecycleBinFolder") { UseShellExecute = true });
+    }
+
+    public bool EmptyWindowsRecycleBin()
+    {
+        const uint SherbNoConfirmation = 0x00000001;
+        const uint SherbNoProgressUi = 0x00000002;
+        const uint SherbNoSound = 0x00000004;
+        return SHEmptyRecycleBin(IntPtr.Zero, null, SherbNoConfirmation | SherbNoProgressUi | SherbNoSound) == 0;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ShQueryRbInfo
+    {
+        public int cbSize;
+        public long i64Size;
+        public long i64NumItems;
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SHQueryRecycleBin(string? rootPath, ref ShQueryRbInfo queryInfo);
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SHEmptyRecycleBin(IntPtr hwnd, string? rootPath, uint flags);
 
     public void OpenWindowsSettings(string page)
     {
@@ -853,12 +1137,61 @@ public sealed class WindowsSystemBridge
 
     public string GetProcessesJson()
     {
+        QueueProcessesRefresh();
+        lock (_processesCacheLock)
+            return _processesJsonCache;
+    }
+
+    public string GetProcessesStateJson()
+    {
+        QueueProcessesRefresh();
+        lock (_processesCacheLock)
+            return $"{{\"ready\":{(_processesUpdatedUtc != DateTime.MinValue ? "true" : "false")},\"processes\":{_processesJsonCache}}}";
+    }
+
+    public void RefreshProcesses() => QueueProcessesRefresh(force: true);
+
+    private void QueueProcessesRefresh(bool force = false)
+    {
+        lock (_processesCacheLock)
+        {
+            if (_processesRefreshInProgress)
+                return;
+            if (!force && DateTime.UtcNow - _processesUpdatedUtc < TimeSpan.FromSeconds(2))
+                return;
+            _processesRefreshInProgress = true;
+        }
+
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var snapshot = BuildProcessesJson();
+                lock (_processesCacheLock)
+                {
+                    _processesJsonCache = snapshot;
+                    _processesUpdatedUtc = DateTime.UtcNow;
+                }
+            }
+            catch
+            {
+                // Retain last valid snapshot.
+            }
+            finally
+            {
+                lock (_processesCacheLock)
+                    _processesRefreshInProgress = false;
+            }
+        });
+    }
+
+    private static string BuildProcessesJson()
+    {
         var processes = Process.GetProcesses()
             .Select(process =>
             {
                 try
                 {
-                    process.Refresh();
                     return new
                     {
                         name = process.ProcessName,
@@ -893,6 +1226,51 @@ public sealed class WindowsSystemBridge
     }
 
     public string GetDefenderStatusJson()
+    {
+        QueueDefenderStatusRefresh();
+        lock (_defenderCacheLock)
+            return _defenderStatusJsonCache;
+    }
+
+    public void RefreshDefenderStatus() => QueueDefenderStatusRefresh(force: true);
+
+    private void QueueDefenderStatusRefresh(bool force = false)
+    {
+        lock (_defenderCacheLock)
+        {
+            if (_defenderRefreshInProgress || (_defenderReady && !force))
+                return;
+            _defenderRefreshInProgress = true;
+        }
+
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var snapshot = BuildDefenderStatusJson();
+                lock (_defenderCacheLock)
+                {
+                    _defenderStatusJsonCache = snapshot;
+                    _defenderReady = true;
+                }
+            }
+            catch (Exception exception)
+            {
+                lock (_defenderCacheLock)
+                {
+                    _defenderStatusJsonCache = Unavailable(exception.Message);
+                    _defenderReady = true;
+                }
+            }
+            finally
+            {
+                lock (_defenderCacheLock)
+                    _defenderRefreshInProgress = false;
+            }
+        });
+    }
+
+    private static string BuildDefenderStatusJson()
     {
         const string command =
             "$s = Get-MpComputerStatus -ErrorAction Stop; " +
@@ -963,4 +1341,356 @@ public sealed class WindowsSystemBridge
 
     private static string Unavailable(string message) =>
         JsonSerializer.Serialize(new { available = false, message });
+}
+
+internal static class CoreAudioHelper
+{
+    private const int DataFlowRender = 0;
+    private const int RoleMultimedia = 1;
+    private const uint ClsCtxAll = 0x17;
+    private static readonly Guid ClsidMMDeviceEnumerator = new("BCDE0395-E52F-467C-8E3D-C4579291692E");
+    private static readonly Guid IidIAudioEndpointVolume = new("5CDF2C82-841E-4546-9722-0CF74078229A");
+
+    public static bool TryGetMasterVolume(out int percent, out bool muted)
+    {
+        percent = 0;
+        muted = false;
+        try
+        {
+            var endpoint = GetDefaultVolumeEndpoint();
+            if (endpoint is null)
+                return false;
+            try
+            {
+                if (endpoint.GetMasterVolumeLevelScalar(out var level) != 0)
+                    return false;
+                if (endpoint.GetMute(out muted) != 0)
+                    muted = false;
+                percent = Math.Clamp((int)Math.Round(level * 100f), 0, 100);
+                return true;
+            }
+            finally
+            {
+                Marshal.ReleaseComObject(endpoint);
+            }
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public static bool TrySetMasterVolume(int percent)
+    {
+        try
+        {
+            var endpoint = GetDefaultVolumeEndpoint();
+            if (endpoint is null)
+                return false;
+            try
+            {
+                var context = Guid.Empty;
+                var scalar = Math.Clamp(percent, 0, 100) / 100f;
+                return endpoint.SetMasterVolumeLevelScalar(scalar, ref context) == 0;
+            }
+            finally
+            {
+                Marshal.ReleaseComObject(endpoint);
+            }
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public static bool TrySetMasterMute(bool muted)
+    {
+        try
+        {
+            var endpoint = GetDefaultVolumeEndpoint();
+            if (endpoint is null)
+                return false;
+            try
+            {
+                var context = Guid.Empty;
+                return endpoint.SetMute(muted, ref context) == 0;
+            }
+            finally
+            {
+                Marshal.ReleaseComObject(endpoint);
+            }
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static IAudioEndpointVolume? GetDefaultVolumeEndpoint()
+    {
+        var enumeratorType = Type.GetTypeFromCLSID(ClsidMMDeviceEnumerator);
+        if (enumeratorType is null)
+            return null;
+
+        var enumeratorObj = Activator.CreateInstance(enumeratorType);
+        if (enumeratorObj is not IMMDeviceEnumerator enumerator)
+            return null;
+
+        try
+        {
+            if (enumerator.GetDefaultAudioEndpoint(DataFlowRender, RoleMultimedia, out var device) != 0 || device is null)
+                return null;
+            try
+            {
+                var iid = IidIAudioEndpointVolume;
+                if (device.Activate(ref iid, ClsCtxAll, IntPtr.Zero, out var endpointObj) != 0)
+                    return null;
+                return endpointObj as IAudioEndpointVolume;
+            }
+            finally
+            {
+                Marshal.ReleaseComObject(device);
+            }
+        }
+        finally
+        {
+            Marshal.ReleaseComObject(enumeratorObj);
+        }
+    }
+
+    [ComImport]
+    [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IMMDeviceEnumerator
+    {
+        [PreserveSig]
+        int EnumAudioEndpoints(int dataFlow, uint stateMask, out IntPtr devices);
+        [PreserveSig]
+        int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice? endpoint);
+        [PreserveSig]
+        int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IMMDevice? device);
+        [PreserveSig]
+        int RegisterEndpointNotificationCallback(IntPtr client);
+        [PreserveSig]
+        int UnregisterEndpointNotificationCallback(IntPtr client);
+    }
+
+    [ComImport]
+    [Guid("D666063F-1587-4E43-81F1-B948E807363F")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IMMDevice
+    {
+        [PreserveSig]
+        int Activate(ref Guid iid, uint clsCtx, IntPtr activationParams, [MarshalAs(UnmanagedType.IUnknown)] out object interfacePtr);
+        [PreserveSig]
+        int OpenPropertyStore(uint stgmAccess, out IntPtr properties);
+        [PreserveSig]
+        int GetId([MarshalAs(UnmanagedType.LPWStr)] out string id);
+        [PreserveSig]
+        int GetState(out uint state);
+    }
+
+    [ComImport]
+    [Guid("5CDF2C82-841E-4546-9722-0CF74078229A")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IAudioEndpointVolume
+    {
+        [PreserveSig]
+        int RegisterControlChangeNotify(IntPtr notify);
+        [PreserveSig]
+        int UnregisterControlChangeNotify(IntPtr notify);
+        [PreserveSig]
+        int GetChannelCount(out uint channelCount);
+        [PreserveSig]
+        int SetMasterVolumeLevel(float levelDb, ref Guid eventContext);
+        [PreserveSig]
+        int SetMasterVolumeLevelScalar(float level, ref Guid eventContext);
+        [PreserveSig]
+        int GetMasterVolumeLevel(out float levelDb);
+        [PreserveSig]
+        int GetMasterVolumeLevelScalar(out float level);
+        [PreserveSig]
+        int SetChannelVolumeLevel(uint channelNumber, float levelDb, ref Guid eventContext);
+        [PreserveSig]
+        int SetChannelVolumeLevelScalar(uint channelNumber, float level, ref Guid eventContext);
+        [PreserveSig]
+        int GetChannelVolumeLevel(uint channelNumber, out float levelDb);
+        [PreserveSig]
+        int GetChannelVolumeLevelScalar(uint channelNumber, out float level);
+        [PreserveSig]
+        int SetMute([MarshalAs(UnmanagedType.Bool)] bool mute, ref Guid eventContext);
+        [PreserveSig]
+        int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
+    }
+}
+
+internal static class DisplayBrightnessHelper
+{
+    public static bool TryGetBrightness(out int percent)
+    {
+        percent = 100;
+        if (TryGetWmiBrightness(out percent))
+            return true;
+        return TryGetDxvaBrightness(out percent);
+    }
+
+    public static bool TrySetBrightness(int percent)
+    {
+        var clamped = Math.Clamp(percent, 5, 100);
+        if (TrySetWmiBrightness(clamped))
+            return true;
+        return TrySetDxvaBrightness(clamped);
+    }
+
+    private static bool TryGetWmiBrightness(out int percent)
+    {
+        percent = 100;
+        try
+        {
+            var output = RunPowerShell(
+                "$b = Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightness -ErrorAction Stop | Select-Object -First 1 -ExpandProperty CurrentBrightness; if ($null -ne $b) { [int]$b }");
+            if (int.TryParse(output, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value))
+            {
+                percent = Math.Clamp(value, 0, 100);
+                return true;
+            }
+        }
+        catch { }
+        return false;
+    }
+
+    private static bool TrySetWmiBrightness(int percent)
+    {
+        try
+        {
+            var output = RunPowerShell(
+                $"$m = Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightnessMethods -ErrorAction Stop | Select-Object -First 1; if ($m) {{ Invoke-CimMethod -InputObject $m -MethodName WmiSetBrightness -Arguments @{{ Timeout = 1; Brightness = {percent} }} | Out-Null; 'OK' }}");
+            return string.Equals(output, "OK", StringComparison.Ordinal);
+        }
+        catch { return false; }
+    }
+
+    private static string RunPowerShell(string script)
+    {
+        using var process = new Process
+        {
+            StartInfo = new ProcessStartInfo
+            {
+                FileName = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.System),
+                    "WindowsPowerShell", "v1.0", "powershell.exe"),
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            }
+        };
+        process.StartInfo.ArgumentList.Add("-NoProfile");
+        process.StartInfo.ArgumentList.Add("-NonInteractive");
+        process.StartInfo.ArgumentList.Add("-Command");
+        process.StartInfo.ArgumentList.Add(script);
+        if (!process.Start())
+            return string.Empty;
+        var outputTask = process.StandardOutput.ReadToEndAsync();
+        if (!process.WaitForExit(5000))
+        {
+            process.Kill(entireProcessTree: true);
+            return string.Empty;
+        }
+        return process.ExitCode == 0 ? outputTask.GetAwaiter().GetResult().Trim() : string.Empty;
+    }
+
+    private static bool TryGetDxvaBrightness(out int percent)
+    {
+        percent = 100;
+        var hMonitor = MonitorFromPoint(new NativePoint { X = 0, Y = 0 }, 1 /* MONITOR_DEFAULTTOPRIMARY */);
+        if (hMonitor == IntPtr.Zero || !GetNumberOfPhysicalMonitorsFromHMONITOR(hMonitor, out var count) || count == 0)
+            return false;
+
+        var monitors = new PhysicalMonitor[count];
+        if (!GetPhysicalMonitorsFromHMONITOR(hMonitor, count, monitors))
+            return false;
+
+        try
+        {
+            foreach (var monitor in monitors)
+            {
+                if (GetMonitorBrightness(monitor.hPhysicalMonitor, out var min, out var current, out var max) && max > min)
+                {
+                    percent = Math.Clamp((int)Math.Round((current - min) * 100.0 / (max - min)), 0, 100);
+                    return true;
+                }
+            }
+            return false;
+        }
+        finally
+        {
+            DestroyPhysicalMonitors(count, monitors);
+        }
+    }
+
+    private static bool TrySetDxvaBrightness(int percent)
+    {
+        var hMonitor = MonitorFromPoint(new NativePoint { X = 0, Y = 0 }, 1 /* MONITOR_DEFAULTTOPRIMARY */);
+        if (hMonitor == IntPtr.Zero || !GetNumberOfPhysicalMonitorsFromHMONITOR(hMonitor, out var count) || count == 0)
+            return false;
+
+        var monitors = new PhysicalMonitor[count];
+        if (!GetPhysicalMonitorsFromHMONITOR(hMonitor, count, monitors))
+            return false;
+
+        var updated = false;
+        try
+        {
+            foreach (var monitor in monitors)
+            {
+                if (GetMonitorBrightness(monitor.hPhysicalMonitor, out var min, out _, out var max) && max > min)
+                {
+                    var target = (uint)Math.Round(min + (max - min) * (percent / 100.0));
+                    if (SetMonitorBrightness(monitor.hPhysicalMonitor, target))
+                        updated = true;
+                }
+            }
+            return updated;
+        }
+        finally
+        {
+            DestroyPhysicalMonitors(count, monitors);
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint { public int X; public int Y; }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct PhysicalMonitor
+    {
+        public IntPtr hPhysicalMonitor;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+        public string szPhysicalMonitorDescription;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromPoint(NativePoint pt, uint flags);
+
+    [DllImport("dxva2.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetNumberOfPhysicalMonitorsFromHMONITOR(IntPtr hMonitor, out uint numberOfPhysicalMonitors);
+
+    [DllImport("dxva2.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetPhysicalMonitorsFromHMONITOR(IntPtr hMonitor, uint physicalMonitorArraySize, [Out] PhysicalMonitor[] physicalMonitorArray);
+
+    [DllImport("dxva2.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DestroyPhysicalMonitors(uint physicalMonitorArraySize, [In] PhysicalMonitor[] physicalMonitorArray);
+
+    [DllImport("dxva2.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetMonitorBrightness(IntPtr hMonitor, out uint minimumBrightness, out uint currentBrightness, out uint maximumBrightness);
+
+    [DllImport("dxva2.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetMonitorBrightness(IntPtr hMonitor, uint newBrightness);
 }

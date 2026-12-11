@@ -10,25 +10,37 @@ namespace WippixDesktopHost;
 
 internal sealed class DesktopLayerForm : Form
 {
-    private const int GwlStyle = -16;
-    private const long WsChild = 0x40000000L;
-    private const long WsPopup = unchecked((long)0x80000000);
-    private const long WsVisible = 0x10000000L;
-    private const long WsClipSiblings = 0x04000000L;
-    private const long WsClipChildren = 0x02000000L;
+    private const int WmSysCommand = 0x0112;
+    private const int WmWindowPosChanging = 0x0046;
+    private const int WmDisplayChange = 0x007E;
+    private const int WmDpiChanged = 0x02E0;
+    private const int ScMinimize = 0xF020;
+
+    private const uint SwpNoSize = 0x0001;
+    private const uint SwpNoMove = 0x0002;
+    private const uint SwpNoZOrder = 0x0004;
     private const uint SwpNoActivate = 0x0010;
-    private const uint SwpFrameChanged = 0x0020;
     private const uint SwpShowWindow = 0x0040;
-    private const uint WmDisplayChange = 0x007E;
     private const int WsExToolWindow = 0x00000080;
+    private const uint GwHwndPrev = 3;
+    private const uint EventSystemForeground = 0x0003;
+    private const uint WineventOutOfContext = 0x0000;
+
+    private static readonly IntPtr HwndTop = IntPtr.Zero;
+    private static readonly IntPtr HwndBottom = new(1);
 
     private readonly WebView2 _webView;
     private readonly WindowsSystemBridge _systemBridge = new();
     private readonly System.Windows.Forms.Timer _desktopIntegrationTimer = new() { Interval = 2000 };
-    private bool _attachedToDesktop;
+    private readonly List<SecondaryDesktopForm> _secondaryBackdrops = new();
+    private readonly List<(Rectangle Monitor, Rectangle WorkArea)> _originalWorkAreas = new();
+    private WinEventDelegate? _foregroundEventCallback;
+    private IntPtr _foregroundEventHook;
+
+    private bool _desktopReady;
     private bool _taskbarHidden;
-    private Rectangle _originalWorkArea;
-    private bool _workAreaCaptured;
+    private bool _workAreasCaptured;
+    private bool _allowZOrderAdjustment;
 
     public DesktopLayerForm()
     {
@@ -37,13 +49,13 @@ internal sealed class DesktopLayerForm : Form
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
         WindowState = FormWindowState.Normal;
-        BackColor = Color.Black;
-        Bounds = new Rectangle(Point.Empty, Screen.PrimaryScreen?.Bounds.Size ?? new Size(1280, 720));
+        BackColor = Color.FromArgb(8, 22, 42);
+        Bounds = MonitorController.GetPrimaryMonitorBounds();
 
         _webView = new WebView2
         {
             Dock = DockStyle.Fill,
-            DefaultBackgroundColor = Color.Black
+            DefaultBackgroundColor = Color.FromArgb(8, 22, 42)
         };
 
         Controls.Add(_webView);
@@ -68,7 +80,14 @@ internal sealed class DesktopLayerForm : Form
 
         try
         {
-            await AttachToWindowsDesktopAsync();
+            // Warm app/system caches on background threads before WebView2 finishes loading
+            // so the UI thread never stalls when the dock initializes.
+            _systemBridge.WarmUpCaches();
+
+            PositionPrimaryDesktopForm();
+            SyncSecondaryBackdrops();
+            InstallForegroundHook();
+            _desktopReady = true;
 
             var desktopDirectory = Path.Combine(AppContext.BaseDirectory, "desktop");
             var indexFile = Path.Combine(desktopDirectory, "index.html");
@@ -120,7 +139,6 @@ internal sealed class DesktopLayerForm : Form
         }
     }
 
-
     private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
         try
@@ -146,12 +164,24 @@ internal sealed class DesktopLayerForm : Form
         Process? watchdog = null;
         try
         {
-            if (!TaskbarController.TryGetWorkArea(out _originalWorkArea))
-                throw new InvalidOperationException("Windows did not return the original desktop work area.");
-            _workAreaCaptured = true;
+            var monitors = MonitorController.GetMonitors();
+            if (monitors.Count == 0)
+                throw new InvalidOperationException("Windows did not return any display work area.");
+
+            _originalWorkAreas.Clear();
+            foreach (var monitor in monitors)
+                _originalWorkAreas.Add((monitor.Bounds, monitor.WorkArea));
+            _workAreasCaptured = true;
+
+            var primary = monitors.FirstOrDefault(m => m.IsPrimary);
+            var primaryWork = primary.WorkArea.Width > 0 ? primary.WorkArea : monitors[0].WorkArea;
+            var extraWorkArg = string.Join(";",
+                monitors
+                    .Where(m => m.WorkArea != primaryWork)
+                    .Select(m => $"{m.WorkArea.Left},{m.WorkArea.Top},{m.WorkArea.Right},{m.WorkArea.Bottom}"));
 
             var startInfo = new ProcessStartInfo(Application.ExecutablePath,
-                $"--restore-taskbar-on-exit {Environment.ProcessId} {_originalWorkArea.Left} {_originalWorkArea.Top} {_originalWorkArea.Right} {_originalWorkArea.Bottom}")
+                $"--restore-taskbar-on-exit {Environment.ProcessId} {primaryWork.Left} {primaryWork.Top} {primaryWork.Right} {primaryWork.Bottom} \"{extraWorkArg}\"")
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -166,27 +196,32 @@ internal sealed class DesktopLayerForm : Form
             if (watchdog.HasExited)
                 throw new InvalidOperationException("The taskbar recovery monitor did not stay running.");
 
-            var fullScreen = Screen.PrimaryScreen?.Bounds ?? SystemInformation.VirtualScreen;
-            if (!TaskbarController.SetWorkArea(fullScreen))
-                throw new InvalidOperationException("Windows refused to expand the desktop work area.");
-
-            // Resize only maximized top-level app windows that still end at the
-            // old taskbar boundary. Async positioning avoids blocking Wippix's UI
-            // thread and does not restore/minimize/re-maximize the user's windows.
-            TaskbarController.ExpandMaximizedWindows(_originalWorkArea, fullScreen);
-
+            // Hide the taskbar before updating work areas so Explorer doesn't immediately reclaim space.
             if (TaskbarController.SetVisible(false) == 0)
                 throw new InvalidOperationException("Windows did not expose its taskbar window to Wippix.");
+
+            foreach (var monitor in monitors)
+            {
+                if (monitor.WorkArea != monitor.Bounds &&
+                    !TaskbarController.SetWorkArea(monitor.Bounds))
+                {
+                    throw new InvalidOperationException("Windows refused to expand the desktop work area.");
+                }
+            }
+
+            // Re-maximize pre-existing zoomed windows once via native SW_RESTORE + SW_MAXIMIZE
+            // so custom-framed browsers (Chrome/Edge) recalculate MINMAXINFO with zero top gap.
+            TaskbarController.RefitPreExistingMaximizedWindows(
+                monitors,
+                new HashSet<IntPtr>(GetOwnWindowHandles()));
 
             _taskbarHidden = true;
             _desktopIntegrationTimer.Tick += (_, _) => MaintainDesktopIntegration();
             _desktopIntegrationTimer.Start();
-
         }
         catch (Exception exception)
         {
-            if (_workAreaCaptured)
-                TaskbarController.SetWorkArea(_originalWorkArea);
+            RestoreCapturedWorkAreas();
             TaskbarController.SetVisible(true);
             if (watchdog is { HasExited: false })
             {
@@ -207,32 +242,190 @@ internal sealed class DesktopLayerForm : Form
         if (!_taskbarHidden || IsDisposed || !IsHandleCreated)
             return;
 
-        var fullScreen = Screen.PrimaryScreen?.Bounds ?? SystemInformation.VirtualScreen;
-        if (!TaskbarController.TryGetWorkArea(out var currentWorkArea) ||
-            currentWorkArea != fullScreen)
+        if (WindowState == FormWindowState.Minimized)
+            WindowState = FormWindowState.Normal;
+
+        EnsureDesktopLayerZOrder();
+        foreach (var backdrop in _secondaryBackdrops)
+            backdrop.EnsureDesktopLayerZOrder();
+
+        var monitors = MonitorController.GetMonitors();
+        foreach (var monitor in monitors)
         {
-            TaskbarController.SetWorkArea(fullScreen);
+            if (monitor.WorkArea != monitor.Bounds)
+                TaskbarController.SetWorkArea(monitor.Bounds);
         }
 
-        // Recheck against the original taskbar edge, not the already-expanded
-        // work area. This catches maximized windows that retained their old
-        // visible bottom edge after the first work-area change.
-        if (_workAreaCaptured)
-            TaskbarController.ExpandMaximizedWindows(_originalWorkArea, fullScreen);
-
-        // Only issue SW_HIDE if Explorer actually made a taskbar window visible.
         TaskbarController.SetVisible(false);
+    }
+
+    private void RestoreCapturedWorkAreas()
+    {
+        if (!_workAreasCaptured)
+            return;
+
+        foreach (var (_, workArea) in _originalWorkAreas)
+        {
+            if (workArea.Width > 0 && workArea.Height > 0)
+                TaskbarController.SetWorkArea(workArea);
+        }
+    }
+
+    private IEnumerable<IntPtr> GetOwnWindowHandles()
+    {
+        if (IsHandleCreated)
+            yield return Handle;
+        foreach (var backdrop in _secondaryBackdrops)
+        {
+            if (backdrop.IsHandleCreated)
+                yield return backdrop.Handle;
+        }
+    }
+
+    private void PositionPrimaryDesktopForm()
+    {
+        if (!IsHandleCreated)
+            return;
+
+        var bounds = MonitorController.GetPrimaryMonitorBounds();
+        _allowZOrderAdjustment = true;
+        try
+        {
+            SetWindowPos(
+                Handle,
+                HwndBottom,
+                bounds.Left,
+                bounds.Top,
+                bounds.Width,
+                bounds.Height,
+                SwpNoActivate | SwpShowWindow);
+        }
+        finally
+        {
+            _allowZOrderAdjustment = false;
+        }
+    }
+
+    private void SyncSecondaryBackdrops()
+    {
+        var secondaryMonitors = MonitorController.GetMonitors()
+            .Where(m => !m.IsPrimary)
+            .ToList();
+
+        while (_secondaryBackdrops.Count > secondaryMonitors.Count)
+        {
+            var last = _secondaryBackdrops[^1];
+            _secondaryBackdrops.RemoveAt(_secondaryBackdrops.Count - 1);
+            last.Close();
+            last.Dispose();
+        }
+
+        for (var i = 0; i < secondaryMonitors.Count; i++)
+        {
+            var bounds = secondaryMonitors[i].Bounds;
+            if (i >= _secondaryBackdrops.Count)
+            {
+                var backdrop = new SecondaryDesktopForm(bounds);
+                _secondaryBackdrops.Add(backdrop);
+                backdrop.Show();
+            }
+            else
+            {
+                _secondaryBackdrops[i].UpdateBounds(bounds);
+            }
+        }
+    }
+
+    private void EnsureDesktopLayerZOrder()
+    {
+        if (!IsHandleCreated)
+            return;
+
+        var desktopHost = FindNativeDesktopWindow();
+        if (desktopHost != IntPtr.Zero && IsWindowAbove(desktopHost, Handle))
+        {
+            var insertAfter = GetWindow(desktopHost, GwHwndPrev);
+            if (insertAfter == Handle)
+                return;
+
+            _allowZOrderAdjustment = true;
+            try
+            {
+                SetWindowPos(
+                    Handle,
+                    insertAfter != IntPtr.Zero ? insertAfter : HwndTop,
+                    0, 0, 0, 0,
+                    SwpNoMove | SwpNoSize | SwpNoActivate);
+            }
+            finally
+            {
+                _allowZOrderAdjustment = false;
+            }
+        }
+    }
+
+    internal static IntPtr FindNativeDesktopWindow()
+    {
+        var progman = FindWindow("Progman", null);
+        if (progman != IntPtr.Zero && FindWindowEx(progman, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero)
+            return progman;
+
+        var worker = IntPtr.Zero;
+        while (true)
+        {
+            worker = FindWindowEx(IntPtr.Zero, worker, "WorkerW", null);
+            if (worker == IntPtr.Zero)
+                break;
+
+            if (FindWindowEx(worker, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero)
+                return worker;
+        }
+
+        return progman;
+    }
+
+    internal static bool IsWindowAbove(IntPtr target, IntPtr reference)
+    {
+        var current = GetWindow(reference, GwHwndPrev);
+        var steps = 0;
+        while (current != IntPtr.Zero && steps++ < 512)
+        {
+            if (current == target)
+                return true;
+            current = GetWindow(current, GwHwndPrev);
+        }
+        return false;
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
+        if (_foregroundEventHook != IntPtr.Zero)
+        {
+            UnhookWinEvent(_foregroundEventHook);
+            _foregroundEventHook = IntPtr.Zero;
+        }
+        _foregroundEventCallback = null;
+
         _desktopIntegrationTimer.Stop();
         _desktopIntegrationTimer.Dispose();
-        if (_workAreaCaptured)
+
+        foreach (var backdrop in _secondaryBackdrops)
         {
-            TaskbarController.SetWorkArea(_originalWorkArea);
-            _workAreaCaptured = false;
+            try
+            {
+                backdrop.Close();
+                backdrop.Dispose();
+            }
+            catch { }
         }
+        _secondaryBackdrops.Clear();
+
+        if (_workAreasCaptured)
+        {
+            RestoreCapturedWorkAreas();
+            _workAreasCaptured = false;
+        }
+
         if (_taskbarHidden)
         {
             TaskbarController.SetVisible(true);
@@ -269,80 +462,130 @@ internal sealed class DesktopLayerForm : Form
         }
     }
 
-    private async Task AttachToWindowsDesktopAsync()
-    {
-        var progman = IntPtr.Zero;
-
-        // Explorer may still be starting when Windows launches the per-user startup entry.
-        for (var attempt = 0; attempt < 20 && progman == IntPtr.Zero; attempt++)
-        {
-            progman = FindWindow("Progman", null);
-            if (progman == IntPtr.Zero)
-                await Task.Delay(500);
-        }
-
-        if (progman == IntPtr.Zero)
-            throw new InvalidOperationException("Windows did not expose the desktop host window after waiting for Explorer to start.");
-
-        var style = GetWindowLongPtr(Handle, GwlStyle).ToInt64();
-        style &= ~WsPopup;
-        style |= WsChild | WsVisible | WsClipSiblings | WsClipChildren;
-        SetWindowLongPtr(Handle, GwlStyle, new IntPtr(style));
-
-        SetParent(Handle, progman);
-
-        var size = Screen.PrimaryScreen?.Bounds.Size ?? SystemInformation.PrimaryMonitorSize;
-        if (!SetWindowPos(
-                Handle,
-                new IntPtr(0),
-                0,
-                0,
-                size.Width,
-                size.Height,
-                SwpNoActivate | SwpFrameChanged | SwpShowWindow))
-            throw new InvalidOperationException("Windows refused to attach the Wippix desktop layer.");
-
-        _attachedToDesktop = true;
-    }
-
     protected override void WndProc(ref Message message)
     {
+        if (message.Msg == WmSysCommand &&
+            (message.WParam.ToInt64() & 0xFFF0) == ScMinimize)
+        {
+            return;
+        }
+
+        if (message.Msg == WmWindowPosChanging &&
+            !_allowZOrderAdjustment &&
+            message.LParam != IntPtr.Zero)
+        {
+            var wp = Marshal.PtrToStructure<WindowPos>(message.LParam);
+            if ((wp.flags & SwpNoZOrder) == 0)
+            {
+                // Keep Wippix below normal application windows even when clicked/focused.
+                wp.hwndInsertAfter = HwndBottom;
+                Marshal.StructureToPtr(wp, message.LParam, fDeleteOld: false);
+            }
+        }
+
         base.WndProc(ref message);
 
-        if (message.Msg == WmDisplayChange && _attachedToDesktop && !IsDisposed)
+        if ((message.Msg == WmDisplayChange || message.Msg == WmDpiChanged) &&
+            _desktopReady && !IsDisposed)
         {
             BeginInvoke(new Action(() =>
             {
-                var bounds = Screen.PrimaryScreen?.Bounds ?? new Rectangle(Point.Empty, SystemInformation.PrimaryMonitorSize);
-                SetWindowPos(
-                    Handle,
-                    new IntPtr(0),
-                    bounds.Left,
-                    bounds.Top,
-                    bounds.Width,
-                    bounds.Height,
-                    SwpNoActivate | SwpShowWindow);
+                if (IsDisposed)
+                    return;
+
+                PositionPrimaryDesktopForm();
+                SyncSecondaryBackdrops();
+
                 if (_taskbarHidden)
-                    TaskbarController.SetWorkArea(bounds);
+                {
+                    foreach (var monitor in MonitorController.GetMonitors())
+                    {
+                        if (monitor.WorkArea != monitor.Bounds)
+                            TaskbarController.SetWorkArea(monitor.Bounds);
+                    }
+                    TaskbarController.SetVisible(false);
+                }
             }));
         }
+    }
+
+    private void InstallForegroundHook()
+    {
+        if (_foregroundEventHook != IntPtr.Zero)
+            return;
+
+        _foregroundEventCallback = (_, _, _, _, _, _, _) =>
+        {
+            if (IsDisposed || !IsHandleCreated)
+                return;
+
+            BeginInvoke(new Action(() =>
+            {
+                if (IsDisposed || !IsHandleCreated)
+                    return;
+                EnsureDesktopLayerZOrder();
+                foreach (var backdrop in _secondaryBackdrops)
+                    backdrop.EnsureDesktopLayerZOrder();
+            }));
+        };
+
+        _foregroundEventHook = SetWinEventHook(
+            EventSystemForeground,
+            EventSystemForeground,
+            IntPtr.Zero,
+            _foregroundEventCallback,
+            0,
+            0,
+            WineventOutOfContext);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WindowPos
+    {
+        public IntPtr hwnd;
+        public IntPtr hwndInsertAfter;
+        public int x;
+        public int y;
+        public int cx;
+        public int cy;
+        public uint flags;
     }
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr FindWindow(string className, string? windowName);
 
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern IntPtr SetParent(IntPtr child, IntPtr newParent);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr childAfter, string className, string? windowName);
 
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)]
-    private static extern IntPtr GetWindowLongPtr(IntPtr window, int index);
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetWindow(IntPtr window, uint command);
 
-    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
-    private static extern IntPtr SetWindowLongPtr(IntPtr window, int index, IntPtr value);
+    private delegate void WinEventDelegate(
+        IntPtr hWinEventHook,
+        uint eventType,
+        IntPtr hwnd,
+        int idObject,
+        int idChild,
+        uint dwEventThread,
+        uint dwmsEventTime);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SetWinEventHook(
+        uint eventMin,
+        uint eventMax,
+        IntPtr hmodWinEventProc,
+        WinEventDelegate lpfnWinEventProc,
+        uint idProcess,
+        uint idThread,
+        uint dwFlags);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool UnhookWinEvent(IntPtr hWinEventHook);
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SetWindowPos(
+    internal static extern bool SetWindowPos(
         IntPtr window,
         IntPtr insertAfter,
         int x,
@@ -352,52 +595,255 @@ internal sealed class DesktopLayerForm : Form
         uint flags);
 }
 
+internal sealed class SecondaryDesktopForm : Form
+{
+    private const int WmSysCommand = 0x0112;
+    private const int WmWindowPosChanging = 0x0046;
+    private const int ScMinimize = 0xF020;
+    private const uint SwpNoSize = 0x0001;
+    private const uint SwpNoMove = 0x0002;
+    private const uint SwpNoZOrder = 0x0004;
+    private const uint SwpNoActivate = 0x0010;
+    private const uint SwpShowWindow = 0x0040;
+    private const int WsExToolWindow = 0x00000080;
+    private const uint GwHwndPrev = 3;
+
+    private static readonly IntPtr HwndTop = IntPtr.Zero;
+    private static readonly IntPtr HwndBottom = new(1);
+    private bool _allowZOrderAdjustment;
+
+    public SecondaryDesktopForm(Rectangle bounds)
+    {
+        Text = "Wippix Desktop Backdrop";
+        FormBorderStyle = FormBorderStyle.None;
+        ShowInTaskbar = false;
+        StartPosition = FormStartPosition.Manual;
+        WindowState = FormWindowState.Normal;
+        BackColor = Color.FromArgb(8, 22, 42);
+        Bounds = bounds;
+    }
+
+    protected override bool ShowWithoutActivation => true;
+
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            var parameters = base.CreateParams;
+            parameters.ExStyle |= WsExToolWindow;
+            return parameters;
+        }
+    }
+
+    public void UpdateBounds(Rectangle bounds)
+    {
+        if (!IsHandleCreated)
+            return;
+
+        _allowZOrderAdjustment = true;
+        try
+        {
+            DesktopLayerForm.SetWindowPos(
+                Handle,
+                HwndBottom,
+                bounds.Left,
+                bounds.Top,
+                bounds.Width,
+                bounds.Height,
+                SwpNoActivate | SwpShowWindow);
+        }
+        finally
+        {
+            _allowZOrderAdjustment = false;
+        }
+    }
+
+    public void EnsureDesktopLayerZOrder()
+    {
+        if (!IsHandleCreated)
+            return;
+
+        if (WindowState == FormWindowState.Minimized)
+            WindowState = FormWindowState.Normal;
+
+        var desktopHost = DesktopLayerForm.FindNativeDesktopWindow();
+        if (desktopHost != IntPtr.Zero && DesktopLayerForm.IsWindowAbove(desktopHost, Handle))
+        {
+            var insertAfter = GetWindow(desktopHost, GwHwndPrev);
+            if (insertAfter == Handle)
+                return;
+
+            _allowZOrderAdjustment = true;
+            try
+            {
+                DesktopLayerForm.SetWindowPos(
+                    Handle,
+                    insertAfter != IntPtr.Zero ? insertAfter : HwndTop,
+                    0, 0, 0, 0,
+                    SwpNoMove | SwpNoSize | SwpNoActivate);
+            }
+            finally
+            {
+                _allowZOrderAdjustment = false;
+            }
+        }
+    }
+
+    protected override void WndProc(ref Message message)
+    {
+        if (message.Msg == WmSysCommand &&
+            (message.WParam.ToInt64() & 0xFFF0) == ScMinimize)
+        {
+            return;
+        }
+
+        if (message.Msg == WmWindowPosChanging &&
+            !_allowZOrderAdjustment &&
+            message.LParam != IntPtr.Zero)
+        {
+            var wp = Marshal.PtrToStructure<WindowPos>(message.LParam);
+            if ((wp.flags & SwpNoZOrder) == 0)
+            {
+                wp.hwndInsertAfter = HwndBottom;
+                Marshal.StructureToPtr(wp, message.LParam, fDeleteOld: false);
+            }
+        }
+
+        base.WndProc(ref message);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WindowPos
+    {
+        public IntPtr hwnd;
+        public IntPtr hwndInsertAfter;
+        public int x;
+        public int y;
+        public int cx;
+        public int cy;
+        public uint flags;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetWindow(IntPtr window, uint command);
+}
+
+internal readonly record struct MonitorDetails(
+    IntPtr Handle,
+    Rectangle Bounds,
+    Rectangle WorkArea,
+    bool IsPrimary);
+
+internal static class MonitorController
+{
+    private const uint MonitorInfoPrimary = 0x00000001;
+    private const uint MonitorDefaultToNearest = 0x00000002;
+
+    public static List<MonitorDetails> GetMonitors()
+    {
+        var list = new List<MonitorDetails>();
+        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr hMonitor, IntPtr _, ref NativeRect _, IntPtr _) =>
+        {
+            var info = new MonitorInfo { cbSize = Marshal.SizeOf<MonitorInfo>() };
+            if (GetMonitorInfo(hMonitor, ref info))
+            {
+                var bounds = Rectangle.FromLTRB(info.rcMonitor.Left, info.rcMonitor.Top, info.rcMonitor.Right, info.rcMonitor.Bottom);
+                var work = Rectangle.FromLTRB(info.rcWork.Left, info.rcWork.Top, info.rcWork.Right, info.rcWork.Bottom);
+                list.Add(new MonitorDetails(hMonitor, bounds, work, (info.dwFlags & MonitorInfoPrimary) != 0));
+            }
+            return true;
+        }, IntPtr.Zero);
+        return list;
+    }
+
+    public static Rectangle GetPrimaryMonitorBounds()
+    {
+        var monitors = GetMonitors();
+        var primary = monitors.FirstOrDefault(m => m.IsPrimary);
+        if (primary.Bounds.Width > 0 && primary.Bounds.Height > 0)
+            return primary.Bounds;
+        if (monitors.Count > 0)
+            return monitors[0].Bounds;
+        return Screen.PrimaryScreen?.Bounds ?? new Rectangle(0, 0, 1280, 720);
+    }
+
+    public static bool TryGetMonitorForWindow(IntPtr window, out MonitorDetails details)
+    {
+        var hMonitor = MonitorFromWindow(window, MonitorDefaultToNearest);
+        if (hMonitor != IntPtr.Zero)
+        {
+            var info = new MonitorInfo { cbSize = Marshal.SizeOf<MonitorInfo>() };
+            if (GetMonitorInfo(hMonitor, ref info))
+            {
+                var bounds = Rectangle.FromLTRB(info.rcMonitor.Left, info.rcMonitor.Top, info.rcMonitor.Right, info.rcMonitor.Bottom);
+                var work = Rectangle.FromLTRB(info.rcWork.Left, info.rcWork.Top, info.rcWork.Right, info.rcWork.Bottom);
+                details = new MonitorDetails(hMonitor, bounds, work, (info.dwFlags & MonitorInfoPrimary) != 0);
+                return true;
+            }
+        }
+        details = default;
+        return false;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct NativeRect { public int Left; public int Top; public int Right; public int Bottom; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo
+    {
+        public int cbSize;
+        public NativeRect rcMonitor;
+        public NativeRect rcWork;
+        public uint dwFlags;
+    }
+
+    private delegate bool MonitorEnumProc(IntPtr hMonitor, IntPtr hdcMonitor, ref NativeRect lprcMonitor, IntPtr dwData);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool EnumDisplayMonitors(IntPtr hdc, IntPtr lprcClip, MonitorEnumProc callback, IntPtr dwData);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MonitorInfo info);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
+}
+
 internal static class TaskbarController
 {
     private const int SwHide = 0;
+    private const int SwShowNormal = 1;
+    private const int SwShowMaximized = 3;
     private const int SwShow = 5;
-    private const uint SpiGetWorkArea = 0x0030;
     private const uint SpiSetWorkArea = 0x002F;
     private const uint SpifSendChange = 0x0002;
-    private const uint WmSettingChange = 0x001A;
-    private const uint SmtoAbortIfHung = 0x0002;
-
-    public static bool TryGetWorkArea(out Rectangle area)
-    {
-        area = Rectangle.Empty;
-        if (!SystemParametersInfoGetWorkArea(SpiGetWorkArea, 0, out NativeRect rect, 0))
-            return false;
-        area = Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
-        return area.Width > 0 && area.Height > 0;
-    }
 
     public static bool SetWorkArea(Rectangle area)
     {
         if (area.Width <= 0 || area.Height <= 0)
             return false;
-        var rect = new NativeRect { Left = area.Left, Top = area.Top, Right = area.Right, Bottom = area.Bottom };
-        if (!SystemParametersInfoSetWorkArea(SpiSetWorkArea, 0, ref rect, SpifSendChange))
-            return false;
-        var settingName = Marshal.StringToHGlobalUni("WorkArea");
-        try
+        var rect = new MonitorController.NativeRect
         {
-            SendMessageTimeout(new IntPtr(0xffff), WmSettingChange, IntPtr.Zero,
-                settingName, SmtoAbortIfHung, 1000, out _);
-        }
-        finally { Marshal.FreeHGlobal(settingName); }
-        return true;
+            Left = area.Left,
+            Top = area.Top,
+            Right = area.Right,
+            Bottom = area.Bottom
+        };
+        return SystemParametersInfoSetWorkArea(SpiSetWorkArea, 0, ref rect, SpifSendChange);
     }
 
-    public static int ExpandMaximizedWindows(Rectangle previousWorkArea, Rectangle fullScreen)
+    public static int RefitPreExistingMaximizedWindows(
+        IReadOnlyList<MonitorDetails> previousMonitors,
+        IReadOnlySet<IntPtr> ignoredHandles)
     {
-        var extraHeight = fullScreen.Bottom - previousWorkArea.Bottom;
-        if (extraHeight <= 0)
-            return 0;
+        var previousByHandle = previousMonitors.ToDictionary(m => m.Handle);
+        var toRefit = new List<IntPtr>();
 
-        var adjusted = 0;
         EnumWindows((window, _) =>
         {
-            if (!IsWindowVisible(window) || !IsZoomed(window))
+            if (ignoredHandles.Contains(window) || !IsWindowVisible(window) || !IsZoomed(window))
                 return true;
 
             var className = new StringBuilder(128);
@@ -408,48 +854,56 @@ internal static class TaskbarController
                     return true;
             }
 
-            // GetWindowRect includes invisible resize borders and is DPI-virtualized.
-            // DWM_EXTENDED_FRAME_BOUNDS gives the actual visible frame in screen pixels.
-            if (!TryGetVisibleFrameBounds(window, out var bounds))
+            if (!MonitorController.TryGetMonitorForWindow(window, out var currentMonitor))
                 return true;
 
-            // DWM visible bounds are used only to detect the old taskbar edge.
-            // SetWindowPos must receive GetWindowRect's outer bounds, including
-            // invisible resize borders. Passing DWM bounds here can leave a
-            // visible strip at the bottom of maximized Chrome windows.
-            if (Math.Abs(bounds.Bottom - previousWorkArea.Bottom) > 16 ||
-                bounds.Top < fullScreen.Top ||
-                bounds.Top >= fullScreen.Bottom)
+            var oldWorkArea = previousByHandle.TryGetValue(currentMonitor.Handle, out var prev)
+                ? prev.WorkArea
+                : currentMonitor.WorkArea;
+
+            if (oldWorkArea.Bottom >= currentMonitor.Bounds.Bottom - 8)
                 return true;
 
-            if (!GetWindowRect(window, out var outerRect))
+            if (!TryGetVisibleFrameBounds(window, out var visibleBounds))
                 return true;
 
-            var outer = Rectangle.FromLTRB(outerRect.Left, outerRect.Top, outerRect.Right, outerRect.Bottom);
-            var extraHeight = fullScreen.Bottom - previousWorkArea.Bottom;
-            var targetHeight = outer.Height + extraHeight;
-            if (targetHeight <= outer.Height)
-                return true;
-
-            const uint flags = 0x0004 /* SWP_NOZORDER */ |
-                               0x0010 /* SWP_NOACTIVATE */ |
-                               0x0020 /* SWP_FRAMECHANGED */ |
-                               0x0200 /* SWP_NOOWNERZORDER */ |
-                               0x4000 /* SWP_ASYNCWINDOWPOS */;
-            if (SetWindowPos(window, IntPtr.Zero, outer.Left, outer.Top,
-                outer.Width, targetHeight, flags))
-                adjusted++;
+            if (Math.Abs(visibleBounds.Bottom - oldWorkArea.Bottom) <= 16 &&
+                visibleBounds.Bottom < currentMonitor.Bounds.Bottom - 8)
+            {
+                toRefit.Add(window);
+            }
 
             return true;
         }, IntPtr.Zero);
+
+        if (toRefit.Count == 0)
+            return 0;
+
+        var previousForeground = GetForegroundWindow();
+        var adjusted = 0;
+
+        foreach (var window in toRefit)
+        {
+            if (!IsWindowVisible(window) || !IsZoomed(window))
+                continue;
+
+            // Let Windows recalculate MINMAXINFO and WM_NCCALCSIZE natively against
+            // the updated monitor work area instead of forcing SWP_FRAMECHANGED bounds.
+            if (ShowWindowAsync(window, SwShowNormal))
+            {
+                ShowWindowAsync(window, SwShowMaximized);
+                adjusted++;
+            }
+        }
+
+        if (previousForeground != IntPtr.Zero && !ignoredHandles.Contains(previousForeground))
+            SetForegroundWindow(previousForeground);
 
         return adjusted;
     }
 
     public static int SetVisible(bool visible)
     {
-        // Find taskbar windows by class instead of enumerating every top-level
-        // application window on each desktop-integration timer tick.
         var count = 0;
         foreach (var className in new[] { "Shell_TrayWnd", "Shell_SecondaryTrayWnd" })
         {
@@ -469,19 +923,9 @@ internal static class TaskbarController
         return count;
     }
 
-    [StructLayout(LayoutKind.Sequential)]
-    private struct NativeRect { public int Left; public int Top; public int Right; public int Bottom; }
-
     [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SystemParametersInfoGetWorkArea(uint action, uint param, out NativeRect value, uint flags);
-
-    [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SystemParametersInfoSetWorkArea(uint action, uint param, ref NativeRect value, uint flags);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr wParam, IntPtr lParam, uint flags, uint timeout, out IntPtr result);
+    private static extern bool SystemParametersInfoSetWorkArea(uint action, uint param, ref MonitorController.NativeRect value, uint flags);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -499,17 +943,28 @@ internal static class TaskbarController
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ShowWindowAsync(IntPtr window, int command);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool IsWindowVisible(IntPtr window);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool IsZoomed(IntPtr window);
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(IntPtr window);
+
     private static bool TryGetVisibleFrameBounds(IntPtr window, out Rectangle bounds)
     {
         bounds = Rectangle.Empty;
         if (DwmGetWindowAttribute(window, 9 /* DWMWA_EXTENDED_FRAME_BOUNDS */,
-            out NativeRect rect, Marshal.SizeOf<NativeRect>()) == 0)
+            out MonitorController.NativeRect rect, Marshal.SizeOf<MonitorController.NativeRect>()) == 0)
         {
             bounds = Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
             return bounds.Width > 0 && bounds.Height > 0;
@@ -523,23 +978,18 @@ internal static class TaskbarController
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetWindowRect(IntPtr window, out NativeRect rect);
+    private static extern bool GetWindowRect(IntPtr window, out MonitorController.NativeRect rect);
 
     [DllImport("dwmapi.dll", PreserveSig = true)]
     private static extern int DwmGetWindowAttribute(
-        IntPtr window, int attribute, out NativeRect value, int valueSize);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SetWindowPos(
-        IntPtr window, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
+        IntPtr window, int attribute, out MonitorController.NativeRect value, int valueSize);
 
     private delegate bool EnumWindowsCallback(IntPtr window, IntPtr lParam);
 }
 
 internal static class TaskbarRecoveryWatchdog
 {
-    public static void Run(int hostProcessId, Rectangle originalWorkArea)
+    public static void Run(int hostProcessId, Rectangle primaryWorkArea, string extraWorkAreas = "")
     {
         try
         {
@@ -552,10 +1002,28 @@ internal static class TaskbarRecoveryWatchdog
         }
         finally
         {
-            if (originalWorkArea.Width > 0 && originalWorkArea.Height > 0)
-                TaskbarController.SetWorkArea(originalWorkArea);
+            if (primaryWorkArea.Width > 0 && primaryWorkArea.Height > 0)
+                TaskbarController.SetWorkArea(primaryWorkArea);
+
+            if (!string.IsNullOrWhiteSpace(extraWorkAreas))
+            {
+                foreach (var segment in extraWorkAreas.Split(';', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var parts = segment.Split(',');
+                    if (parts.Length == 4 &&
+                        int.TryParse(parts[0], out var l) &&
+                        int.TryParse(parts[1], out var t) &&
+                        int.TryParse(parts[2], out var r) &&
+                        int.TryParse(parts[3], out var b))
+                    {
+                        var area = Rectangle.FromLTRB(l, t, r, b);
+                        if (area.Width > 0 && area.Height > 0)
+                            TaskbarController.SetWorkArea(area);
+                    }
+                }
+            }
+
             TaskbarController.SetVisible(true);
         }
     }
 }
-
