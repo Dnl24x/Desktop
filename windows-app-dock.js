@@ -16,7 +16,7 @@
   function makeButton(app) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "dock-app windows-installed-app" + (running.has(app.id) && !pinned.includes(app.id) ? " is-running" : "");
+    button.className = "dock-app windows-installed-app" + (running.has(app.id) ? " is-running" : "");
     button.dataset.windowsAppId = app.id;
     button.title = app.name + (pinned.includes(app.id) ? " · Right-click to remove from Wippix dock" : " · Currently running");
     button.setAttribute("aria-label", "Launch " + app.name);

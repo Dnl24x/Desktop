@@ -5,6 +5,11 @@ using System.Text;
 
 namespace WippixDesktopHost;
 
+/// <summary>
+/// Draws Wippix's three round window controls on the top-RIGHT of the foreground Windows
+/// window, directly over the native square minimise / maximise / close buttons.
+/// The cover is painted with the title bar's own colour so it reads as a native replacement.
+/// </summary>
 internal sealed class WindowControlsOverlayManager : IDisposable
 {
     private const int WmSysCommand = 0x0112;
@@ -19,11 +24,16 @@ internal sealed class WindowControlsOverlayManager : IDisposable
     private const long WsSysMenu = 0x00080000L;
     private const long WsThickFrame = 0x00040000L;
 
+    // Native Windows caption buttons: 3 buttons x 46 px wide, 32 px tall at 100% scaling.
+    private const int NativeSlotWidth = 46;
+    private const int NativeCaptionHeight = 32;
+
     private readonly Func<IEnumerable<IntPtr>> _getIgnoredHandles;
     private readonly Action<IntPtr> _onMaximizeRequested;
     private readonly WindowControlsPillForm _pillForm;
     private IntPtr _targetHwnd;
     private Rectangle _lastTargetBounds;
+    private bool _lastZoomed;
     private bool _disposed;
 
     public WindowControlsOverlayManager(
@@ -51,29 +61,53 @@ internal sealed class WindowControlsOverlayManager : IDisposable
             return;
         }
 
-        if (fg == _targetHwnd && bounds == _lastTargetBounds && _pillForm.Visible)
+        var zoomed = IsZoomed(fg);
+        if (fg == _targetHwnd && bounds == _lastTargetBounds && zoomed == _lastZoomed && _pillForm.Visible)
             return;
 
         _targetHwnd = fg;
         _lastTargetBounds = bounds;
+        _lastZoomed = zoomed;
 
-        const int pillW = 70;
-        const int pillH = 24;
+        var dpi = GetDpiForWindowSafe(fg);
+        var scale = dpi / 96.0;
+        var width = (int)Math.Round(NativeSlotWidth * 3 * scale);
+        var height = (int)Math.Round(NativeCaptionHeight * scale);
 
-        int x = bounds.Left + 10;
-        int y;
+        var x = bounds.Right - width;
+        var y = bounds.Top;
+        x = Math.Clamp(x, monitorBounds.Left, Math.Max(monitorBounds.Left, monitorBounds.Right - width));
+        y = Math.Clamp(y, monitorBounds.Top, Math.Max(monitorBounds.Top, monitorBounds.Bottom - height));
 
-        // Place directly on top of the top-left corner when floating with clearance;
-        // otherwise dock cleanly at top-left inside maximized/full-height windows.
-        if (bounds.Top - monitorBounds.Top >= pillH + 6)
-            y = bounds.Top - pillH - 2;
-        else
-            y = Math.Max(monitorBounds.Top + 4, bounds.Top + 4);
+        var background = SampleTitleBarColor(x, y, width, height, scale, monitorBounds);
+        _pillForm.ShowAt(x, y, width, height, zoomed, scale, background);
+    }
 
-        x = Math.Clamp(x, monitorBounds.Left + 4, Math.Max(monitorBounds.Left + 4, monitorBounds.Right - pillW - 4));
-        y = Math.Clamp(y, monitorBounds.Top + 2, Math.Max(monitorBounds.Top + 2, monitorBounds.Bottom - pillH - 4));
+    /// <summary>Samples a pixel just left of the native buttons so the cover matches the title bar.</summary>
+    private Color SampleTitleBarColor(int x, int y, int width, int height, double scale, Rectangle monitorBounds)
+    {
+        try
+        {
+            var sampleX = x - (int)Math.Round(10 * scale);
+            var sampleY = y + Math.Max(3, height / 2 - 2);
+            if (sampleX < monitorBounds.Left || sampleX >= monitorBounds.Right ||
+                sampleY < monitorBounds.Top || sampleY >= monitorBounds.Bottom)
+                return _pillForm.FallbackColor;
 
-        _pillForm.ShowAt(x, y, pillW, pillH, IsZoomed(fg));
+            // Do not sample our own overlay if it is currently covering that pixel.
+            if (_pillForm.Visible && _pillForm.Bounds.Contains(sampleX, sampleY))
+                return _pillForm.CurrentBackground;
+
+            using var bitmap = new Bitmap(1, 1);
+            using (var g = Graphics.FromImage(bitmap))
+                g.CopyFromScreen(sampleX, sampleY, 0, 0, new Size(1, 1));
+            var pixel = bitmap.GetPixel(0, 0);
+            return Color.FromArgb(255, pixel.R, pixel.G, pixel.B);
+        }
+        catch
+        {
+            return _pillForm.FallbackColor;
+        }
     }
 
     private void HandleAction(WindowButtonAction action)
@@ -148,7 +182,7 @@ internal sealed class WindowControlsOverlayManager : IDisposable
         if (!TryGetVisibleBounds(hwnd, out bounds))
             return false;
 
-        if (bounds.Width < 260 || bounds.Height < 140)
+        if (bounds.Width < 320 || bounds.Height < 160)
             return false;
 
         if (!MonitorController.TryGetMonitorForWindow(hwnd, out var monitor))
@@ -178,6 +212,19 @@ internal sealed class WindowControlsOverlayManager : IDisposable
 
         bounds = Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
         return bounds.Width > 0 && bounds.Height > 0;
+    }
+
+    private static int GetDpiForWindowSafe(IntPtr hwnd)
+    {
+        try
+        {
+            var dpi = (int)GetDpiForWindow(hwnd);
+            return dpi >= 96 ? dpi : 96;
+        }
+        catch
+        {
+            return 96;
+        }
     }
 
     public void Dispose()
@@ -213,16 +260,26 @@ internal sealed class WindowControlsOverlayManager : IDisposable
         private const uint SwpShowWindow = 0x0040;
         private static readonly IntPtr HwndTopmost = new(-1);
 
-        private readonly Action<WindowButtonAction> _onAction;
-        private int _hoverIndex = -1;
-        private bool _isZoomed;
-
-        private readonly Rectangle[] _hitRects =
+        // Visual order on the right, matching Windows: minimise, maximise, close (close at the far right).
+        private static readonly Color[] Fills =
         {
-            new(9, 4, 15, 16),
-            new(27, 4, 15, 16),
-            new(45, 4, 15, 16)
+            Color.FromArgb(254, 188, 46),
+            Color.FromArgb(40, 200, 64),
+            Color.FromArgb(255, 95, 87)
         };
+
+        private readonly Action<WindowButtonAction> _onAction;
+        private readonly System.Windows.Forms.Timer _animationTimer = new() { Interval = 15 };
+        private readonly float[] _hover = new float[3];
+        private int _hoverIndex = -1;
+        private int _pressedIndex = -1;
+        private float _opacityTarget = 1f;
+        private bool _isZoomed;
+        private double _scale = 1.0;
+        private Color _background = Color.FromArgb(32, 34, 40);
+
+        public Color FallbackColor { get; } = Color.FromArgb(32, 34, 40);
+        public Color CurrentBackground => _background;
 
         public WindowControlsPillForm(Action<WindowButtonAction> onAction)
         {
@@ -232,9 +289,11 @@ internal sealed class WindowControlsOverlayManager : IDisposable
             StartPosition = FormStartPosition.Manual;
             TopMost = true;
             DoubleBuffered = true;
-            BackColor = Color.FromArgb(20, 32, 52);
-            Size = new Size(70, 24);
+            BackColor = _background;
+            Size = new Size(138, 32);
             Cursor = Cursors.Hand;
+            Opacity = 0;
+            _animationTimer.Tick += (_, _) => AnimationTick();
         }
 
         protected override bool ShowWithoutActivation => true;
@@ -249,33 +308,103 @@ internal sealed class WindowControlsOverlayManager : IDisposable
             }
         }
 
-        public void ShowAt(int x, int y, int width, int height, bool isZoomed)
+        public void ShowAt(int x, int y, int width, int height, bool isZoomed, double scale, Color background)
         {
             _isZoomed = isZoomed;
+            _scale = scale;
+            _background = background;
+            BackColor = background;
+            _opacityTarget = 1f;
             if (!IsHandleCreated)
                 CreateHandle();
 
-            UpdateRoundedRegion(width, height);
+            UpdateShapeRegion(width, height);
             DesktopLayerForm.SetWindowPos(
                 Handle,
                 HwndTopmost,
                 x, y, width, height,
                 SwpNoActivate | SwpShowWindow);
             Invalidate();
+            if (!_animationTimer.Enabled)
+                _animationTimer.Start();
         }
 
         public void HideOverlay()
         {
-            if (Visible)
-                Hide();
+            if (!Visible)
+                return;
             _hoverIndex = -1;
+            _pressedIndex = -1;
+            _opacityTarget = 0f;
+            Hide();
+            Opacity = 0;
         }
 
-        private void UpdateRoundedRegion(int width, int height)
+        private void AnimationTick()
         {
-            using var path = CreateRoundedRectPath(new Rectangle(0, 0, width, height), height);
+            var changed = false;
+
+            for (var i = 0; i < _hover.Length; i++)
+            {
+                var target = _hoverIndex == i ? 1f : 0f;
+                var delta = target - _hover[i];
+                if (Math.Abs(delta) > 0.01f)
+                {
+                    _hover[i] += delta * 0.32f;
+                    changed = true;
+                }
+                else if (_hover[i] != target)
+                {
+                    _hover[i] = target;
+                    changed = true;
+                }
+            }
+
+            if (Visible)
+            {
+                var opacityDelta = _opacityTarget - (float)Opacity;
+                if (Math.Abs(opacityDelta) > 0.02f)
+                {
+                    Opacity = Math.Clamp(Opacity + opacityDelta * 0.35, 0, 1);
+                    changed = true;
+                }
+                else if (Math.Abs(Opacity - _opacityTarget) > 0.001)
+                {
+                    Opacity = _opacityTarget;
+                }
+            }
+
+            if (changed)
+                Invalidate();
+            else if (!Visible)
+                _animationTimer.Stop();
+        }
+
+        private void UpdateShapeRegion(int width, int height)
+        {
+            using var path = CreateShapePath(new Rectangle(0, 0, width, height));
             Region?.Dispose();
             Region = new Region(path);
+        }
+
+        /// <summary>Square cover; only the top-right corner follows the window's rounded corner when not maximised.</summary>
+        private GraphicsPath CreateShapePath(Rectangle rect)
+        {
+            var path = new GraphicsPath();
+            var radius = _isZoomed ? 0 : (int)Math.Round(8 * _scale);
+            if (radius <= 0)
+            {
+                path.AddRectangle(rect);
+                return path;
+            }
+
+            var d = radius * 2;
+            path.AddLine(rect.Left, rect.Top, rect.Right - d, rect.Top);
+            path.AddArc(rect.Right - d, rect.Top, d, d, 270, 90);
+            path.AddLine(rect.Right, rect.Top + radius, rect.Right, rect.Bottom);
+            path.AddLine(rect.Right, rect.Bottom, rect.Left, rect.Bottom);
+            path.CloseFigure();
+            return path;
         }
 
         protected override void WndProc(ref Message m)
@@ -291,20 +420,33 @@ internal sealed class WindowControlsOverlayManager : IDisposable
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            int next = HitTestButton(e.Location);
+            var next = HitTestButton(e.Location);
             if (next != _hoverIndex)
             {
                 _hoverIndex = next;
-                Invalidate();
+                if (!_animationTimer.Enabled)
+                    _animationTimer.Start();
             }
         }
 
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
+            _pressedIndex = -1;
             if (_hoverIndex != -1)
             {
                 _hoverIndex = -1;
+                if (!_animationTimer.Enabled)
+                    _animationTimer.Start();
+            }
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (e.Button == MouseButtons.Left)
+            {
+                _pressedIndex = HitTestButton(e.Location);
                 Invalidate();
             }
         }
@@ -315,110 +457,123 @@ internal sealed class WindowControlsOverlayManager : IDisposable
             if (e.Button != MouseButtons.Left)
                 return;
 
-            int idx = HitTestButton(e.Location);
-            if (idx == 0) _onAction(WindowButtonAction.Close);
-            else if (idx == 1) _onAction(WindowButtonAction.Minimize);
-            else if (idx == 2) _onAction(WindowButtonAction.ToggleMaximize);
+            var idx = HitTestButton(e.Location);
+            var pressed = _pressedIndex;
+            _pressedIndex = -1;
+            Invalidate();
+            if (idx < 0 || idx != pressed)
+                return;
+
+            if (idx == 0) _onAction(WindowButtonAction.Minimize);
+            else if (idx == 1) _onAction(WindowButtonAction.ToggleMaximize);
+            else if (idx == 2) _onAction(WindowButtonAction.Close);
         }
 
         private int HitTestButton(Point p)
         {
-            for (int i = 0; i < _hitRects.Length; i++)
-            {
-                if (_hitRects[i].Contains(p))
-                    return i;
-            }
-            return -1;
+            var slot = Width / 3.0;
+            if (p.Y < 0 || p.Y >= Height || p.X < 0 || p.X >= Width)
+                return -1;
+            return Math.Min(2, (int)(p.X / slot));
         }
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            var bounds = new Rectangle(0, 0, Width - 1, Height - 1);
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(_background);
 
-            using (var bgPath = CreateRoundedRectPath(bounds, Height - 1))
-            using (var bgBrush = new LinearGradientBrush(
-                new Point(0, 0),
-                new Point(0, Height),
-                Color.FromArgb(238, 30, 48, 74),
-                Color.FromArgb(238, 14, 24, 42)))
-            using (var borderPen = new Pen(Color.FromArgb(135, 225, 240, 255), 1f))
+            var slot = Width / 3f;
+            var baseDiameter = (float)(13 * _scale);
+
+            for (var i = 0; i < 3; i++)
             {
-                e.Graphics.FillPath(bgBrush, bgPath);
-                e.Graphics.DrawPath(borderPen, bgPath);
-            }
+                var h = _hover[i];
+                var pressedShrink = _pressedIndex == i ? 0.88f : 1f;
+                var d = baseDiameter * (1f + 0.14f * h) * pressedShrink;
+                var cx = slot * i + slot / 2f;
+                var cy = Height / 2f;
+                var rect = new RectangleF(cx - d / 2f, cy - d / 2f, d, d);
 
-            Color[] fills =
-            {
-                Color.FromArgb(255, 95, 87),
-                Color.FromArgb(254, 188, 46),
-                Color.FromArgb(40, 200, 64)
-            };
+                var color = Fills[i];
+                if (h > 0.01f)
+                    color = BlendToward(color, Color.White, 0.16f * h);
 
-            for (int i = 0; i < 3; i++)
-            {
-                int cx = 10 + i * 18;
-                int cy = 6;
-                const int d = 12;
-
-                var color = fills[i];
-                if (_hoverIndex == i)
-                    color = ControlPaint.Light(color, 0.14f);
-
-                using (var dotBrush = new SolidBrush(color))
-                    e.Graphics.FillEllipse(dotBrush, cx, cy, d, d);
-
-                using (var rimPen = new Pen(Color.FromArgb(90, 0, 0, 0), 1f))
-                    e.Graphics.DrawEllipse(rimPen, cx, cy, d, d);
-
-                if (_hoverIndex != -1)
+                // Soft glow under the active circle.
+                if (h > 0.05f)
                 {
-                    using var glyphPen = new Pen(Color.FromArgb(200, 45, 25, 15), 1.45f)
-                    {
-                        StartCap = LineCap.Round,
-                        EndCap = LineCap.Round
-                    };
-
-                    if (i == 0)
-                    {
-                        e.Graphics.DrawLine(glyphPen, cx + 3.5f, cy + 3.5f, cx + d - 3.5f, cy + d - 3.5f);
-                        e.Graphics.DrawLine(glyphPen, cx + d - 3.5f, cy + 3.5f, cx + 3.5f, cy + d - 3.5f);
-                    }
-                    else if (i == 1)
-                    {
-                        e.Graphics.DrawLine(glyphPen, cx + 3.2f, cy + d / 2f, cx + d - 3.2f, cy + d / 2f);
-                    }
-                    else
-                    {
-                        if (_isZoomed)
-                        {
-                            e.Graphics.DrawLine(glyphPen, cx + 3.5f, cy + 6f, cx + d - 3.5f, cy + 6f);
-                        }
-                        else
-                        {
-                            e.Graphics.DrawLine(glyphPen, cx + 3.5f, cy + d / 2f, cx + d - 3.5f, cy + d / 2f);
-                            e.Graphics.DrawLine(glyphPen, cx + d / 2f, cy + 3.5f, cx + d / 2f, cy + d - 3.5f);
-                        }
-                    }
+                    var glow = RectangleF.Inflate(rect, 3f * (float)_scale, 3f * (float)_scale);
+                    using var glowBrush = new SolidBrush(Color.FromArgb((int)(60 * h), color));
+                    g.FillEllipse(glowBrush, glow);
                 }
+
+                using (var fill = new SolidBrush(color))
+                    g.FillEllipse(fill, rect);
+
+                using (var rim = new Pen(Color.FromArgb(70, 0, 0, 0), 1f))
+                    g.DrawEllipse(rim, rect);
+
+                using (var shine = new LinearGradientBrush(
+                    rect,
+                    Color.FromArgb(90, 255, 255, 255),
+                    Color.FromArgb(0, 255, 255, 255),
+                    LinearGradientMode.Vertical))
+                    g.FillEllipse(shine, RectangleF.Inflate(rect, -1f, -1f));
+
+                if (h > 0.05f)
+                    DrawGlyph(g, i, rect, h);
             }
         }
 
-        private static GraphicsPath CreateRoundedRectPath(Rectangle rect, int diameter)
+        private void DrawGlyph(Graphics g, int index, RectangleF rect, float amount)
         {
-            var path = new GraphicsPath();
-            int r = Math.Min(diameter, Math.Min(rect.Width, rect.Height));
-            var arc = new Rectangle(rect.Location, new Size(r, r));
+            using var pen = new Pen(Color.FromArgb((int)(210 * amount), 45, 25, 15), (float)(1.5 * _scale))
+            {
+                StartCap = LineCap.Round,
+                EndCap = LineCap.Round
+            };
+            var cx = rect.Left + rect.Width / 2f;
+            var cy = rect.Top + rect.Height / 2f;
+            var r = rect.Width * 0.22f;
 
-            path.AddArc(arc, 180, 90);
-            arc.X = rect.Right - r;
-            path.AddArc(arc, 270, 90);
-            arc.Y = rect.Bottom - r;
-            path.AddArc(arc, 0, 90);
-            arc.X = rect.Left;
-            path.AddArc(arc, 90, 90);
-            path.CloseFigure();
-            return path;
+            if (index == 2)
+            {
+                g.DrawLine(pen, cx - r, cy - r, cx + r, cy + r);
+                g.DrawLine(pen, cx + r, cy - r, cx - r, cy + r);
+            }
+            else if (index == 0)
+            {
+                g.DrawLine(pen, cx - r, cy, cx + r, cy);
+            }
+            else if (_isZoomed)
+            {
+                g.DrawRectangle(pen, cx - r, cy - r * 0.55f, r * 1.7f, r * 1.7f);
+            }
+            else
+            {
+                g.DrawLine(pen, cx - r, cy, cx + r, cy);
+                g.DrawLine(pen, cx, cy - r, cx, cy + r);
+            }
+        }
+
+        private static Color BlendToward(Color source, Color target, float amount)
+        {
+            var a = Math.Clamp(amount, 0f, 1f);
+            return Color.FromArgb(
+                source.A,
+                (int)(source.R + (target.R - source.R) * a),
+                (int)(source.G + (target.G - source.G) * a),
+                (int)(source.B + (target.B - source.B) * a));
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _animationTimer.Stop();
+                _animationTimer.Dispose();
+            }
+            base.Dispose(disposing);
         }
     }
 
@@ -431,6 +586,9 @@ internal sealed class WindowControlsOverlayManager : IDisposable
 
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(IntPtr hwnd);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
