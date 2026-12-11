@@ -257,23 +257,25 @@
   font-size: calc(clamp(62px, 11.5vh, 140px) * var(--lock-clock-scale, 1)) !important;
 }
 
-/* Primary Liquid Glass clock style (pure GPU CSS — no SVG displacement filter or blend modes) */
+/* Enhanced Optical Liquid Glass clock style (macOS 27 inspired multi-layer refraction) */
 #lockScreen.wippix-lock-screen-051.lock-clock-style-glass .lock-time {
   color: transparent !important;
   -webkit-text-fill-color: transparent !important;
   background: linear-gradient(
-    172deg,
-    color-mix(in srgb, var(--wippix-clock-color, #ffffff) 82%, rgba(255, 255, 255, .64)) 0%,
-    color-mix(in srgb, var(--wippix-clock-color, #ffffff) 34%, rgba(215, 238, 255, .28)) 38%,
-    color-mix(in srgb, var(--wippix-clock-color, #ffffff) 18%, rgba(178, 218, 255, .18)) 56%,
-    color-mix(in srgb, var(--wippix-clock-color, #ffffff) 44%, rgba(232, 246, 255, .36)) 82%,
-    color-mix(in srgb, var(--wippix-clock-color, #ffffff) 80%, rgba(255, 255, 255, .62)) 100%
+    168deg,
+    color-mix(in srgb, var(--wippix-clock-color, #ffffff) 92%, rgba(255, 255, 255, .84)) 0%,
+    color-mix(in srgb, var(--wippix-clock-color, #ffffff) 48%, rgba(220, 242, 255, .42)) 28%,
+    color-mix(in srgb, var(--wippix-clock-color, #ffffff) 16%, rgba(164, 212, 255, .16)) 52%,
+    color-mix(in srgb, var(--wippix-clock-color, #ffffff) 42%, rgba(214, 238, 255, .36)) 78%,
+    color-mix(in srgb, var(--wippix-clock-color, #ffffff) 88%, rgba(255, 255, 255, .78)) 100%
   ) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
-  -webkit-text-stroke: 1.2px color-mix(in srgb, var(--wippix-clock-color, #ffffff) 64%, rgba(255, 255, 255, .86)) !important;
+  -webkit-text-stroke: 1.35px color-mix(in srgb, var(--wippix-clock-color, #ffffff) 74%, rgba(255, 255, 255, .94)) !important;
   text-shadow: none !important;
-  filter: drop-shadow(0 12px 26px rgba(3, 12, 28, .32)) !important;
+  filter:
+    drop-shadow(0 16px 32px rgba(2, 10, 26, .42))
+    drop-shadow(0 2px 6px rgba(175, 224, 255, .18)) !important;
 }
 
 #lockScreen.wippix-lock-screen-051.lock-clock-style-glass .lock-time::before,
@@ -298,32 +300,49 @@
   -webkit-text-fill-color: transparent !important;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, .78) 0%,
-    rgba(224, 244, 255, .30) 24%,
-    transparent 52%,
-    rgba(204, 236, 255, .20) 84%,
-    rgba(255, 255, 255, .56) 100%
+    rgba(255, 255, 255, .94) 0%,
+    rgba(228, 246, 255, .44) 22%,
+    rgba(192, 232, 255, .08) 46%,
+    transparent 56%,
+    rgba(190, 232, 255, .28) 84%,
+    rgba(255, 255, 255, .74) 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-stroke: 0;
-  opacity: calc(.48 + var(--lock-glass-strength, .86) * .42);
+  opacity: calc(.56 + var(--lock-glass-strength, .86) * .42);
 }
 
 #lockScreen.wippix-lock-screen-051.lock-clock-style-glass .lock-time::after {
   z-index: 2;
   color: transparent !important;
   -webkit-text-fill-color: transparent !important;
-  background: radial-gradient(
-    circle 240px at var(--lock-light-x, 36%) var(--lock-light-y, 22%),
-    rgba(255, 255, 255, .52) 0%,
-    rgba(216, 240, 255, .18) 38%,
-    transparent 70%
-  );
+  background:
+    radial-gradient(
+      circle 260px at var(--lock-light-x, 34%) var(--lock-light-y, 20%),
+      rgba(255, 255, 255, .72) 0%,
+      rgba(195, 234, 255, .26) 36%,
+      transparent 72%
+    ),
+    linear-gradient(
+      115deg,
+      transparent 28%,
+      rgba(255, 255, 255, .42) 48%,
+      rgba(182, 228, 255, .24) 54%,
+      transparent 70%
+    );
+  background-size: 100% 100%, 240% 100%;
+  background-position: center, 130% 0;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-stroke: 0;
-  opacity: calc(.42 + var(--lock-glass-strength, .86) * .46);
+  opacity: calc(.48 + var(--lock-glass-strength, .86) * .48);
+  animation: lock-clock-glass-sheen 7.5s ease-in-out infinite;
+}
+
+@keyframes lock-clock-glass-sheen {
+  0%, 62%, 100% { background-position: center, 130% 0; }
+  30% { background-position: center, -30% 0; }
 }
 
 /* Soft Frosted Glass style */
@@ -2277,13 +2296,13 @@
   align-items:center!important;
 }
 .app-window-header .window-lights{
-  grid-column:1!important;justify-self:start!important;order:-1!important;
-  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  grid-column:3!important;justify-self:end!important;order:2!important;
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
   gap:8px!important;width:auto!important;min-width:58px!important;height:24px!important;
   margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
 }
 .app-window-header #appWindowTitle{grid-column:2!important;justify-self:center!important;text-align:center!important}
-.app-window-header .window-header-spacer,.app-window-header .evolution-snap-trigger{grid-column:3!important;justify-self:end!important}
+.app-window-header .window-header-spacer,.app-window-header .evolution-snap-trigger{grid-column:1!important;justify-self:start!important}
 .app-window-header .window-lights .window-control,
 .wippix-shell-controls .window-control{
   position:relative!important;

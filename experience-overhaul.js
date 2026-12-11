@@ -94,6 +94,14 @@
     const header = $(".settings-header", modal);
     if (!header) throw new Error("Settings header is missing; refusing to move controls.");
 
+    // Unify Wippix Settings and Windows Settings inside one macOS 27-style sidebar.
+    modal.querySelector(".preferences-tabs")?.remove();
+    const generalPreferencesPane = modal.querySelector('.preferences-pane[data-preferences-pane="general"]');
+    if (generalPreferencesPane) {
+      [...generalPreferencesPane.children].forEach(node => modal.insertBefore(node, generalPreferencesPane));
+      generalPreferencesPane.remove();
+    }
+
     const original = [...modal.children].filter(node => node !== header);
     const shell = document.createElement("div");
     shell.className = "experience-settings-shell";
@@ -103,13 +111,16 @@
     const content = document.createElement("div");
     content.className = "experience-settings-content";
     const categories = [
-      ["appearance", "Appearance", "Glass, motion and sound"],
-      ["desktop", "Desktop & Dock", "Wallpaper, icons and text"],
-      ["lock", "Lock Screen", "Startup and account settings"],
-      ["widgets", "Widgets", "Tray and widget layouts"],
-      ["control", "Control Centre", "Quick controls and alerts"],
-      ["about", "About Wippix", "Version and credits"]
+      ["appearance", "Appearance", "Glass, theme & sound"],
+      ["desktop", "Desktop & Dock", "Wallpaper, icons & dock"],
+      ["lock", "Lock Screen", "2nd-layer lock & clock"],
+      ["system", "System & Devices", "Windows hardware & OS"],
+      ["widgets", "Widgets & Control", "Tray, alerts & controls"],
+      ["security", "Security & Privacy", "Defender & Windows privacy"],
+      ["shortcuts", "Shortcuts", "Keyboard navigation"],
+      ["about", "About Wippix", "Beta 0.6.0 & updates"]
     ];
+    const navMarks = ["◈","▦","◷","⚙","▧","⛨","⌘","✦"];
     const panels = {};
     const activate = id => {
       Object.entries(panels).forEach(([key, panel]) => { panel.hidden = key !== id; });
@@ -124,7 +135,7 @@
       button.className = "experience-settings-nav-item";
       button.dataset.settingsTab = id;
       button.setAttribute("aria-selected", index === 0 ? "true" : "false");
-      button.innerHTML = '<span class="experience-settings-nav-mark">' + ["◈","▦","◷","▧","☷","✦"][index] + '</span><span><strong>' + title + '</strong><small>' + desc + '</small></span>';
+      button.innerHTML = '<span class="experience-settings-nav-mark">' + (navMarks[index] || "✦") + '</span><span><strong>' + title + '</strong><small>' + desc + '</small></span>';
       button.addEventListener("click", () => activate(id));
       nav.append(button);
 
@@ -132,19 +143,43 @@
       panel.className = "experience-settings-panel";
       panel.dataset.settingsPanel = id;
       panel.hidden = index !== 0;
-      panel.innerHTML = '<div class="experience-panel-heading"><span class="eyebrow">WIPPIX SETTINGS</span><h3>' + title + '</h3><p>' + desc + '</p></div>';
+      panel.innerHTML = '<div class="experience-panel-heading"><span class="eyebrow">SYSTEM SETTINGS</span><h3>' + title + '</h3><p>' + desc + '</p></div>';
       panels[id] = panel;
       content.append(panel);
     });
 
     const classify = node => {
+      const prefPane = node.dataset?.preferencesPane;
+      if (prefPane === "system" || prefPane === "devices" || prefPane === "windows") {
+        node.classList.add("is-active");
+        return "system";
+      }
+      if (prefPane === "personalization") {
+        node.classList.add("is-active");
+        return "desktop";
+      }
+      if (prefPane === "security") {
+        node.classList.add("is-active");
+        return "security";
+      }
+      if (prefPane === "shortcuts") {
+        node.classList.add("is-active");
+        return "shortcuts";
+      }
+      if (node.classList.contains("windows-settings-grid")) return "system";
+      if (node.classList.contains("preferences-quick-tools")) return "desktop";
       const ids = [...node.querySelectorAll("[id]"), ...(node.id ? [node] : [])].map(el => el.id);
-      if (ids.some(id => ["startupLockToggle","lockDepthToggle","lockWidgetsToggle","lockNotificationsToggle","lockWallpaperSelect","lockWallpaperUpload","lockGreetingInput","lockAccountInput","lockCredentialType"].includes(id)) || node.classList.contains("lock-settings-group")) return "lock";
+      if (ids.some(id => ["startupLockToggle","alwaysOnLockToggle","lockDepthToggle","lockWidgetsToggle","lockNotificationsToggle","lockWallpaperSelect","lockWallpaperUpload","lockGreetingInput","lockAccountInput","lockCredentialType","lockCustomizePanel"].includes(id)) || node.classList.contains("lock-settings-group")) return "lock";
       if (ids.some(id => ["desktopIconScale","dockScale","dockMagnificationToggle","wallpaperSelect","desktopWallpaperUpload","clearDesktopWallpaper"].includes(id))) return "desktop";
       if (ids.some(id => ["glassSlider","motionToggle","liquidIconsToggle","soundEffectsToggle","soundEffectsVolume"].includes(id))) return "appearance";
-      if (node.classList.contains("evolution-settings-section") || node.querySelector(".settings-subheading")) return "desktop";
+      if (node.classList.contains("evolution-settings-section")) return "desktop";
       if (node.classList.contains("settings-credits") || node.classList.contains("settings-note")) return "about";
-      if (node.classList.contains("settings-subheading")) return "desktop";
+      if (node.classList.contains("settings-subheading")) {
+        const text = (node.textContent || "").toUpperCase();
+        if (text.includes("WINDOWS")) return "system";
+        if (text.includes("LOCK")) return "lock";
+        return "desktop";
+      }
       return "appearance";
     };
     original.forEach(node => panels[classify(node)].append(node));
@@ -191,7 +226,7 @@
     const controlCard = document.createElement("section");
     controlCard.className = "experience-settings-card";
     controlCard.innerHTML = '<div class="experience-card-heading"><div><span class="eyebrow">QUICK CONTROLS</span><h3>Control Centre</h3><p>Brightness, sound, connectivity and quick system toggles live in Control Centre.</p></div></div><button type="button" class="experience-action-button" id="openControlCentreFromSettings">Open Control Centre <span>↗</span></button><div class="experience-settings-hint">Notification cards and lock-screen alerts can be managed from the Lock Screen section.</div>';
-    panels.control.append(controlCard);
+    panels.widgets.append(controlCard);
     $("#openControlCentreFromSettings", controlCard).addEventListener("click", () => $("#controlCentreButton")?.click());
 
     const lockCard = document.createElement("section");
@@ -209,7 +244,7 @@
 
     const aboutCard = document.createElement("section");
     aboutCard.className = "experience-settings-card";
-    aboutCard.innerHTML = '<div class="experience-card-heading"><div><span class="eyebrow">WIPPIX DESKTOP</span><h3>About this build</h3><p>Prototype release information and project credits.</p></div></div><div class="experience-about-version"><strong>Version 0.5.1</strong><span>Experience rebuild</span></div><p class="experience-settings-hint">Created and developed by Dnl24x.</p>';
+    aboutCard.innerHTML = '<div class="experience-card-heading"><div><span class="eyebrow">WIPPIX DESKTOP</span><h3>About this build</h3><p>Unified Windows 10/11 desktop skin and Liquid Glass shell.</p></div></div><div class="experience-about-version"><strong>Wippix Beta 0.6.0</strong><span>Liquid Glass &amp; Windows Sync</span></div><p class="experience-settings-hint">Created and developed by Dnl24x.</p>';
     panels.about.prepend(aboutCard);
 
     modal.dataset.experienceBuilt = "true";

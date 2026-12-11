@@ -4,19 +4,31 @@
   const dock = document.querySelector(".dock-apps");
   if (!dock) return;
   const KEY = "desktop.windows-app-dock.v1";
-  const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const fallbackIcon = name => '<span class="windows-app-monogram" aria-hidden="true">' + String(name || "A").trim().slice(0,1).toUpperCase().replace(/[&<>"]/g, "") + '</span>';
+  const fallbackIcon = name => '<span class="windows-app-monogram" aria-hidden="true">' + String(name || "A").trim().slice(0, 1).toUpperCase().replace(/[&<>"]/g, "") + '</span>';
   let catalog = [];
   let pinned = [];
   let bridgeAttempts = 0;
   let catalogAttempts = 0;
   let running = new Set();
+  let initialPinSyncPending = localStorage.getItem(KEY) === null;
   try { pinned = JSON.parse(localStorage.getItem(KEY) || "null") || []; } catch { pinned = []; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(pinned)); } catch {} }
+
+  function mergeCatalog(baseApps, dynamicApps) {
+    const byId = new Map();
+    for (const app of (Array.isArray(baseApps) ? baseApps : [])) {
+      if (app?.id) byId.set(app.id, app);
+    }
+    for (const app of (Array.isArray(dynamicApps) ? dynamicApps : [])) {
+      if (app?.id && !byId.has(app.id)) byId.set(app.id, app);
+    }
+    catalog = [...byId.values()];
+  }
+
   function makeButton(app) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "dock-app windows-installed-app" + (running.has(app.id) ? " is-running" : "");
+    button.className = "dock-app windows-installed-app is-entering" + (running.has(app.id) ? " is-running" : "");
     button.dataset.windowsAppId = app.id;
     button.title = app.name + (pinned.includes(app.id) ? " · Right-click to remove from Wippix dock" : " · Currently running");
     button.setAttribute("aria-label", "Launch " + app.name);
@@ -32,28 +44,32 @@
       art.append(img);
     } else art.innerHTML = fallbackIcon(app.name);
     button.append(art);
+    window.setTimeout(() => button.classList.remove("is-entering"), 320);
     button.addEventListener("click", async () => {
       try {
         const host = bridge();
         if (!host || typeof host.LaunchInstalledApp !== "function") throw new Error("Windows app launching is unavailable.");
         if (typeof host.ActivateInstalledApp === "function" && await host.ActivateInstalledApp(app.id)) {
+          window.playWippixSound?.("pop");
           await refreshRunning();
           return;
         }
+        window.playWippixSound?.("open");
         await host.LaunchInstalledApp(app.id);
         window.setTimeout(refreshRunning, 900);
       } catch (error) {
-        window.dispatchEvent(new CustomEvent("wippix:toast",{detail:{message:"Could not open "+app.name+": "+(error?.message || "Windows app unavailable")}}));
+        window.dispatchEvent(new CustomEvent("wippix:toast", { detail: { message: "Could not open " + app.name + ": " + (error?.message || "Windows app unavailable") } }));
       }
     });
     button.addEventListener("contextmenu", event => {
       event.preventDefault();
       pinned = pinned.filter(id => id !== app.id);
       save(); render();
-      window.dispatchEvent(new CustomEvent("wippix:toast",{detail:{message:app.name+" removed from the dock."}}));
+      window.dispatchEvent(new CustomEvent("wippix:toast", { detail: { message: app.name + " removed from the dock." } }));
     });
     return button;
   }
+
   function render() {
     const byId = new Map(catalog.map(app => [app.id, app]));
     pinned = pinned.filter(id => byId.has(id));
@@ -76,50 +92,88 @@
     }
     save();
   }
+
+  function autoPinOpenAndTaskbarApps() {
+    const next = new Set(pinned);
+    for (const app of catalog) {
+      if (app.taskbarPinned || running.has(app.id)) next.add(app.id);
+    }
+    pinned = [...next];
+    save();
+    render();
+  }
+
   async function refreshRunning() {
     const host = bridge();
-    if (!host || typeof host.GetRunningAppsJson !== "function") return;
+    if (!host) return;
     try {
+      if (typeof host.GetDockSnapshotJson === "function") {
+        const snap = JSON.parse(await host.GetDockSnapshotJson()) || {};
+        mergeCatalog(snap.apps, snap.dynamicApps);
+        running = new Set(Array.isArray(snap.runningIds) ? snap.runningIds : []);
+        if (initialPinSyncPending && snap.ready) {
+          initialPinSyncPending = false;
+          autoPinOpenAndTaskbarApps();
+        } else {
+          render();
+        }
+        window.dispatchEvent(new CustomEvent("wippix:apps-running", { detail: { ids: [...running] } }));
+        return;
+      }
+      if (typeof host.GetRunningAppsJson !== "function") return;
       const ids = JSON.parse(await host.GetRunningAppsJson()) || [];
       running = new Set(Array.isArray(ids) ? ids : []);
       render();
       window.dispatchEvent(new CustomEvent("wippix:apps-running", { detail: { ids: [...running] } }));
     } catch (error) { console.warn("Could not refresh running Windows apps.", error); }
   }
+
   async function init() {
     const host = bridge();
     if (!host) {
-      // WebView2 can expose host objects a little after deferred scripts run.
-      // Retry briefly instead of leaving the Windows-app dock permanently empty.
       if (++bridgeAttempts < 20) {
         window.setTimeout(init, 500);
       } else {
-        window.dispatchEvent(new CustomEvent("wippix:toast",{detail:{message:"Windows app integration is unavailable. Restart Wippix to reconnect it."}}));
+        window.dispatchEvent(new CustomEvent("wippix:toast", { detail: { message: "Windows app integration is unavailable. Restart Wippix to reconnect it." } }));
       }
       return;
     }
     bridgeAttempts = 0;
     try {
-      if (typeof host.GetInstalledAppsStateJson === "function") {
+      if (typeof host.GetDockSnapshotJson === "function") {
+        const snap = JSON.parse(await host.GetDockSnapshotJson()) || {};
+        if (!snap.ready && catalogAttempts++ < 60) {
+          window.setTimeout(init, 350);
+          return;
+        }
+        mergeCatalog(snap.apps, snap.dynamicApps);
+        running = new Set(Array.isArray(snap.runningIds) ? snap.runningIds : []);
+      } else if (typeof host.GetInstalledAppsStateJson === "function") {
         const state = JSON.parse(await host.GetInstalledAppsStateJson()) || {};
         if (!state.ready && catalogAttempts++ < 60) {
           window.setTimeout(init, 350);
           return;
         }
-        catalog = Array.isArray(state.apps) ? state.apps : [];
+        mergeCatalog(state.apps, []);
       } else {
-        catalog = JSON.parse(await host.GetInstalledAppsJson()) || [];
+        mergeCatalog(JSON.parse(await host.GetInstalledAppsJson()) || [], []);
       }
       catalogAttempts = 0;
-      if (!Array.isArray(catalog)) catalog = [];
-      if (localStorage.getItem(KEY) === null) pinned = catalog.filter(app => app.taskbarPinned).map(app => app.id);
-      render();
+
+      if (initialPinSyncPending) {
+        initialPinSyncPending = false;
+        autoPinOpenAndTaskbarApps();
+      } else {
+        render();
+      }
+
       window.WippixWindowsApps = {
         list: () => catalog.slice(),
         pin: id => { if (catalog.some(app => app.id === id) && !pinned.includes(id)) { pinned.push(id); render(); } },
         unpin: id => { pinned = pinned.filter(item => item !== id); render(); },
         pinned: () => pinned.slice(),
         running: () => [...running],
+        syncOpenApps: autoPinOpenAndTaskbarApps,
         launch: async id => {
           const app = catalog.find(item => item.id === id);
           if (!app) throw new Error("This app is no longer in the Windows catalogue.");
@@ -134,15 +188,20 @@
           return result;
         }
       };
-      window.dispatchEvent(new CustomEvent("wippix:apps-ready",{detail:{count:catalog.length}}));
+      window.dispatchEvent(new CustomEvent("wippix:apps-ready", { detail: { count: catalog.length } }));
       await refreshRunning();
-      // Native scans are now background-cached; a 10-second cadence keeps dock state fresh without needless polling.
-      window.setInterval(refreshRunning, 10000);
+      window.setInterval(refreshRunning, 2500);
     } catch (error) {
       console.warn("Windows app discovery unavailable.", error);
-      window.dispatchEvent(new CustomEvent("wippix:toast",{detail:{message:"Windows apps could not be loaded into the dock."}}));
+      window.dispatchEvent(new CustomEvent("wippix:toast", { detail: { message: "Windows apps could not be loaded into the dock." } }));
     }
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(init, 400), {once:true});
+
+  window.addEventListener("wippix:sync-open-apps", () => {
+    autoPinOpenAndTaskbarApps();
+    refreshRunning();
+  });
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(init, 400), { once: true });
   else setTimeout(init, 400);
 })();
