@@ -1,9 +1,9 @@
 {
   "product": "Wippix Desktop",
-  "channel": "stable",
-  "latestVersion": "0.5.1",
+  "channel": "beta",
+  "latestVersion": "0.6.0",
   "minimumSupportedVersion": "0.1.0",
-  "publishedAt": "2026-12-04",
-  "notes": "0.5.1: rebuilt the visible lock-screen Liquid Glass composition; connected every Lock Screen Studio control to the live renderer; made widget, notification, account, status, wallpaper dimming, clock style, font, colour, size and animation settings apply immediately; refined Widget Studio, Control Centre, windows, menus and notifications.",
+  "publishedAt": "2026-12-11",
+  "notes": "Wippix Beta 0.6.0: moved native and in-app 3-circle window controls to top-right replacing square Windows buttons; fixed dock running indicators and DWM-cloaked app detection; unified Wippix and Windows Settings; enhanced Liquid Glass lock-screen clock and added Always-On 2nd-layer Windows lock; added animated Beta 0.6.0 setup wizard with Windows wallpaper keep/switch, macOS-style Hello writing animation, and front-to-back desktop entrance with smooth audio.",
   "releaseUrl": "https://github.com/Dnl24x/Desktop/releases"
 }

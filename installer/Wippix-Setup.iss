@@ -1,7 +1,7 @@
 ; Wippix Desktop Skin installer
 #define MyAppName "Wippix Desktop"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.5.9"
+  #define MyAppVersion "0.6.0"
 #endif
 #define MyAppPublisher "Dnl24x"
 
@@ -100,10 +100,10 @@ begin
   end;
 
   Result := MsgBox(
-    'Setup will first check Windows 10/11 compatibility, then request administrator approval to create a Windows System Restore point. It will also save the original appearance settings and wallpaper where possible before applying Wippix.' + #13#10 + #13#10 +
-    'If the compatibility check or System Restore point creation fails, setup will stop before applying Wippix.' + #13#10 + #13#10 +
-    'Important: the Wippix appearance backup and Windows System Restore point are recovery aids, NOT a complete disk image or personal-file backup. Keep important files backed up separately. A full system image is stronger protection.' + #13#10 + #13#10 +
-    'Continue with Wippix installation?',
+    'Wippix Beta 0.6.0 Setup will check Windows 10/11 compatibility, create a Windows System Restore point, and back up your current appearance settings and wallpaper before applying Wippix.' + #13#10 + #13#10 +
+    'Your existing open programs (such as Chrome) will NOT be closed — when Wippix launches, it minimizes them cleanly and syncs them to your desktop dock.' + #13#10 + #13#10 +
+    'If the compatibility check or System Restore point creation fails, setup stops before applying Wippix.' + #13#10 + #13#10 +
+    'Continue with Wippix Beta 0.6.0 installation?',
     mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
 end;
 

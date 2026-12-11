@@ -81,7 +81,62 @@ body.theme-light .comet-search input,body.theme-light .notes-area,body.theme-lig
 body.theme-light .comet-search input::placeholder{color:rgba(32,42,58,.5)}
 body.theme-light .home-indicator{background:rgba(255,255,255,.8)}
 @media(max-width:620px){.comet-onboarding{padding:12px}.onboarding-card{padding:24px 20px;border-radius:23px}.onboarding-brand{margin-bottom:32px}.comet-lock-screen{padding:20px 16px}.lock-date{max-width:55%;text-align:right}.lock-bottom span:last-child{display:none}}
-@media(prefers-reduced-motion:reduce){.boot-brand,.boot-credit,.comet-onboarding,.comet-hello-screen,.comet-lock-screen{transition-duration:.01ms;animation-duration:.01ms}}
+/* Wippix Beta 0.6.0 — cinematic startup shine, animated setup wizard, macOS-style Hello script, and front-to-back desktop entrance */
+.boot-title-stack{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.boot-beta-tag{display:inline-flex;align-items:center;padding:3px 9px;border:1px solid rgba(176,222,255,.32);border-radius:999px;background:rgba(120,192,255,.12);color:rgba(218,238,255,.84);font:600 10px/1 Manrope,sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:0;animation:boot-wordmark-arrive .7s .72s cubic-bezier(.16,1,.3,1) forwards}
+.boot-symbol{overflow:hidden;border-radius:22px}
+.boot-symbol::after{content:"";display:block!important;position:absolute;inset:-20%;z-index:4;background:linear-gradient(112deg,transparent 30%,rgba(255,255,255,.92) 48%,rgba(165,224,255,.85) 54%,transparent 70%);transform:translateX(-140%) skewX(-18deg);animation:boot-icon-shine 1.35s .42s cubic-bezier(.2,.8,.2,1) forwards;mix-blend-mode:screen;pointer-events:none}
+@keyframes boot-icon-shine{0%{transform:translateX(-140%) skewX(-18deg);opacity:0}18%{opacity:1}82%{opacity:1}100%{transform:translateX(150%) skewX(-18deg);opacity:0}}
+
+.onboarding-detected-pill{margin-left:auto;padding:4px 10px;border:1px solid rgba(169,207,255,.26);border-radius:999px;background:rgba(132,184,239,.1);color:rgba(220,236,255,.82);font:500 10px "DM Sans",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.onboarding-progress{display:flex;gap:6px;margin:-28px 0 26px}
+.onboarding-progress span{flex:1;height:3px;border-radius:999px;background:rgba(255,255,255,.14);transition:background .35s cubic-bezier(.16,1,.3,1),box-shadow .35s ease}
+.onboarding-progress span.is-active{background:linear-gradient(90deg,#9bd2ff,#ffffff);box-shadow:0 0 10px rgba(155,210,255,.55)}
+.onboarding-step.is-active{animation:wizard-step-in .42s cubic-bezier(.16,1,.3,1) both}
+@keyframes wizard-step-in{from{opacity:0;transform:translateX(16px) scale(.985)}to{opacity:1;transform:translateX(0) scale(1)}}
+.comet-onboarding.is-leaving{opacity:0;transform:scale(1.03);filter:blur(10px);transition:opacity .35s ease,transform .35s ease,filter .35s ease}
+
+.onboarding-bg-preview{height:126px;margin:0 0 14px;border-radius:18px;border:1px solid rgba(255,255,255,.24);background-size:cover;background-position:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 14px 32px rgba(0,0,0,.32);transition:background-image .3s ease,transform .3s ease}
+.onboarding-bg-preview.preview-silver{background:radial-gradient(circle at 22% 76%,rgba(38,162,196,.48),transparent 46%),radial-gradient(circle at 78% 26%,rgba(84,116,220,.44),transparent 48%),linear-gradient(135deg,#071324,#133658,#0a172c)}
+.onboarding-bg-preview.preview-midnight{background:radial-gradient(circle at 30% 70%,rgba(28,84,132,.42),transparent 48%),linear-gradient(135deg,#040812,#0b172b,#050914)}
+.onboarding-bg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:9px;margin-bottom:18px}
+.bg-choice{display:grid;gap:3px;padding:11px 12px;border:1px solid rgba(255,255,255,.16);border-radius:14px;color:rgba(255,255,255,.88);background:rgba(255,255,255,.05);text-align:left;cursor:pointer;transition:transform .2s cubic-bezier(.16,1,.3,1),border-color .2s ease,background .2s ease}
+.bg-choice:hover{transform:translateY(-2px);background:rgba(255,255,255,.1)}
+.bg-choice.selected{border-color:#a9d4ff;background:rgba(132,184,239,.18);box-shadow:0 0 0 2px rgba(132,184,239,.15)}
+.bg-choice strong{font-size:11px;font-weight:700}
+.bg-choice small{font-size:10px;color:rgba(220,234,252,.64)}
+
+/* macOS-style cursive "hello" stroke-writing animation */
+.comet-hello-screen{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,rgba(35,88,150,.48),#070c17 72%)}
+.comet-hello-screen.is-midnight{background:radial-gradient(ellipse at 50% 45%,rgba(18,40,76,.55),#040710 74%)}
+.hello-stage{display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px}
+.hello-script-svg{width:min(76vw,540px);height:auto;overflow:visible}
+.hello-script-glow{stroke:rgba(155,216,255,.45);stroke-width:14;filter:blur(10px);stroke-dasharray:1700;stroke-dashoffset:1700;animation:hello-write 2.2s .18s cubic-bezier(.38,0,.18,1) forwards}
+.hello-script-stroke{stroke:#ffffff;stroke-width:7.5;filter:drop-shadow(0 4px 18px rgba(155,216,255,.55));stroke-dasharray:1700;stroke-dashoffset:1700;animation:hello-write 2.2s .18s cubic-bezier(.38,0,.18,1) forwards}
+@keyframes hello-write{to{stroke-dashoffset:0}}
+.comet-hello-screen .hello-subtitle{opacity:0;transform:translateY(10px);font:600 12px Manrope,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:rgba(240,248,255,.86);text-shadow:0 2px 14px rgba(0,0,0,.45);animation:hello-sub-in .65s 1.65s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes hello-sub-in{to{opacity:1;transform:translateY(0)}}
+
+/* Welcome to Wippix Desktop floating glass banner & front-to-back desktop entrance */
+.wippix-welcome-banner{position:fixed;left:50%;top:76px;z-index:99990;display:flex;align-items:center;gap:12px;padding:12px 20px;border:1px solid rgba(235,246,255,.42);border-radius:999px;background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(140,195,255,.12));box-shadow:0 22px 54px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.65);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);color:#fff;transform:translateX(-50%);animation:welcome-banner-in .65s cubic-bezier(.16,1,.3,1) both;pointer-events:none}
+.wippix-welcome-banner-mark{font-size:18px;color:#bfe4ff;text-shadow:0 0 14px rgba(150,214,255,.9)}
+.wippix-welcome-banner strong{display:block;font:700 13px Manrope,sans-serif;letter-spacing:-.01em}
+.wippix-welcome-banner small{display:block;font-size:10px;color:rgba(232,244,255,.78)}
+.wippix-welcome-banner.is-leaving{opacity:0;transform:translate(-50%,-14px) scale(.96);transition:opacity .48s ease,transform .48s cubic-bezier(.16,1,.3,1)}
+@keyframes welcome-banner-in{from{opacity:0;transform:translate(-50%,-18px) scale(1.06)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+
+body.wippix-desktop-entering #wallpaperCanvas{animation:desktop-wall-in .95s cubic-bezier(.16,1,.3,1) both}
+body.wippix-desktop-entering .topbar{animation:desktop-front-top .78s .08s cubic-bezier(.16,1,.3,1) both}
+body.wippix-desktop-entering .widget-sidebar{animation:desktop-front-left .84s .14s cubic-bezier(.16,1,.3,1) both}
+body.wippix-desktop-entering .welcome-block{animation:desktop-front-center .88s .18s cubic-bezier(.16,1,.3,1) both}
+body.wippix-desktop-entering .dock-area{animation:desktop-front-dock .86s .22s cubic-bezier(.16,1,.3,1) both}
+@keyframes desktop-wall-in{from{transform:scale(1.09);filter:blur(10px) brightness(1.12)}to{transform:scale(1);filter:blur(0) brightness(1)}}
+@keyframes desktop-front-top{from{opacity:0;transform:translateY(-28px) scale(1.05)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes desktop-front-left{from{opacity:0;transform:translateX(-38px) scale(1.05)}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes desktop-front-center{from{opacity:0;transform:scale(1.1);filter:blur(8px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
+@keyframes desktop-front-dock{from{opacity:0;transform:translateY(42px) scale(1.07)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+@media(prefers-reduced-motion:reduce){.boot-symbol::after,.hello-script-glow,.hello-script-stroke,.wippix-welcome-banner,body.wippix-desktop-entering #wallpaperCanvas,body.wippix-desktop-entering .topbar,body.wippix-desktop-entering .widget-sidebar,body.wippix-desktop-entering .welcome-block,body.wippix-desktop-entering .dock-area{animation:none!important;stroke-dashoffset:0!important}}
 .boot-sound-toggle{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);padding:9px 14px;border:1px solid rgba(225,239,255,.2);border-radius:999px;color:rgba(240,247,255,.72);background:rgba(255,255,255,.055);font:500 11px "DM Sans",sans-serif;letter-spacing:.03em;cursor:pointer;transition:color .2s ease,background .2s ease,border-color .2s ease}.boot-sound-toggle:hover:not(:disabled){color:#fff;background:rgba(255,255,255,.11);border-color:rgba(225,239,255,.4)}.boot-sound-toggle:disabled{cursor:default;opacity:.72}.boot-sound-toggle[hidden]{display:none!important}@media(prefers-reduced-motion:reduce){.boot-sound-toggle{transition:none}}
 .onboarding-lock-choice{display:flex;align-items:flex-start;gap:12px;margin:16px 0;padding:14px;border:1px solid rgba(169,207,255,.28);border-radius:14px;background:rgba(132,184,239,.08);cursor:pointer}
 .onboarding-lock-choice input{width:17px;height:17px;flex:0 0 auto;margin:2px 0 0;accent-color:#a9cfff}

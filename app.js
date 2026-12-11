@@ -58,22 +58,28 @@ function playUISound(kind = "click") {
   if (!AudioContextClass) return;
   try {
     if (!uiAudioContext) uiAudioContext = new AudioContextClass();
-    if (kind === "startup" && uiAudioContext.state !== "running") return false;
     if (uiAudioContext.state === "suspended") uiAudioContext.resume().catch(() => {});
+    if (kind === "startup" && uiAudioContext.state !== "running") return false;
     const context = uiAudioContext, now = context.currentTime;
     const master = context.createGain();
-    master.gain.setValueAtTime(uiSoundVolume * (kind === "startup" ? 0.42 : 0.28), now);
+    const filter = context.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(kind === "startup" ? 4400 : 3400, now);
+    filter.Q.setValueAtTime(0.7, now);
+    master.gain.setValueAtTime(uiSoundVolume * (kind === "startup" ? 0.44 : 0.26), now);
+    filter.connect(master);
     master.connect(context.destination);
+
     const tone = (wave, from, to, duration, peak, delay = 0) => {
       const oscillator = context.createOscillator(), envelope = context.createGain(), start = now + delay;
       oscillator.type = wave;
       oscillator.frequency.setValueAtTime(from, start);
       oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, to), start + duration);
       envelope.gain.setValueAtTime(0.0001, start);
-      envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), start + Math.min(0.018, duration * 0.3));
+      envelope.gain.linearRampToValueAtTime(Math.max(0.0002, peak), start + Math.min(0.028, duration * 0.28));
       envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-      oscillator.connect(envelope); envelope.connect(master);
-      oscillator.start(start); oscillator.stop(start + duration + 0.012);
+      oscillator.connect(envelope); envelope.connect(filter);
+      oscillator.start(start); oscillator.stop(start + duration + 0.02);
     };
     const softSweep = (duration, peak, lowHz, highHz, delay = 0) => {
       const start = now + delay, length = Math.max(1, Math.floor(context.sampleRate * duration));
@@ -83,24 +89,60 @@ function playUISound(kind = "click") {
       source.buffer = buffer;
       highpass.type = "highpass"; highpass.frequency.setValueAtTime(Math.max(80, lowHz), start);
       highpass.frequency.exponentialRampToValueAtTime(Math.max(100, highHz), start + duration * 0.72);
-      lowpass.type = "lowpass"; lowpass.frequency.setValueAtTime(Math.max(200, highHz * 1.6), start);
-      lowpass.frequency.exponentialRampToValueAtTime(Math.max(150, lowHz * 1.8), start + duration);
+      lowpass.type = "lowpass"; lowpass.frequency.setValueAtTime(Math.max(200, highHz * 1.4), start);
+      lowpass.frequency.exponentialRampToValueAtTime(Math.max(150, lowHz * 1.6), start + duration);
       envelope.gain.setValueAtTime(0.0001, start);
-      envelope.gain.linearRampToValueAtTime(peak, start + duration * 0.32);
+      envelope.gain.linearRampToValueAtTime(peak, start + duration * 0.34);
       envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-      source.connect(highpass); highpass.connect(lowpass); lowpass.connect(envelope); envelope.connect(master);
+      source.connect(highpass); highpass.connect(lowpass); lowpass.connect(envelope); envelope.connect(filter);
       source.start(start); source.stop(start + duration);
     };
     switch (kind) {
-      case "open": tone("sine", 410, 620, 0.15, 0.24); softSweep(0.18, 0.12, 850, 3600); break;
-      case "close": tone("sine", 590, 370, 0.14, 0.2); softSweep(0.13, 0.075, 700, 2600); break;
-      case "pop": tone("sine", 350, 510, 0.085, 0.2); break;
-      case "toggle": tone("triangle", 520, 690, 0.065, 0.16); break;
-      case "notification": tone("sine", 660, 740, 0.13, 0.18); tone("sine", 880, 990, 0.16, 0.11, 0.105); break;
-      case "startup": softSweep(1.22, 0.3, 260, 5200); tone("sine", 175, 265, 0.86, 0.07, 0.08); tone("sine", 520, 760, 0.42, 0.035, 0.42); break;
-      default: tone("triangle", 500, 420, 0.045, 0.12);
+      case "startup":
+        // Warm Liquid Glass polyphonic startup chord + silky air swell.
+        softSweep(1.45, 0.22, 220, 4200, 0.02);
+        tone("sine", 261.63, 261.63, 1.35, 0.14, 0.04);
+        tone("sine", 392.00, 392.00, 1.25, 0.11, 0.11);
+        tone("triangle", 587.33, 587.33, 1.10, 0.08, 0.20);
+        tone("sine", 659.25, 659.25, 1.25, 0.12, 0.30);
+        tone("sine", 1046.50, 1046.50, 0.90, 0.05, 0.42);
+        break;
+      case "unlock":
+        softSweep(0.28, 0.11, 600, 3200, 0);
+        tone("sine", 523.25, 659.25, 0.22, 0.16, 0.01);
+        tone("sine", 783.99, 1046.5, 0.34, 0.14, 0.09);
+        break;
+      case "lock":
+        tone("sine", 587.33, 440.00, 0.20, 0.14, 0);
+        tone("sine", 440.00, 329.63, 0.24, 0.11, 0.08);
+        break;
+      case "minimize":
+        softSweep(0.18, 0.09, 500, 1800, 0);
+        tone("sine", 540, 290, 0.16, 0.15, 0);
+        break;
+      case "open":
+        tone("sine", 420, 640, 0.15, 0.18);
+        tone("sine", 640, 860, 0.16, 0.09, 0.05);
+        softSweep(0.16, 0.08, 850, 3200);
+        break;
+      case "close":
+        tone("sine", 560, 360, 0.14, 0.15);
+        softSweep(0.12, 0.06, 650, 2200);
+        break;
+      case "pop":
+        tone("sine", 390, 560, 0.085, 0.16);
+        break;
+      case "toggle":
+        tone("sine", 520, 700, 0.075, 0.14);
+        break;
+      case "notification":
+        tone("sine", 659.25, 783.99, 0.16, 0.15);
+        tone("sine", 987.77, 1046.5, 0.24, 0.11, 0.11);
+        break;
+      default:
+        tone("sine", 520, 440, 0.048, 0.10);
     }
-    window.setTimeout(() => master.disconnect(), kind === "startup" ? 1350 : 500);
+    window.setTimeout(() => { filter.disconnect(); master.disconnect(); }, kind === "startup" ? 1750 : 600);
     return true;
   } catch (error) { console.warn("UI sound could not play.", error); return false; }
 }
@@ -2909,6 +2951,13 @@ function refreshLockPinStatus() {
   lockPinEntry.maxLength = credential?.type === "password" ? 32 : 8;
   lockPinEntry.setAttribute("aria-label", `Enter ${label}`);
 }
+function syncLockOverlayWithHost(isOpen) {
+  let setupPrefs = {};
+  try { setupPrefs = JSON.parse(localStorage.getItem("desktop.setup.v1") || "{}") || {}; } catch {}
+  const alwaysOn = setupPrefs.lockScreen !== false && setupPrefs.alwaysOnLock !== false;
+  window.chrome?.webview?.postMessage({ type: "wippix-lock-state", open: Boolean(isOpen), alwaysOn });
+}
+
 function openLockScreen() {
   window.clearTimeout(lockUnlockTimer);
   lockScreen.inert = false;
@@ -2918,13 +2967,14 @@ function openLockScreen() {
   // Reveal the lock screen even if a saved preference or optional control fails.
   lockScreen.classList.add("is-visible");
   lockScreen.setAttribute("aria-hidden", "false");
+  syncLockOverlayWithHost(true);
   try {
     lockPinPanel.hidden = true;
     lockPinEntry.value = "";
     $("#lockPinError").textContent = "";
     refreshLockPinStatus();
     updateLockClock();
-    playUISound("close");
+    playUISound("lock");
   } catch (error) {
     console.error("The lock screen opened with limited controls.", error);
   }
@@ -2935,7 +2985,9 @@ function closeLockScreen() {
   lockScreen.classList.add("is-unlocking");
   lockPinPanel.hidden = true;
   lockPinEntry.value = "";
-  playUISound("open");
+  playUISound("unlock");
+  syncLockOverlayWithHost(false);
+  window.playWippixDesktopEntrance?.(true);
   window.clearTimeout(lockUnlockTimer);
   lockUnlockTimer = window.setTimeout(() => {
     lockScreen.classList.remove("is-visible", "is-unlocking");
@@ -3351,14 +3403,47 @@ $("#removeLockPin").addEventListener("click", () => {
 });
 refreshLockPinStatus();
 
-// Keep the startup lock-screen choice available after the setup guide.
+// Keep the startup & always-on 2nd-layer lock-screen toggles interactive and synced with Windows.
 const startupLockToggle = $("#startupLockToggle");
+const alwaysOnLockToggle = $("#alwaysOnLockToggle");
 let savedSetup = {};
 try { savedSetup = JSON.parse(localStorage.getItem("desktop.setup.v1") || "{}") || {}; } catch {}
-startupLockToggle.checked = true;
-startupLockToggle.disabled = true;
-savedSetup.lockScreen = true;
-try { localStorage.setItem("desktop.setup.v1", JSON.stringify(savedSetup)); } catch {}
+const saveLockModePrefs = () => {
+  try { savedSetup = JSON.parse(localStorage.getItem("desktop.setup.v1") || "{}") || {}; } catch { savedSetup = {}; }
+  savedSetup.lockScreen = startupLockToggle ? startupLockToggle.checked : true;
+  savedSetup.alwaysOnLock = alwaysOnLockToggle ? (savedSetup.lockScreen && alwaysOnLockToggle.checked) : true;
+  if (alwaysOnLockToggle) alwaysOnLockToggle.disabled = !savedSetup.lockScreen;
+  try { localStorage.setItem("desktop.setup.v1", JSON.stringify(savedSetup)); } catch {}
+  syncLockOverlayWithHost(lockScreen.classList.contains("is-visible"));
+};
+if (startupLockToggle) {
+  startupLockToggle.disabled = false;
+  startupLockToggle.checked = savedSetup.lockScreen !== false;
+  startupLockToggle.addEventListener("change", () => {
+    if (alwaysOnLockToggle && !startupLockToggle.checked) alwaysOnLockToggle.checked = false;
+    saveLockModePrefs();
+    showToast(startupLockToggle.checked ? "Wippix lock screen enabled on startup." : "Wippix startup lock screen turned off.");
+  });
+}
+if (alwaysOnLockToggle) {
+  alwaysOnLockToggle.checked = savedSetup.lockScreen !== false && savedSetup.alwaysOnLock !== false;
+  alwaysOnLockToggle.disabled = savedSetup.lockScreen === false;
+  alwaysOnLockToggle.addEventListener("change", () => {
+    saveLockModePrefs();
+    showToast(alwaysOnLockToggle.checked ? "Wippix lock screen will appear after unlocking Windows." : "Always-on 2nd-layer lock screen turned off.");
+  });
+}
+syncLockOverlayWithHost(lockScreen.classList.contains("is-visible"));
+
+window.chrome?.webview?.addEventListener("message", event => {
+  if (event?.data?.type === "windows-session-unlocked") {
+    let prefs = {};
+    try { prefs = JSON.parse(localStorage.getItem("desktop.setup.v1") || "{}") || {}; } catch {}
+    if (prefs.lockScreen !== false && prefs.alwaysOnLock !== false) {
+      openLockScreen();
+    }
+  }
+});
 
 
 

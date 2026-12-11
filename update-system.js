@@ -2,7 +2,7 @@
   "use strict";
   const ROOT = "https://api.github.com/repos/Dnl24x/Desktop";
   const RAW = "https://raw.githubusercontent.com/Dnl24x/Desktop/main/updates";
-  const CURRENT_VERSION = "0.5.1";
+  const CURRENT_VERSION = "0.6.0";
   const FIRST_INSTALL_BASELINE = "a15ebddf92da1d9a3cde419de6c7fc3790e3caa0";
   const KEYS = {
     seenCommit: "desktop.updates.seen-commit.v1",

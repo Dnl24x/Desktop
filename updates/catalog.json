@@ -1,5 +1,34 @@
 [
   {
+    "version": "0.6.0",
+    "date": "2026-12-11",
+    "sections": [
+      {
+        "title": "Wippix Beta 0.6.0 — Windows Controls & Dock Sync",
+        "items": [
+          "Moved the 3 circular window controls to the top-right over native Windows square minimise, maximise and close buttons with titlebar colour matching",
+          "Fixed open vs closed Windows app detection (filtering DWM-cloaked suspended UWP windows) and restored clean blue running indicator dots on the dock",
+          "Added automatic open-program minimising (never closing) and live open/pinned app syncing into the Wippix dock"
+        ]
+      },
+      {
+        "title": "Unified System Settings & Liquid Glass Lock Screen",
+        "items": [
+          "Merged Wippix Settings and Windows 10/11 Settings into one macOS 27-style sidebar layout",
+          "Upgraded the lock-screen Liquid Glass clock with deeper optical highlights and animated light sheen",
+          "Added an Always-On 2nd-layer Lock Screen option that appears automatically after unlocking Windows 10/11"
+        ]
+      },
+      {
+        "title": "Startup, Setup Wizard & Audio",
+        "items": [
+          "Refined the startup animation with emblem & wordmark prism shine and automatic WebView2 boot chime",
+          "Built a multi-step Beta 0.6.0 setup wizard with Windows wallpaper detection (keep current background or switch), cursive Hello writing animation, and front-to-back desktop entrance"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.5.1",
     "date": "2026-12-04",
     "sections": [

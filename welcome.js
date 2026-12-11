@@ -1,10 +1,13 @@
 (() => {
   "use strict";
   const KEY = "desktop.setup.v1";
+  const PHOTO_KEY = "desktop.wallpaper-photo.v1";
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const bridge = () => window.chrome?.webview?.hostObjects?.wippixSystem || null;
+
   let setup = null;
   try { setup = JSON.parse(localStorage.getItem(KEY) || "null"); } catch { localStorage.removeItem(KEY); }
 
@@ -12,80 +15,205 @@
     document.body.classList.toggle("theme-light", data?.theme === "light");
     document.body.classList.toggle("midnight", data?.wallpaper === "midnight");
     const wallpaper = $("#wallpaperSelect");
-    if (wallpaper && data?.wallpaper) wallpaper.value = data.wallpaper;
-    if (data?.wallpaper) window.dispatchEvent(new CustomEvent("comet:wallpaper", {detail:data.wallpaper}));
+    if (wallpaper && data?.wallpaper) {
+      wallpaper.value = data.wallpaper === "windows" ? "custom" : data.wallpaper;
+    }
+    if (data?.customWallpaperDataUri) {
+      try { localStorage.setItem(PHOTO_KEY, data.customWallpaperDataUri); } catch {}
+      window.setDesktopWallpaperImage?.(data.customWallpaperDataUri);
+    } else if (data?.wallpaper && data.wallpaper !== "custom" && data.wallpaper !== "windows") {
+      window.dispatchEvent(new CustomEvent("comet:wallpaper", { detail: data.wallpaper }));
+    }
   }
   applyPreferences(setup);
+
+  function syncAccountName(name) {
+    const clean = String(name || "").trim();
+    if (!clean) return;
+    const avatar = clean.slice(0, 1).toUpperCase();
+    const accName = $("#lockAccountName");
+    const accAvatar = $("#lockAvatar");
+    const pinName = $("#lockPinName");
+    const pinAvatar = $("#lockPinAvatar");
+    if (accName) accName.textContent = clean;
+    if (accAvatar) accAvatar.textContent = avatar;
+    if (pinName) pinName.textContent = clean;
+    if (pinAvatar) pinAvatar.textContent = avatar;
+    try {
+      const accounts = JSON.parse(localStorage.getItem("desktop.lock-accounts.v1") || "[]");
+      if (Array.isArray(accounts) && !accounts.includes(clean)) {
+        accounts.unshift(clean);
+        localStorage.setItem("desktop.lock-accounts.v1", JSON.stringify(accounts.slice(0, 20)));
+      }
+      localStorage.setItem("desktop.lock-account.v1", clean);
+    } catch {}
+  }
+
+  function playWippixDesktopEntrance(showBanner = false) {
+    document.body.classList.remove("wippix-desktop-entering");
+    void document.body.offsetWidth;
+    document.body.classList.add("wippix-desktop-entering");
+    window.setTimeout(() => document.body.classList.remove("wippix-desktop-entering"), 1250);
+
+    if (!showBanner) return;
+    document.querySelector(".wippix-welcome-banner")?.remove();
+    const banner = document.createElement("div");
+    banner.className = "wippix-welcome-banner";
+    banner.setAttribute("role", "status");
+    banner.innerHTML =
+      '<span class="wippix-welcome-banner-mark" aria-hidden="true">✦</span>' +
+      '<div><strong>Welcome to Wippix Desktop</strong><small>Beta 0.6.0' + (setup?.name ? " · " + escapeHtml(setup.name) : "") + '</small></div>';
+    document.body.appendChild(banner);
+    window.setTimeout(() => banner.classList.add("is-leaving"), 2200);
+    window.setTimeout(() => banner.remove(), 2800);
+  }
+  window.playWippixDesktopEntrance = playWippixDesktopEntrance;
 
   const boot = document.createElement("div");
   boot.className = "comet-boot-screen";
   boot.setAttribute("aria-label", "Wippix Desktop startup");
-  boot.innerHTML = '<div class="boot-brand"><span class="boot-symbol" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="m32 4 6.1 21.9L60 32l-21.9 6.1L32 60l-6.1-21.9L4 32l21.9-6.1L32 4Z" fill="currentColor"/><path d="m50 5 2.2 6.8L59 14l-6.8 2.2L50 23l-2.2-6.8L41 14l6.8-2.2L50 5Z" fill="currentColor" opacity=".72"/></svg></span><span class="boot-wordmark">Wippix Desktop</span></div><div class="boot-credit"><span>Created by</span><strong>Dnl24x</strong></div>';
+  boot.innerHTML =
+    '<div class="boot-brand">' +
+      '<span class="boot-symbol" aria-hidden="true"><img src="Icon%20(1)-Photoroom.png" alt=""></span>' +
+      '<span class="boot-title-stack"><span class="boot-wordmark">Wippix Desktop</span><span class="boot-beta-tag">Beta 0.6.0</span></span>' +
+    '</div>' +
+    '<div class="boot-credit"><span>Created by</span><strong>Dnl24x</strong></div>';
   document.body.appendChild(boot);
 
-  // Browsers only allow startup audio after an explicit visitor gesture.
   const bootBrand = $(".boot-brand", boot);
-  const bootSoundButton = document.createElement("button");
-  bootSoundButton.className = "boot-sound-toggle";
-  bootSoundButton.type = "button";
-  bootSoundButton.textContent = "♫ Enable sound";
-  bootSoundButton.setAttribute("aria-label", "Enable the Wippix Desktop startup swoosh");
-  boot.appendChild(bootSoundButton);
 
-  let bootDepartureStarted = false;
-  let startupReplayPromise = null;
-  bootSoundButton.addEventListener("click", async () => {
-    bootSoundButton.disabled = true;
-    const ready = await window.enableCometAudio?.();
-    if (!ready) {
-      bootSoundButton.textContent = "Sound unavailable";
-      return;
+  async function detectWindowsProfile() {
+    const host = bridge();
+    if (!host || typeof host.GetWindowsEnvironmentProfileJson !== "function") return null;
+    try {
+      return JSON.parse(await host.GetWindowsEnvironmentProfileJson()) || null;
+    } catch {
+      return null;
     }
-    if (!bootDepartureStarted) {
-      bootSoundButton.textContent = "♫ Sound enabled";
-      return;
-    }
+  }
 
-    startupReplayPromise = (async () => {
-      bootBrand.classList.remove("boot-brand-away");
-      boot.classList.remove("show-credits");
-      void bootBrand.offsetWidth;
-      await wait(560);
-      if (!boot.isConnected) return;
-      const played = window.playUISound?.("startup");
-      bootBrand.classList.add("boot-brand-away");
-      boot.classList.add("show-credits");
-      if (played) bootSoundButton.hidden = true;
-      await wait(560);
-    })();
-  });
+  async function fetchCurrentWindowsWallpaper() {
+    const host = bridge();
+    if (!host || typeof host.GetCurrentWindowsWallpaperDataUri !== "function") return "";
+    try {
+      return String(await host.GetCurrentWindowsWallpaperDataUri() || "");
+    } catch {
+      return "";
+    }
+  }
 
   runStartup();
 
-  function showWizard() {
+  async function showWizard() {
+    const [detected, windowsWallpaperUri] = await Promise.all([
+      detectWindowsProfile(),
+      fetchCurrentWindowsWallpaper()
+    ]);
+
+    const detectedName = detected?.userName ? String(detected.userName) : "";
+    const detectedTheme = detected?.theme === "light" ? "light" : "dark";
+    const hasWinBg = Boolean(windowsWallpaperUri);
+    const detectedBadge = detected
+      ? `${escapeHtml(detected.osName || "Windows")}${detected.displayVersion ? " " + escapeHtml(detected.displayVersion) : ""} · ${detected.screenWidth}×${detected.screenHeight}${detected.openAppsCount ? ` · ${detected.openAppsCount} open app${detected.openAppsCount === 1 ? "" : "s"}` : ""}`
+      : "Wippix Beta 0.6.0 · Interactive Setup";
+
+    let stepIndex = 0;
+    let theme = detectedTheme;
+    let wallpaperChoice = hasWinBg ? "windows" : "silver";
+    let customPhotoUri = "";
+
     const wizard = document.createElement("section");
     wizard.className = "comet-onboarding";
-    wizard.setAttribute("aria-label", "Wippix Desktop setup");
+    wizard.setAttribute("aria-label", "Wippix Beta 0.6.0 setup");
     wizard.innerHTML =
       '<div class="onboarding-card">' +
-        '<div class="onboarding-brand"><span class="onboarding-mark">✦</span><span>Wippix Desktop</span></div>' +
-        '<div class="onboarding-step" id="onboardingStep"><span class="onboarding-eyebrow">A NEW DESKTOP EXPERIENCE</span><h1>Welcome.</h1><p>Your space, your style. Let’s get your desktop ready.</p><button class="onboarding-primary" id="welcomeNext" type="button">Get started <span>→</span></button></div>' +
-        '<div class="onboarding-step" id="customiseStep" hidden>' +
-          '<span class="onboarding-eyebrow">MAKE IT YOURS</span><h1>Set things up.</h1><p>Choose your name and the look of your desktop.</p>' +
+        '<div class="onboarding-brand"><span class="onboarding-mark">✦</span><span>Wippix Beta 0.6.0</span><span class="onboarding-detected-pill">' + detectedBadge + '</span></div>' +
+        '<div class="onboarding-progress" aria-hidden="true"><span class="is-active"></span><span></span><span></span><span></span></div>' +
+
+        '<div class="onboarding-step is-active" data-step="0">' +
+          '<span class="onboarding-eyebrow">WIPPIX BETA 0.6.0</span>' +
+          '<h1>Welcome' + (detectedName ? ", " + escapeHtml(detectedName) : "") + '.</h1>' +
+          '<p>Your Windows desktop, reimagined with Liquid Glass. Open programs stay safe and will tuck right into your dock.</p>' +
+          '<div class="onboarding-actions"><button class="onboarding-primary" id="step0Next" type="button">Get started <span>→</span></button></div>' +
+        '</div>' +
+
+        '<div class="onboarding-step" data-step="1" hidden>' +
+          '<span class="onboarding-eyebrow">STEP 1 OF 3 · PROFILE &amp; LOOK</span>' +
+          '<h1>Make it yours.</h1>' +
+          '<p>We matched your Windows name and theme — change anything below.</p>' +
           '<label class="onboarding-field">Your name<input id="profileName" maxlength="24" autocomplete="nickname" placeholder="What should we call you?"></label>' +
-          '<div class="onboarding-field"><span>Appearance</span><div class="theme-choices" role="group" aria-label="Appearance"><button type="button" class="theme-choice selected" data-theme-choice="dark" aria-pressed="true"><span class="theme-preview theme-preview-dark"></span><strong>Dark</strong></button><button type="button" class="theme-choice" data-theme-choice="light" aria-pressed="false"><span class="theme-preview theme-preview-light"></span><strong>Light</strong></button></div></div>' +
-          '<label class="onboarding-field">Wallpaper<select id="setupWallpaper"><option value="silver">Silver waves</option><option value="midnight">Midnight waves</option></select></label>' +
-          '<label class="onboarding-lock-choice"><input id="setupLockScreen" type="checkbox" checked><span><strong>Enable lock screen</strong><small>Show the lock screen before the desktop every time Desktop starts. You can add a PIN or password later, or turn this off.</small></span></label>' +
-          '<p class="onboarding-error" id="setupError" role="alert"></p><div class="onboarding-actions"><button class="onboarding-secondary" id="setupBack" type="button">Back</button><button class="onboarding-primary" id="finishSetup" type="button">Finish setup <span>→</span></button></div><p class="onboarding-footnote">You can change your appearance later in Settings.</p>' +
+          '<div class="onboarding-field"><span>Appearance</span><div class="theme-choices" role="group" aria-label="Appearance">' +
+            '<button type="button" class="theme-choice' + (detectedTheme === "dark" ? " selected" : "") + '" data-theme-choice="dark" aria-pressed="' + (detectedTheme === "dark") + '"><span class="theme-preview theme-preview-dark"></span><strong>Dark</strong></button>' +
+            '<button type="button" class="theme-choice' + (detectedTheme === "light" ? " selected" : "") + '" data-theme-choice="light" aria-pressed="' + (detectedTheme === "light") + '"><span class="theme-preview theme-preview-light"></span><strong>Light</strong></button>' +
+          '</div></div>' +
+          '<div class="onboarding-actions"><button class="onboarding-secondary" data-step-back type="button">Back</button><button class="onboarding-primary" data-step-next type="button">Continue <span>→</span></button></div>' +
+        '</div>' +
+
+        '<div class="onboarding-step" data-step="2" hidden>' +
+          '<span class="onboarding-eyebrow">STEP 2 OF 3 · BACKGROUND</span>' +
+          '<h1>Choose your backdrop.</h1>' +
+          '<p>Keep your current Windows wallpaper or switch to a Wippix background. Your choice will also appear behind the Hello greeting.</p>' +
+          '<div class="onboarding-bg-preview" id="setupBgPreview"></div>' +
+          '<div class="onboarding-bg-grid" role="group" aria-label="Background choice">' +
+            (hasWinBg ? '<button type="button" class="bg-choice selected" data-bg-choice="windows"><strong>Keep Windows</strong><small>Current desktop</small></button>' : '') +
+            '<button type="button" class="bg-choice' + (!hasWinBg ? ' selected' : '') + '" data-bg-choice="silver"><strong>Silver Waves</strong><small>Liquid Glass</small></button>' +
+            '<button type="button" class="bg-choice" data-bg-choice="midnight"><strong>Midnight</strong><small>Deep aurora</small></button>' +
+            '<label class="bg-choice bg-choice-upload"><strong>Custom photo</strong><small>Pick image</small><input id="setupCustomBg" type="file" accept="image/*" hidden></label>' +
+          '</div>' +
+          '<div class="onboarding-actions"><button class="onboarding-secondary" data-step-back type="button">Back</button><button class="onboarding-primary" data-step-next type="button">Continue <span>→</span></button></div>' +
+        '</div>' +
+
+        '<div class="onboarding-step" data-step="3" hidden>' +
+          '<span class="onboarding-eyebrow">STEP 3 OF 3 · LOCK SCREEN &amp; DOCK</span>' +
+          '<h1>Final touches.</h1>' +
+          '<p>Choose how Wippix integrates with your Windows lock screen and running programs.</p>' +
+          '<label class="onboarding-lock-choice"><input id="setupMinimizeOpen" type="checkbox" checked><span><strong>Minimize open programs (never close)</strong><small>Tucks open apps cleanly into the dock without closing tabs or work.</small></span></label>' +
+          '<label class="onboarding-lock-choice"><input id="setupSyncDock" type="checkbox" checked><span><strong>Auto-add open &amp; pinned apps to dock</strong><small>Shows your running and taskbar-pinned programs on the Wippix dock.</small></span></label>' +
+          '<label class="onboarding-lock-choice"><input id="setupLockScreen" type="checkbox" checked><span><strong>Wippix Liquid Glass lock screen</strong><small>Show Wippix lock screen after setup and on startup.</small></span></label>' +
+          '<label class="onboarding-lock-choice"><input id="setupAlwaysOnLock" type="checkbox" checked><span><strong>Always on (2nd layer after Windows lock)</strong><small>Also show Wippix lock screen right after unlocking Windows 10/11.</small></span></label>' +
+          '<p class="onboarding-error" id="setupError" role="alert"></p>' +
+          '<div class="onboarding-actions"><button class="onboarding-secondary" data-step-back type="button">Back</button><button class="onboarding-primary" id="finishSetup" type="button">Finish setup <span>→</span></button></div>' +
         '</div>' +
       '</div>';
     document.body.appendChild(wizard);
-    const welcome = $("#onboardingStep", wizard);
-    const customise = $("#customiseStep", wizard);
-    let theme = "dark";
 
-    $("#welcomeNext", wizard).addEventListener("click", () => { welcome.hidden = true; customise.hidden = false; $("#profileName", wizard).focus(); });
-    $("#setupBack", wizard).addEventListener("click", () => { customise.hidden = true; welcome.hidden = false; });
+    const steps = $$(".onboarding-step", wizard);
+    const dots = $$(".onboarding-progress span", wizard);
+    const nameInput = $("#profileName", wizard);
+    const bgPreview = $("#setupBgPreview", wizard);
+    if (nameInput && detectedName) nameInput.value = detectedName;
+
+    const updateBgPreview = () => {
+      if (!bgPreview) return;
+      bgPreview.className = "onboarding-bg-preview";
+      bgPreview.style.backgroundImage = "";
+      if (wallpaperChoice === "windows" && windowsWallpaperUri) {
+        bgPreview.style.backgroundImage = `url('${windowsWallpaperUri}')`;
+      } else if (wallpaperChoice === "custom" && customPhotoUri) {
+        bgPreview.style.backgroundImage = `url('${customPhotoUri}')`;
+      } else if (wallpaperChoice === "midnight") {
+        bgPreview.classList.add("preview-midnight");
+      } else {
+        bgPreview.classList.add("preview-silver");
+      }
+    };
+    updateBgPreview();
+
+    const goToStep = next => {
+      stepIndex = Math.max(0, Math.min(steps.length - 1, next));
+      steps.forEach((step, idx) => {
+        const active = idx === stepIndex;
+        step.hidden = !active;
+        step.classList.toggle("is-active", active);
+      });
+      dots.forEach((dot, idx) => dot.classList.toggle("is-active", idx <= stepIndex));
+      if (stepIndex === 1) nameInput?.focus();
+    };
+
+    $("#step0Next", wizard).addEventListener("click", () => { window.playWippixSound?.("pop"); goToStep(1); });
+    $$("[data-step-next]", wizard).forEach(btn => btn.addEventListener("click", () => { window.playWippixSound?.("pop"); goToStep(stepIndex + 1); }));
+    $$("[data-step-back]", wizard).forEach(btn => btn.addEventListener("click", () => { window.playWippixSound?.("click"); goToStep(stepIndex - 1); }));
+
     $$("[data-theme-choice]", wizard).forEach(button => button.addEventListener("click", () => {
       theme = button.dataset.themeChoice;
       $$("[data-theme-choice]", wizard).forEach(choice => {
@@ -95,35 +223,131 @@
       });
     }));
 
+    $$("[data-bg-choice]", wizard).forEach(button => button.addEventListener("click", () => {
+      wallpaperChoice = button.dataset.bgChoice;
+      $$(".bg-choice", wizard).forEach(c => c.classList.toggle("selected", c === button));
+      updateBgPreview();
+    }));
+
+    $("#setupCustomBg", wizard)?.addEventListener("change", event => {
+      const file = event.target.files?.[0];
+      if (!file || !file.type.startsWith("image/")) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, 1920 / img.width, 1200 / img.height);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          customPhotoUri = canvas.toDataURL("image/jpeg", 0.85);
+          wallpaperChoice = "custom";
+          $$(".bg-choice", wizard).forEach(c => c.classList.toggle("selected", c.classList.contains("bg-choice-upload")));
+          updateBgPreview();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    const lockCheck = $("#setupLockScreen", wizard);
+    const alwaysOnCheck = $("#setupAlwaysOnLock", wizard);
+    lockCheck?.addEventListener("change", () => {
+      if (alwaysOnCheck) {
+        alwaysOnCheck.disabled = !lockCheck.checked;
+        if (!lockCheck.checked) alwaysOnCheck.checked = false;
+      }
+    });
+
     $("#finishSetup", wizard).addEventListener("click", async () => {
       const error = $("#setupError", wizard);
       error.textContent = "";
-      const name = $("#profileName", wizard).value.trim() || "User";
-      const wallpaper = $("#setupWallpaper", wizard).value;
-      setup = {complete:true,name,theme,wallpaper,lockScreen:$("#setupLockScreen", wizard).checked};
-      try { localStorage.setItem(KEY, JSON.stringify(setup)); }
-      catch { error.textContent = "Setup couldn’t save your setup in this browser."; return; }
-      applyPreferences(setup);
+      const name = nameInput.value.trim() || detectedName || "User";
+      const lockScreen = lockCheck ? lockCheck.checked : true;
+      const alwaysOnLock = alwaysOnCheck ? (lockScreen && alwaysOnCheck.checked) : true;
+      const minimizeOpen = $("#setupMinimizeOpen", wizard)?.checked !== false;
+      const syncDock = $("#setupSyncDock", wizard)?.checked !== false;
+      const activeBgUri = wallpaperChoice === "windows" ? windowsWallpaperUri : wallpaperChoice === "custom" ? customPhotoUri : "";
+
+      setup = {
+        complete: true,
+        name,
+        theme,
+        wallpaper: activeBgUri ? "custom" : wallpaperChoice,
+        lockScreen,
+        alwaysOnLock
+      };
+      try {
+        localStorage.setItem(KEY, JSON.stringify(setup));
+        if (activeBgUri) localStorage.setItem(PHOTO_KEY, activeBgUri);
+      } catch {
+        error.textContent = "Setup couldn’t save your setup in this browser.";
+        return;
+      }
+
+      syncAccountName(name);
+      const startupLockToggle = $("#startupLockToggle");
+      if (startupLockToggle) startupLockToggle.checked = lockScreen;
+      const alwaysOnToggle = $("#alwaysOnLockToggle");
+      if (alwaysOnToggle) {
+        alwaysOnToggle.checked = alwaysOnLock;
+        alwaysOnToggle.disabled = !lockScreen;
+      }
+
+      applyPreferences({ ...setup, customWallpaperDataUri: activeBgUri });
+      if (minimizeOpen) {
+        try { await bridge()?.MinimizeOpenWindows?.(); } catch {}
+      }
+      if (syncDock) {
+        window.dispatchEvent(new CustomEvent("wippix:sync-open-apps"));
+      }
+
+      wizard.classList.add("is-leaving");
+      await wait(360);
       wizard.remove();
-      if (setup.lockScreen) window.openCometLockScreen?.();
-      else await showHello();
+
+      await showHello(activeBgUri, wallpaperChoice);
+
+      if (setup.lockScreen) {
+        window.openCometLockScreen?.();
+      } else {
+        window.playWippixSound?.("unlock");
+        playWippixDesktopEntrance(true);
+      }
     });
   }
 
-  async function showHello() {
+  async function showHello(backgroundUri = "", style = "silver") {
     const hello = document.createElement("div");
-    hello.className = "comet-hello-screen";
-    hello.innerHTML = '<span class="hello-orbit">✦</span><p>Everything is ready</p><h1>Hello, ' + escapeHtml(setup?.name || "there") + '.</h1><span class="hello-subtitle">Welcome to your desktop</span>';
+    hello.className = "comet-hello-screen" + (style === "midnight" ? " is-midnight" : "");
+    if (backgroundUri) {
+      hello.style.backgroundImage = `linear-gradient(180deg, rgba(6,12,24,.34), rgba(6,12,24,.52)), url('${backgroundUri}')`;
+      hello.style.backgroundSize = "cover";
+      hello.style.backgroundPosition = "center";
+    }
+    hello.innerHTML =
+      '<div class="hello-stage">' +
+        '<svg class="hello-script-svg" viewBox="0 0 640 200" aria-label="Hello">' +
+          '<path class="hello-script-glow" d="M 48 142 C 62 114, 96 42, 86 28 C 76 16, 62 46, 56 140 C 68 104, 96 86, 114 92 C 128 96, 122 134, 138 138 C 154 142, 176 122, 192 104 C 204 90, 224 88, 228 102 C 232 116, 206 126, 186 120 C 174 116, 176 140, 204 140 C 232 140, 266 96, 286 38 C 292 22, 276 22, 268 48 C 254 96, 256 142, 276 142 C 296 142, 330 96, 350 38 C 356 22, 340 22, 332 48 C 318 96, 320 142, 342 142 C 362 142, 384 112, 404 96 C 424 82, 456 88, 456 114 C 456 138, 428 148, 408 136 C 392 126, 396 96, 422 92 C 448 88, 474 114, 512 108 C 538 104, 562 96, 588 86" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<path class="hello-script-stroke" d="M 48 142 C 62 114, 96 42, 86 28 C 76 16, 62 46, 56 140 C 68 104, 96 86, 114 92 C 128 96, 122 134, 138 138 C 154 142, 176 122, 192 104 C 204 90, 224 88, 228 102 C 232 116, 206 126, 186 120 C 174 116, 176 140, 204 140 C 232 140, 266 96, 286 38 C 292 22, 276 22, 268 48 C 254 96, 256 142, 276 142 C 296 142, 330 96, 350 38 C 356 22, 340 22, 332 48 C 318 96, 320 142, 342 142 C 362 142, 384 112, 404 96 C 424 82, 456 88, 456 114 C 456 138, 428 148, 408 136 C 392 126, 396 96, 422 92 C 448 88, 474 114, 512 108 C 538 104, 562 96, 588 86" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '</svg>' +
+        '<span class="hello-subtitle">Wippix Beta 0.6.0' + (setup?.name ? " · " + escapeHtml(setup.name) : "") + '</span>' +
+      '</div>';
     document.body.appendChild(hello);
-    await wait(1650);
+    window.playWippixSound?.("startup");
+    await wait(2750);
     hello.classList.add("hello-leaving");
-    await wait(450);
+    await wait(520);
     hello.remove();
   }
 
   function revealLockScreenFallback() {
     const lock = $("#lockScreen");
     if (!lock) return false;
+    lock.inert = false;
+    lock.removeAttribute("inert");
+    lock.style.pointerEvents = "auto";
     lock.classList.remove("is-unlocking");
     lock.classList.add("is-visible");
     lock.setAttribute("aria-hidden", "false");
@@ -132,22 +356,19 @@
 
   async function runStartup() {
     try {
-      await wait(1550);
-      bootDepartureStarted = true;
-      const played = window.playUISound?.("startup");
-      if (played) bootSoundButton.hidden = true;
+      if (setup?.name) syncAccountName(setup.name);
+      window.setTimeout(() => { window.playWippixSound?.("startup"); }, 240);
+
+      await wait(1950);
       bootBrand.classList.add("boot-brand-away");
       boot.classList.add("show-credits");
-      await wait(1500);
-      if (startupReplayPromise) await startupReplayPromise;
-      bootSoundButton.disabled = true;
+      await wait(1300);
       boot.classList.add("boot-fade-out");
-      await wait(500);
+      await wait(520);
       boot.remove();
 
-      // Mount the next screen before removing the startup visibility guard.
       if (!setup?.complete) {
-        showWizard();
+        await showWizard();
       } else if (setup.lockScreen !== false) {
         if (typeof window.openCometLockScreen === "function") {
           try { window.openCometLockScreen(); }
@@ -156,21 +377,20 @@
             revealLockScreenFallback();
           }
         } else {
-          console.warn("Wippix lock-screen module was unavailable; using startup recovery.");
           revealLockScreenFallback();
         }
+      } else {
+        playWippixDesktopEntrance(false);
       }
     } catch (error) {
       console.error("Wippix startup failed; recovering the desktop.", error);
       boot.remove();
       if (!setup?.complete) {
-        try { showWizard(); }
-        catch (wizardError) { console.error("Wippix setup could not open.", wizardError); }
+        try { await showWizard(); } catch {}
       } else if (setup.lockScreen !== false) {
         revealLockScreenFallback();
       }
     } finally {
-      // Never leave the whole desktop hidden if any startup step fails.
       boot.remove();
       document.documentElement.classList.remove("wippix-booting");
     }
