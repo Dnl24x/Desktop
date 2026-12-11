@@ -913,6 +913,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible {
 .window-lights {
   display: flex;
   align-items: center;
+  justify-self: start;
   gap: 8px;
 }
 .window-lights .window-control {
@@ -957,15 +958,16 @@ input:focus-visible,textarea:focus-visible,select:focus-visible {
 }
 .app-window.is-maximized {
   position: fixed;
-  inset: 22px;
-  width: auto;
-  min-height: 0;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  min-height: 100dvh;
   max-height: none;
   z-index: 2;
-  border-radius: 24px;
+  border-radius: 0;
 }
 .app-window.is-maximized .app-window-content {
-  max-height: calc(100vh - 92px);
+  max-height: none;
 }
 .app-window-backdrop.is-closing,
 .app-window-backdrop.is-minimizing {
@@ -988,7 +990,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible {
 .window-lights {
   gap: 3px !important;
   min-height: 34px;
-  margin-left: -7px;
+  margin-left: 0;
 }
 .window-lights .window-control {
   width: 28px !important;
@@ -1188,21 +1190,25 @@ input:focus-visible,textarea:focus-visible,select:focus-visible {
   max-height: none !important;
 }
 .app-window-backdrop.is-maximized {
-  padding: 22px !important;
+  inset: 0 !important;
+  padding: 0 !important;
   place-items: stretch !important;
 }
 .app-window.is-maximized {
-  position: relative !important;
-  inset: auto !important;
-  width: 100% !important;
-  height: 100% !important;
-  min-height: 0 !important;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  max-width: none !important;
   max-height: none !important;
-  border-radius: 24px !important;
+  border-radius: 0 !important;
+  transform: none !important;
+  translate: none !important;
   transition:
-    width .42s cubic-bezier(.2,.82,.2,1),
-    height .42s cubic-bezier(.2,.82,.2,1),
-    border-radius .42s cubic-bezier(.2,.82,.2,1) !important;
+    width .32s cubic-bezier(.2,.82,.2,1),
+    height .32s cubic-bezier(.2,.82,.2,1),
+    border-radius .32s cubic-bezier(.2,.82,.2,1) !important;
 }
 
 /* App windows use a lightly softened live backdrop beneath the optical refraction canvas. */

@@ -13,10 +13,14 @@ internal static class Program
             int.TryParse(args[5], out var bottom))
         {
             var extraWorkAreas = args.Length >= 7 ? args[6] : string.Empty;
+            uint? originalTaskbarState = args.Length >= 8 && uint.TryParse(args[7], out var state)
+                ? state
+                : null;
             TaskbarRecoveryWatchdog.Run(
                 hostProcessId,
                 System.Drawing.Rectangle.FromLTRB(left, top, right, bottom),
-                extraWorkAreas);
+                extraWorkAreas,
+                originalTaskbarState);
             return;
         }
         using var mutex = new Mutex(

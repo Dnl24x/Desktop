@@ -24,6 +24,8 @@ internal sealed class DesktopLayerForm : Form
     private const int WsExToolWindow = 0x00000080;
     private const uint GwHwndPrev = 3;
     private const uint EventSystemForeground = 0x0003;
+    private const uint EventSystemMinimizeEnd = 0x0017;
+    private const uint EventObjectLocationChange = 0x800B;
     private const uint WineventOutOfContext = 0x0000;
 
     private static readonly IntPtr HwndTop = IntPtr.Zero;
@@ -31,15 +33,20 @@ internal sealed class DesktopLayerForm : Form
 
     private readonly WebView2 _webView;
     private readonly WindowsSystemBridge _systemBridge = new();
-    private readonly System.Windows.Forms.Timer _desktopIntegrationTimer = new() { Interval = 2000 };
+    private readonly System.Windows.Forms.Timer _desktopIntegrationTimer = new() { Interval = 800 };
     private readonly List<SecondaryDesktopForm> _secondaryBackdrops = new();
     private readonly List<(Rectangle Monitor, Rectangle WorkArea)> _originalWorkAreas = new();
+    private readonly Dictionary<IntPtr, DateTime> _lastRefitAttemptUtc = new();
+    private WindowControlsOverlayManager? _windowControlsOverlay;
     private WinEventDelegate? _foregroundEventCallback;
+    private WinEventDelegate? _locationEventCallback;
     private IntPtr _foregroundEventHook;
+    private IntPtr _locationEventHook;
 
     private bool _desktopReady;
     private bool _taskbarHidden;
     private bool _workAreasCaptured;
+    private uint? _originalTaskbarState;
     private bool _allowZOrderAdjustment;
 
     public DesktopLayerForm()
@@ -86,6 +93,14 @@ internal sealed class DesktopLayerForm : Form
 
             PositionPrimaryDesktopForm();
             SyncSecondaryBackdrops();
+            _windowControlsOverlay = new WindowControlsOverlayManager(
+                GetOwnWindowHandles,
+                hwnd =>
+                {
+                    if (IsDisposed || !IsHandleCreated)
+                        return;
+                    BeginInvoke(new Action(() => RefitMaximizedWindowAsync(hwnd)));
+                });
             InstallForegroundHook();
             _desktopReady = true;
 
@@ -172,6 +187,7 @@ internal sealed class DesktopLayerForm : Form
             foreach (var monitor in monitors)
                 _originalWorkAreas.Add((monitor.Bounds, monitor.WorkArea));
             _workAreasCaptured = true;
+            _originalTaskbarState = TaskbarController.GetTaskbarState();
 
             var primary = monitors.FirstOrDefault(m => m.IsPrimary);
             var primaryWork = primary.WorkArea.Width > 0 ? primary.WorkArea : monitors[0].WorkArea;
@@ -181,7 +197,7 @@ internal sealed class DesktopLayerForm : Form
                     .Select(m => $"{m.WorkArea.Left},{m.WorkArea.Top},{m.WorkArea.Right},{m.WorkArea.Bottom}"));
 
             var startInfo = new ProcessStartInfo(Application.ExecutablePath,
-                $"--restore-taskbar-on-exit {Environment.ProcessId} {primaryWork.Left} {primaryWork.Top} {primaryWork.Right} {primaryWork.Bottom} \"{extraWorkArg}\"")
+                $"--restore-taskbar-on-exit {Environment.ProcessId} {primaryWork.Left} {primaryWork.Top} {primaryWork.Right} {primaryWork.Bottom} \"{extraWorkArg}\" {_originalTaskbarState ?? 0}")
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -196,7 +212,9 @@ internal sealed class DesktopLayerForm : Form
             if (watchdog.HasExited)
                 throw new InvalidOperationException("The taskbar recovery monitor did not stay running.");
 
-            // Hide the taskbar before updating work areas so Explorer doesn't immediately reclaim space.
+            // Disable Explorer's non-autohide taskbar reservation and hide the taskbar
+            // before expanding work areas so Windows stops snapping maximized apps back.
+            TaskbarController.SetTaskbarAutoHide(true);
             if (TaskbarController.SetVisible(false) == 0)
                 throw new InvalidOperationException("Windows did not expose its taskbar window to Wippix.");
 
@@ -209,19 +227,24 @@ internal sealed class DesktopLayerForm : Form
                 }
             }
 
-            // Re-maximize pre-existing zoomed windows once via native SW_RESTORE + SW_MAXIMIZE
-            // so custom-framed browsers (Chrome/Edge) recalculate MINMAXINFO with zero top gap.
-            TaskbarController.RefitPreExistingMaximizedWindows(
+            // Re-maximize pre-existing zoomed windows cleanly after rcWork == Bounds
+            // so Chrome/Edge/Explorer recalculate MINMAXINFO with zero taskbar gap.
+            TaskbarController.RefitClippedMaximizedWindows(
                 monitors,
-                new HashSet<IntPtr>(GetOwnWindowHandles()));
+                new HashSet<IntPtr>(GetOwnWindowHandles()),
+                _lastRefitAttemptUtc,
+                forceAll: true);
 
             _taskbarHidden = true;
             _desktopIntegrationTimer.Tick += (_, _) => MaintainDesktopIntegration();
             _desktopIntegrationTimer.Start();
+            _windowControlsOverlay?.Refresh();
         }
         catch (Exception exception)
         {
             RestoreCapturedWorkAreas();
+            if (_originalTaskbarState.HasValue)
+                TaskbarController.SetTaskbarState(_originalTaskbarState.Value);
             TaskbarController.SetVisible(true);
             if (watchdog is { HasExited: false })
             {
@@ -249,6 +272,9 @@ internal sealed class DesktopLayerForm : Form
         foreach (var backdrop in _secondaryBackdrops)
             backdrop.EnsureDesktopLayerZOrder();
 
+        TaskbarController.SetTaskbarAutoHide(true);
+        TaskbarController.SetVisible(false);
+
         var monitors = MonitorController.GetMonitors();
         foreach (var monitor in monitors)
         {
@@ -256,7 +282,44 @@ internal sealed class DesktopLayerForm : Form
                 TaskbarController.SetWorkArea(monitor.Bounds);
         }
 
-        TaskbarController.SetVisible(false);
+        TaskbarController.RefitClippedMaximizedWindows(
+            monitors,
+            new HashSet<IntPtr>(GetOwnWindowHandles()),
+            _lastRefitAttemptUtc,
+            forceAll: false);
+
+        _windowControlsOverlay?.Refresh();
+    }
+
+    private void RefitMaximizedWindowAsync(IntPtr targetWindow)
+    {
+        if (!_taskbarHidden || IsDisposed || !IsHandleCreated)
+            return;
+
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(90);
+            if (IsDisposed || !IsHandleCreated)
+                return;
+            BeginInvoke(new Action(() =>
+            {
+                if (IsDisposed || !IsHandleCreated)
+                    return;
+                var monitors = MonitorController.GetMonitors();
+                foreach (var monitor in monitors)
+                {
+                    if (monitor.WorkArea != monitor.Bounds)
+                        TaskbarController.SetWorkArea(monitor.Bounds);
+                }
+                TaskbarController.RefitClippedMaximizedWindows(
+                    monitors,
+                    new HashSet<IntPtr>(GetOwnWindowHandles()),
+                    _lastRefitAttemptUtc,
+                    forceAll: false,
+                    onlyWindow: targetWindow);
+                _windowControlsOverlay?.Refresh();
+            }));
+        });
     }
 
     private void RestoreCapturedWorkAreas()
@@ -275,6 +338,8 @@ internal sealed class DesktopLayerForm : Form
     {
         if (IsHandleCreated)
             yield return Handle;
+        if (_windowControlsOverlay is { OverlayHandle: var overlayHandle } && overlayHandle != IntPtr.Zero)
+            yield return overlayHandle;
         foreach (var backdrop in _secondaryBackdrops)
         {
             if (backdrop.IsHandleCreated)
@@ -404,7 +469,16 @@ internal sealed class DesktopLayerForm : Form
             UnhookWinEvent(_foregroundEventHook);
             _foregroundEventHook = IntPtr.Zero;
         }
+        if (_locationEventHook != IntPtr.Zero)
+        {
+            UnhookWinEvent(_locationEventHook);
+            _locationEventHook = IntPtr.Zero;
+        }
         _foregroundEventCallback = null;
+        _locationEventCallback = null;
+
+        _windowControlsOverlay?.Dispose();
+        _windowControlsOverlay = null;
 
         _desktopIntegrationTimer.Stop();
         _desktopIntegrationTimer.Dispose();
@@ -419,6 +493,12 @@ internal sealed class DesktopLayerForm : Form
             catch { }
         }
         _secondaryBackdrops.Clear();
+
+        if (_originalTaskbarState.HasValue)
+        {
+            TaskbarController.SetTaskbarState(_originalTaskbarState.Value);
+            _originalTaskbarState = null;
+        }
 
         if (_workAreasCaptured)
         {
@@ -511,32 +591,88 @@ internal sealed class DesktopLayerForm : Form
 
     private void InstallForegroundHook()
     {
-        if (_foregroundEventHook != IntPtr.Zero)
-            return;
-
-        _foregroundEventCallback = (_, _, _, _, _, _, _) =>
+        if (_foregroundEventHook == IntPtr.Zero)
         {
-            if (IsDisposed || !IsHandleCreated)
-                return;
-
-            BeginInvoke(new Action(() =>
+            _foregroundEventCallback = (_, _, hwnd, _, _, _, _) =>
             {
                 if (IsDisposed || !IsHandleCreated)
                     return;
-                EnsureDesktopLayerZOrder();
-                foreach (var backdrop in _secondaryBackdrops)
-                    backdrop.EnsureDesktopLayerZOrder();
-            }));
-        };
 
-        _foregroundEventHook = SetWinEventHook(
-            EventSystemForeground,
-            EventSystemForeground,
-            IntPtr.Zero,
-            _foregroundEventCallback,
-            0,
-            0,
-            WineventOutOfContext);
+                BeginInvoke(new Action(() =>
+                {
+                    if (IsDisposed || !IsHandleCreated)
+                        return;
+                    EnsureDesktopLayerZOrder();
+                    foreach (var backdrop in _secondaryBackdrops)
+                        backdrop.EnsureDesktopLayerZOrder();
+                    if (_taskbarHidden && hwnd != IntPtr.Zero)
+                    {
+                        var monitors = MonitorController.GetMonitors();
+                        foreach (var monitor in monitors)
+                        {
+                            if (monitor.WorkArea != monitor.Bounds)
+                                TaskbarController.SetWorkArea(monitor.Bounds);
+                        }
+                        TaskbarController.RefitClippedMaximizedWindows(
+                            monitors,
+                            new HashSet<IntPtr>(GetOwnWindowHandles()),
+                            _lastRefitAttemptUtc,
+                            forceAll: false,
+                            onlyWindow: hwnd);
+                    }
+                    _windowControlsOverlay?.Refresh();
+                }));
+            };
+
+            _foregroundEventHook = SetWinEventHook(
+                EventSystemForeground,
+                EventSystemMinimizeEnd,
+                IntPtr.Zero,
+                _foregroundEventCallback,
+                0,
+                0,
+                WineventOutOfContext);
+        }
+
+        if (_locationEventHook == IntPtr.Zero)
+        {
+            _locationEventCallback = (_, _, hwnd, idObject, idChild, _, _) =>
+            {
+                if (IsDisposed || !IsHandleCreated || idObject != 0 || idChild != 0 || hwnd == IntPtr.Zero)
+                    return;
+
+                BeginInvoke(new Action(() =>
+                {
+                    if (IsDisposed || !IsHandleCreated)
+                        return;
+                    if (_taskbarHidden && TaskbarController.NeedsWorkAreaRefit(hwnd))
+                    {
+                        var monitors = MonitorController.GetMonitors();
+                        foreach (var monitor in monitors)
+                        {
+                            if (monitor.WorkArea != monitor.Bounds)
+                                TaskbarController.SetWorkArea(monitor.Bounds);
+                        }
+                        TaskbarController.RefitClippedMaximizedWindows(
+                            monitors,
+                            new HashSet<IntPtr>(GetOwnWindowHandles()),
+                            _lastRefitAttemptUtc,
+                            forceAll: false,
+                            onlyWindow: hwnd);
+                    }
+                    _windowControlsOverlay?.Refresh();
+                }));
+            };
+
+            _locationEventHook = SetWinEventHook(
+                EventObjectLocationChange,
+                EventObjectLocationChange,
+                IntPtr.Zero,
+                _locationEventCallback,
+                0,
+                0,
+                WineventOutOfContext);
+        }
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -819,6 +955,43 @@ internal static class TaskbarController
     private const int SwShow = 5;
     private const uint SpiSetWorkArea = 0x002F;
     private const uint SpifSendChange = 0x0002;
+    private const uint SwpNoSize = 0x0001;
+    private const uint SwpNoMove = 0x0002;
+    private const uint SwpNoZOrder = 0x0004;
+    private const uint SwpNoActivate = 0x0010;
+    private const uint SwpFrameChanged = 0x0020;
+
+    private const uint AbmGetState = 0x00000004;
+    private const uint AbmSetState = 0x0000000A;
+    private const int AbsAutohide = 0x0000001;
+
+    public static uint GetTaskbarState()
+    {
+        var data = new AppBarData { cbSize = (uint)Marshal.SizeOf<AppBarData>() };
+        return (uint)SHAppBarMessage(AbmGetState, ref data).ToInt64();
+    }
+
+    public static void SetTaskbarState(uint state)
+    {
+        var taskbar = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Shell_TrayWnd", null);
+        var data = new AppBarData
+        {
+            cbSize = (uint)Marshal.SizeOf<AppBarData>(),
+            hWnd = taskbar,
+            lParam = (IntPtr)state
+        };
+        SHAppBarMessage(AbmSetState, ref data);
+    }
+
+    public static void SetTaskbarAutoHide(bool autoHide)
+    {
+        var current = GetTaskbarState();
+        var desired = autoHide
+            ? (uint)((current | (uint)AbsAutohide) & ~2u)
+            : (uint)(current & ~(uint)AbsAutohide);
+        if (current != desired)
+            SetTaskbarState(desired);
+    }
 
     public static bool SetWorkArea(Rectangle area)
     {
@@ -834,14 +1007,36 @@ internal static class TaskbarController
         return SystemParametersInfoSetWorkArea(SpiSetWorkArea, 0, ref rect, SpifSendChange);
     }
 
-    public static int RefitPreExistingMaximizedWindows(
-        IReadOnlyList<MonitorDetails> previousMonitors,
-        IReadOnlySet<IntPtr> ignoredHandles)
+    public static bool NeedsWorkAreaRefit(IntPtr window)
     {
-        var previousByHandle = previousMonitors.ToDictionary(m => m.Handle);
-        var toRefit = new List<IntPtr>();
+        if (window == IntPtr.Zero || !IsWindowVisible(window) || !IsZoomed(window))
+            return false;
 
-        EnumWindows((window, _) =>
+        if (!MonitorController.TryGetMonitorForWindow(window, out var monitor))
+            return false;
+
+        if (!TryGetVisibleFrameBounds(window, out var visibleBounds))
+            return false;
+
+        return visibleBounds.Bottom < monitor.Bounds.Bottom - 6 ||
+               visibleBounds.Top > monitor.Bounds.Top + 6;
+    }
+
+    public static int RefitClippedMaximizedWindows(
+        IReadOnlyList<MonitorDetails> monitors,
+        IReadOnlySet<IntPtr> ignoredHandles,
+        Dictionary<IntPtr, DateTime> cooldownByWindow,
+        bool forceAll,
+        IntPtr? onlyWindow = null)
+    {
+        var now = DateTime.UtcNow;
+        var stale = cooldownByWindow.Where(kv => (now - kv.Value).TotalSeconds > 30).Select(kv => kv.Key).ToList();
+        foreach (var key in stale)
+            cooldownByWindow.Remove(key);
+
+        var toRefit = new List<(IntPtr Window, MonitorDetails Monitor)>();
+
+        bool CheckCandidate(IntPtr window)
         {
             if (ignoredHandles.Contains(window) || !IsWindowVisible(window) || !IsZoomed(window))
                 return true;
@@ -854,44 +1049,75 @@ internal static class TaskbarController
                     return true;
             }
 
-            if (!MonitorController.TryGetMonitorForWindow(window, out var currentMonitor))
+            if (!forceAll &&
+                cooldownByWindow.TryGetValue(window, out var lastAttempt) &&
+                (now - lastAttempt).TotalMilliseconds < 1200)
+            {
                 return true;
+            }
 
-            var oldWorkArea = previousByHandle.TryGetValue(currentMonitor.Handle, out var prev)
-                ? prev.WorkArea
-                : currentMonitor.WorkArea;
-
-            if (oldWorkArea.Bottom >= currentMonitor.Bounds.Bottom - 8)
+            if (!MonitorController.TryGetMonitorForWindow(window, out var currentMonitor))
                 return true;
 
             if (!TryGetVisibleFrameBounds(window, out var visibleBounds))
                 return true;
 
-            if (Math.Abs(visibleBounds.Bottom - oldWorkArea.Bottom) <= 16 &&
-                visibleBounds.Bottom < currentMonitor.Bounds.Bottom - 8)
+            // Only refit when the maximized window actually failed to expand to the full monitor edge
+            // (for example, snapped back to the old Windows 10/11 taskbar space).
+            if (visibleBounds.Bottom < currentMonitor.Bounds.Bottom - 6 ||
+                visibleBounds.Top > currentMonitor.Bounds.Top + 6 ||
+                visibleBounds.Left > currentMonitor.Bounds.Left + 8 ||
+                visibleBounds.Right < currentMonitor.Bounds.Right - 8)
             {
-                toRefit.Add(window);
+                toRefit.Add((window, currentMonitor));
             }
 
             return true;
-        }, IntPtr.Zero);
+        }
+
+        if (onlyWindow.HasValue)
+        {
+            CheckCandidate(onlyWindow.Value);
+        }
+        else
+        {
+            EnumWindows((window, _) => CheckCandidate(window), IntPtr.Zero);
+        }
 
         if (toRefit.Count == 0)
             return 0;
 
+        foreach (var monitor in monitors)
+        {
+            if (monitor.WorkArea != monitor.Bounds)
+                SetWorkArea(monitor.Bounds);
+        }
+
         var previousForeground = GetForegroundWindow();
         var adjusted = 0;
 
-        foreach (var window in toRefit)
+        foreach (var (window, monitor) in toRefit)
         {
             if (!IsWindowVisible(window) || !IsZoomed(window))
                 continue;
 
-            // Let Windows recalculate MINMAXINFO and WM_NCCALCSIZE natively against
-            // the updated monitor work area instead of forcing SWP_FRAMECHANGED bounds.
-            if (ShowWindowAsync(window, SwShowNormal))
+            cooldownByWindow[window] = now;
+            if (monitor.WorkArea != monitor.Bounds)
+                SetWorkArea(monitor.Bounds);
+
+            // Synchronous restore + maximize after rcWork == monitor.Bounds forces Windows'
+            // WM_GETMINMAXINFO to allow the full monitor rect instead of snapping back.
+            if (ShowWindow(window, SwShowNormal))
             {
-                ShowWindowAsync(window, SwShowMaximized);
+                ShowWindow(window, SwShowMaximized);
+                DesktopLayerForm.SetWindowPos(
+                    window,
+                    IntPtr.Zero,
+                    monitor.Bounds.Left,
+                    monitor.Bounds.Top,
+                    monitor.Bounds.Width,
+                    monitor.Bounds.Height,
+                    SwpNoMove | SwpNoSize | SwpNoZOrder | SwpNoActivate | SwpFrameChanged);
                 adjusted++;
             }
         }
@@ -923,6 +1149,20 @@ internal static class TaskbarController
         return count;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct AppBarData
+    {
+        public uint cbSize;
+        public IntPtr hWnd;
+        public uint uCallbackMessage;
+        public uint uEdge;
+        public MonitorController.NativeRect rc;
+        public IntPtr lParam;
+    }
+
+    [DllImport("shell32.dll", CallingConvention = CallingConvention.StdCall)]
+    private static extern IntPtr SHAppBarMessage(uint dwMessage, ref AppBarData pData);
+
     [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SystemParametersInfoSetWorkArea(uint action, uint param, ref MonitorController.NativeRect value, uint flags);
@@ -940,10 +1180,6 @@ internal static class TaskbarController
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool ShowWindow(IntPtr window, int command);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool ShowWindowAsync(IntPtr window, int command);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -989,7 +1225,7 @@ internal static class TaskbarController
 
 internal static class TaskbarRecoveryWatchdog
 {
-    public static void Run(int hostProcessId, Rectangle primaryWorkArea, string extraWorkAreas = "")
+    public static void Run(int hostProcessId, Rectangle primaryWorkArea, string extraWorkAreas = "", uint? originalTaskbarState = null)
     {
         try
         {
@@ -1002,6 +1238,9 @@ internal static class TaskbarRecoveryWatchdog
         }
         finally
         {
+            if (originalTaskbarState.HasValue)
+                TaskbarController.SetTaskbarState(originalTaskbarState.Value);
+
             if (primaryWorkArea.Width > 0 && primaryWorkArea.Height > 0)
                 TaskbarController.SetWorkArea(primaryWorkArea);
 

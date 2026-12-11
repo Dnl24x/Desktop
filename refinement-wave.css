@@ -41,6 +41,12 @@
   -webkit-backdrop-filter:url(#cometWindowLens) blur(4px) saturate(195%) contrast(1.12)!important;
   backdrop-filter:url(#cometWindowLens) blur(4px) saturate(195%) contrast(1.12)!important;
 }
+#appWindowBackdrop .app-window.comet-liquid-window.is-maximized{
+  position:fixed!important;inset:0!important;
+  width:100vw!important;height:100dvh!important;
+  min-height:100dvh!important;max-width:none!important;max-height:none!important;
+  border-radius:0!important;transform:none!important;translate:none!important;
+}
 #appWindowBackdrop .app-window.comet-liquid-window::before{
   content:"";position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none;
   background:

@@ -10,7 +10,8 @@
     "lint": "npm run check",
     "tauri:info": "cargo tauri info",
     "tauri:dev": "cargo tauri dev",
-    "build": "npm run check && cargo tauri build"
+    "tauri:build": "npm run check && cargo tauri build",
+    "build": "npm run check"
   },
   "dependencies": {
     "@tauri-apps/plugin-updater": "^2.0.0",

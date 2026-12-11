@@ -117,7 +117,7 @@
     });
     function snap(side) {
       if (!visible()) return;
-      win.classList.remove("is-maximized");
+      window.WippixSetWindowMaximized?.(false, { silent: true });
       win.classList.add("is-snapped");
       win.dataset.snap = side;
       win.style.removeProperty("--window-drag-x");
@@ -143,15 +143,22 @@
       if (event.clientX <= edge) snap("left");
       else if (event.clientX >= innerWidth - edge) snap("right");
       else if (event.clientY <= edge) {
-        win.classList.remove("is-snapped"); delete win.dataset.snap; win.classList.add("is-maximized");
+        delete win.dataset.snapPreview;
+        if (window.WippixSetWindowMaximized) window.WippixSetWindowMaximized(true);
+        else { win.classList.remove("is-snapped"); delete win.dataset.snap; win.classList.add("is-maximized"); backdrop.classList.add("is-maximized"); }
       } else { delete win.dataset.snapPreview; }
     });
     header.addEventListener("pointercancel", () => { snapDrag = null; delete win.dataset.snapPreview; });
     header.addEventListener("dblclick", event => {
       if (event.target.closest("button")) return;
-      const maximized = win.classList.toggle("is-maximized");
-      win.classList.remove("is-snapped"); delete win.dataset.snap;
-      if (!maximized) { win.style.removeProperty("--window-snap"); win.style.setProperty("--window-drag-x","0px"); win.style.setProperty("--window-drag-y","0px"); }
+      const next = !win.classList.contains("is-maximized");
+      if (window.WippixSetWindowMaximized) window.WippixSetWindowMaximized(next);
+      else {
+        const maximized = win.classList.toggle("is-maximized");
+        backdrop.classList.toggle("is-maximized", maximized);
+        win.classList.remove("is-snapped"); delete win.dataset.snap;
+        if (!maximized) { win.style.removeProperty("--window-snap"); win.style.setProperty("--window-drag-x","0px"); win.style.setProperty("--window-drag-y","0px"); }
+      }
     });
     function cycleWindow(reverse = false) {
       if (!switcher) {
@@ -197,7 +204,11 @@
       if (event.metaKey || event.ctrlKey) return;
       if (event.altKey && event.key === "ArrowLeft") { event.preventDefault(); snap("left"); }
       if (event.altKey && event.key === "ArrowRight") { event.preventDefault(); snap("right"); }
-      if (event.altKey && event.key === "ArrowUp") { event.preventDefault(); win.classList.remove("is-snapped"); delete win.dataset.snap; win.classList.add("is-maximized"); }
+      if (event.altKey && event.key === "ArrowUp") {
+        event.preventDefault();
+        if (window.WippixSetWindowMaximized) window.WippixSetWindowMaximized(true);
+        else { win.classList.remove("is-snapped"); delete win.dataset.snap; win.classList.add("is-maximized"); backdrop.classList.add("is-maximized"); }
+      }
     });
     const observer = new MutationObserver(() => {
       if (backdrop.hidden) { win.classList.remove("is-snapped"); delete win.dataset.snap; delete win.dataset.snapPreview; win.style.removeProperty("--window-snap"); }

@@ -110,10 +110,20 @@
     panel.addEventListener("click",e=>{
       const action=e.target.closest("[data-snap]")?.dataset.snap;if(!action)return;
       const win=$(".app-window");if(!win)return;
-      win.classList.remove("is-snapped","is-maximized");
-      if(action==="left"||action==="right"){win.classList.add("is-snapped");win.style.left=action==="left"?"2%":"52%";win.style.top="12%";win.style.width="46%";win.style.height="76%";}
-      if(action==="full"){win.classList.add("is-maximized");win.style.cssText="";}
-      if(action==="restore"){win.style.cssText="";win.classList.remove("is-maximized","is-snapped");}
+      const clearRect=()=>{["left","top","width","height"].forEach(prop=>win.style.removeProperty(prop));};
+      if(action==="left"||action==="right"){
+        window.WippixSetWindowMaximized?.(false,{silent:true});
+        win.classList.add("is-snapped");win.dataset.snap=action;
+        win.style.left=action==="left"?"2%":"52%";win.style.top="12%";win.style.width="46%";win.style.height="76%";
+      }else if(action==="full"){
+        clearRect();
+        if(window.WippixSetWindowMaximized)window.WippixSetWindowMaximized(true);
+        else{win.classList.remove("is-snapped");win.classList.add("is-maximized");$("#appWindowBackdrop")?.classList.add("is-maximized");}
+      }else if(action==="restore"){
+        clearRect();
+        if(window.WippixSetWindowMaximized)window.WippixSetWindowMaximized(false);
+        else{win.classList.remove("is-maximized","is-snapped");$("#appWindowBackdrop")?.classList.remove("is-maximized");}
+      }
       panel.hidden=true;
     });
     document.addEventListener("pointerdown",e=>{if(!panel.hidden&&!panel.contains(e.target)&&!button.contains(e.target))panel.hidden=true;});

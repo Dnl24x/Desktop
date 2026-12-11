@@ -813,8 +813,23 @@
         background:transparent !important;
         scrollbar-color:rgba(225,240,255,.5) rgba(7,18,32,.22);
       }
+      #appWindowBackdrop.is-maximized {
+        inset:0 !important;
+        padding:0 !important;
+        z-index:10050 !important;
+      }
       #appWindowBackdrop .app-window.is-maximized {
-        width:100% !important;height:100% !important;max-height:none !important;
+        position:fixed !important;
+        inset:0 !important;
+        width:100vw !important;
+        height:100dvh !important;
+        min-height:100dvh !important;
+        max-width:none !important;
+        max-height:none !important;
+        margin:0 !important;
+        border-radius:0 !important;
+        transform:none !important;
+        translate:none !important;
       }
       #appWindowBackdrop .notes-area,
       #appWindowBackdrop .browser-form input {
@@ -937,9 +952,10 @@
 
       @media (max-width:620px) {
         #appWindowBackdrop {padding:12px}
+        #appWindowBackdrop.is-maximized {padding:0 !important}
         #appWindowBackdrop .app-window {width:calc(100vw - 24px) !important;height:calc(100vh - 24px) !important;max-height:calc(100vh - 24px) !important}
         #appWindowBackdrop .app-window-content {padding:16px}
-        #appWindowBackdrop .app-window.is-maximized {width:100% !important;height:100% !important}
+        #appWindowBackdrop .app-window.is-maximized {width:100vw !important;height:100dvh !important;max-height:none !important;border-radius:0 !important}
       }
     `;
 

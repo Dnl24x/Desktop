@@ -1,52 +1,38 @@
-# Wippix Desktop — Native Windows app test
+# Desktop Tauri test (Windows 11)
 
-This milestone wraps the existing Wippix frontend in a native Tauri 2 window. It does **not** replace Explorer, change the Windows shell, or alter Windows sign-in settings.
+This adds a separate native desktop-app wrapper around the existing Desktop frontend. It does **not** replace Explorer, change the Windows shell, or alter startup settings.
 
 ## Requirements
 
-- Windows 10 or 11
-- Node.js LTS and npm
-- Rust stable with the MSVC toolchain (install using rustup)
+- Windows 10/11
+- Node.js LTS (includes npm)
+- Rust stable (install using rustup)
 - Microsoft Edge WebView2 Runtime (normally already present on Windows 11)
-- Tauri CLI 2: install once with `cargo install tauri-cli --version "^2" --locked`
 
-## First-time setup
+## Run the development build
 
-Open PowerShell in the repository folder:
+Open PowerShell in the repository folder and run:
 
 ```powershell
 npm install
-rustup default stable-x86_64-pc-windows-msvc
-cargo tauri info
+npm run dev
 ```
 
-If the Rust MSVC build tools are missing, install the Visual Studio Build Tools C++ workload before continuing.
+The first run compiles the Rust/Tauri host and can take a few minutes. A Desktop window should open separately from the normal Windows desktop.
 
-## Run Wippix in its native desktop window
+## Build an installer
 
-```powershell
-npm run tauri:dev
-```
-
-Tauri starts the existing local frontend server on port 3000 and opens Wippix in a standalone WebView2 window. The normal browser-based Website Test Hub workflow remains separate.
-
-## Build the Windows installer
+After the development test works:
 
 ```powershell
 npm run build
 ```
 
-This runs JavaScript syntax checks and then asks Tauri to create Windows installer bundles under `src-tauri/target/release/bundle/`.
+Tauri will create Windows installer output under `src-tauri/target/release/bundle/` (NSIS and/or MSI).
 
-## Current limitations
+## Notes
 
-- This is an installed desktop application proof of concept, **not yet an Explorer replacement or Windows shell**.
-- The native Rust host currently has no Windows system-control commands.
-- Wi-Fi, Bluetooth, volume, brightness, native file operations, running-process information and window management are not connected yet.
-- The frontend still uses browser storage and simulated system controls.
-- Installer branding icons and signing still need to be added before a public beta.
-- Do not enable shell replacement or change Windows startup shell settings during this milestone.
-
-## Recovery
-
-Closing the Wippix window returns to the ordinary Windows desktop. Explorer and Windows startup settings are not modified by this prototype.
+- This is an isolated proof of concept; it does not enable Windows shell replacement.
+- Existing HTML, CSS, JavaScript and WebGL glass rendering remain the frontend.
+- Native Windows controls (Wi-Fi, volume, brightness, file operations, etc.) are not connected yet.
+- The current frontend uses browser APIs such as localStorage and timers; these continue to run inside WebView2.

@@ -1070,13 +1070,53 @@ function setWindowOrigin(sourceElement) {
   appWindow.style.setProperty("--origin-scale-y", scaleY);
 }
 
+function setAppWindowMaximized(maximized, { silent = false } = {}) {
+  const next = Boolean(maximized);
+  appWindow.classList.remove("is-snapped");
+  delete appWindow.dataset.snap;
+  delete appWindow.dataset.snapPreview;
+  appWindow.style.removeProperty("--window-snap");
+  appWindow.style.removeProperty("left");
+  appWindow.style.removeProperty("top");
+  appWindow.style.removeProperty("width");
+  appWindow.style.removeProperty("height");
+  if (next) {
+    appWindow.style.setProperty("--window-drag-x", "0px");
+    appWindow.style.setProperty("--window-drag-y", "0px");
+  }
+  appWindow.classList.toggle("is-maximized", next);
+  appBackdrop.classList.toggle("is-maximized", next);
+  const maxBtn = $(".window-lights .window-maximize");
+  if (maxBtn) {
+    maxBtn.title = next ? "Restore window" : "Full screen";
+    maxBtn.setAttribute("aria-label", next ? "Restore window" : "Full screen");
+    maxBtn.setAttribute("aria-pressed", String(next));
+  }
+  if (!silent) playUISound(next ? "open" : "close");
+  requestAnimationFrame(() => {
+    window.dispatchEvent(new CustomEvent("comet:glass-refresh", { detail: { surface: appWindow } }));
+  });
+  return next;
+}
+window.WippixSetWindowMaximized = setAppWindowMaximized;
+
 function playWindowArrival(sourceElement) {
   playUISound("pop");
   appWindow.classList.remove("is-closing", "is-minimizing", "is-opening", "is-origin-opening", "is-maximized", "is-snapped");
   delete appWindow.dataset.snap;
   delete appWindow.dataset.snapPreview;
   appWindow.style.removeProperty("--window-snap");
+  appWindow.style.removeProperty("left");
+  appWindow.style.removeProperty("top");
+  appWindow.style.removeProperty("width");
+  appWindow.style.removeProperty("height");
   appBackdrop.classList.remove("is-closing", "is-minimizing", "is-maximized");
+  const maxBtn = $(".window-lights .window-maximize");
+  if (maxBtn) {
+    maxBtn.title = "Full screen";
+    maxBtn.setAttribute("aria-label", "Full screen");
+    maxBtn.setAttribute("aria-pressed", "false");
+  }
   appBackdrop.hidden = false;
   void appBackdrop.offsetWidth;
   window.dispatchEvent(new Event("comet:glass-refresh"));
@@ -2090,6 +2130,10 @@ function dismissAppWindow(mode = "close") {
   delete appWindow.dataset.snap;
   delete appWindow.dataset.snapPreview;
   appWindow.style.removeProperty("--window-snap");
+  appWindow.style.removeProperty("left");
+  appWindow.style.removeProperty("top");
+  appWindow.style.removeProperty("width");
+  appWindow.style.removeProperty("height");
   appBackdrop.classList.remove("is-maximized", "is-closing", "is-minimizing");
   void appWindow.offsetWidth;
 
@@ -2134,11 +2178,7 @@ $(".window-lights").addEventListener("click", event => {
   if (action === "close") dismissAppWindow("close");
   if (action === "minimize") dismissAppWindow("minimize");
   if (action === "maximize") {
-    const maximized = appWindow.classList.toggle("is-maximized");
-    playUISound(maximized ? "open" : "close");
-    appBackdrop.classList.toggle("is-maximized", maximized);
-    control.title = maximized ? "Restore window" : "Full screen";
-    control.setAttribute("aria-label", maximized ? "Restore window" : "Toggle full screen");
+    setAppWindowMaximized(!appWindow.classList.contains("is-maximized"));
   }
 });
 
@@ -3346,6 +3386,74 @@ const lockWidgetObserver=new MutationObserver(()=>{if(!$("#lockCustomizePanel")?
 lockWidgetObserver.observe($("#lockCustomizePanel"),{attributes:true,attributeFilter:["hidden"]});
 updateLockNotificationSummary();
 window.openCometLockScreen = openLockScreen;
+
+function initWippixShellControls() {
+  const controls = $("#wippixShellControls");
+  const isDesktopHost = Boolean(window.chrome?.webview?.hostObjects?.wippixSystem);
+  document.documentElement.classList.toggle("wippix-desktop-host", isDesktopHost);
+  if (!controls) return;
+  if (isDesktopHost) {
+    controls.hidden = true;
+    return;
+  }
+  controls.hidden = false;
+  const tauriWindow = window.__TAURI__?.window?.getCurrentWindow?.() || null;
+  const closeBtn = controls.querySelector('[data-shell-action="close"]');
+  const minBtn = controls.querySelector('[data-shell-action="minimize"]');
+  const maxBtn = controls.querySelector('[data-shell-action="maximize"]');
+
+  closeBtn?.addEventListener("click", async () => {
+    playUISound("close");
+    if (tauriWindow?.close) {
+      try { await tauriWindow.close(); return; } catch {}
+    }
+    if (!appBackdrop.hidden) dismissAppWindow("close");
+    else openLockScreen?.();
+  });
+
+  minBtn?.addEventListener("click", async () => {
+    playUISound("close");
+    if (tauriWindow?.minimize) {
+      try { await tauriWindow.minimize(); return; } catch {}
+    }
+    if (document.fullscreenElement && document.exitFullscreen) {
+      try { await document.exitFullscreen(); } catch {}
+    }
+    if (!appBackdrop.hidden) dismissAppWindow("minimize");
+  });
+
+  maxBtn?.addEventListener("click", async () => {
+    if (tauriWindow?.isMaximized && tauriWindow?.toggleMaximize) {
+      try {
+        const isMax = await tauriWindow.isMaximized();
+        await tauriWindow.toggleMaximize();
+        playUISound(isMax ? "close" : "open");
+        maxBtn.setAttribute("aria-pressed", String(!isMax));
+        return;
+      } catch {}
+    }
+    if (document.fullscreenElement && document.exitFullscreen) {
+      try {
+        await document.exitFullscreen();
+        playUISound("close");
+        maxBtn.setAttribute("aria-pressed", "false");
+        return;
+      } catch {}
+    } else if (document.documentElement.requestFullscreen) {
+      try {
+        await document.documentElement.requestFullscreen();
+        playUISound("open");
+        maxBtn.setAttribute("aria-pressed", "true");
+        return;
+      } catch {}
+    }
+    if (!appBackdrop.hidden) {
+      const next = setAppWindowMaximized(!appWindow.classList.contains("is-maximized"));
+      maxBtn.setAttribute("aria-pressed", String(next));
+    }
+  });
+}
+initWippixShellControls();
 
 // Tell the native host that Wippix finished initialising its desktop controls.
 window.chrome?.webview?.postMessage({ type: "wippix-ready" });

@@ -10,14 +10,17 @@
     "frontendDist": "../"
   },
   "app": {
+    "withGlobalTauri": true,
     "windows": [
       {
+        "label": "main",
         "title": "Wippix Desktop",
         "width": 1440,
         "height": 900,
         "minWidth": 900,
         "minHeight": 600,
         "resizable": true,
+        "decorations": false,
         "fullscreen": false,
         "center": true
       }

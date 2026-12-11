@@ -105,11 +105,11 @@
     const item = event.target.closest("[data-open], [data-start-app]");
     if (item) recordApp(item.dataset.open || item.dataset.startApp);
   });
-  // The Start menu and Settings modal are part of index.html, so they are
-  // available when this deferred script runs. Do not watch the whole document:
-  // rebuilding Recent Apps changes the DOM and a broad observer can retrigger
-  // itself continuously, starving every click handler on the desktop.
-  const initialise = () => { applyPrefs(); addPersonalisation(); renderRecent(); };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialise, { once: true });
-  else initialise();
+  const observer = new MutationObserver(() => {
+    if ($(".start-menu")) renderRecent();
+    if ($(".settings-modal")) addPersonalisation();
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { applyPrefs(); addPersonalisation(); }, { once: true });
+  else { applyPrefs(); addPersonalisation(); }
 })();

@@ -1,332 +1,109 @@
 [
   {
-    "version": "0.5.9",
-    "date": "2026-12-08",
+    "version": "0.5.1",
+    "date": "2026-12-04",
     "sections": [
       {
-        "title": "Wippix Settings integration",
+        "title": "Lock Screen — real visual rebuild",
         "items": [
-          "Expanded the existing Wippix Settings interface with System, Devices, Personalization and Windows Integration categories",
-          "Connected new settings cards to real Windows Settings pages while retaining Wippix's own customization tools"
+          "Rebuilt the actual lock-screen clock as a clear, layered Liquid Glass surface with visible edge reflections, depth and a redesigned layout",
+          "Connected clock font, weight, spacing, colour, opacity, alignment, date visibility, greeting visibility, size and time format to the live lock-screen renderer",
+          "Widget visibility, individual cards, custom glance cards, notifications, account switcher, connectivity bar, wallpaper dimming, glass strength and animations now apply immediately and persist",
+          "Lock-screen settings are re-applied when the screen opens and when the personalisation panel is reopened"
         ]
       },
       {
-        "title": "Window chrome",
+        "title": "System-wide Liquid Glass",
         "items": [
-          "Moved Wippix app-window caption controls to the right side",
-          "Updated minimize, maximize and close controls with Wippix styling"
+          "Refined the visible material on Control Centre, app windows, context menus, widget cards, notifications and settings cards",
+          "Kept the material optically clear with restrained blur, brighter edge highlights and layered reflections"
         ]
       },
       {
-        "title": "Maximized window sizing investigation",
+        "title": "Widget Studio and desktop",
         "items": [
-          "Uses DWM visible-frame bounds rather than GetWindowRect's invisible resize borders when identifying maximized windows affected by the old taskbar boundary"
+          "Kept saved named widget layouts, loading, sizing and grid snapping from the 0.5.0 work",
+          "Kept desktop icon snapping, folders, renaming and context actions"
+        ]
+      },
+      {
+        "title": "Stability and updates",
+        "items": [
+          "Added a single live preference bridge so lock-screen settings cannot silently update storage without updating the rendered screen",
+          "Aligned the installed version, release manifest and What's New catalogue at 0.5.1"
         ]
       }
     ]
   },
   {
-    "version": "0.5.8.4",
-    "date": "2026-12-07",
+    "version": "0.5.0",
+    "date": "2026-12-04",
     "sections": [
       {
-        "title": "Installer behaviour",
+        "title": "Widget Studio",
         "items": [
-          "Manual setup downloads open the normal visible installer",
-          "Silent installation is used only by the in-app Update Wippix action"
+          "Added saved named layouts that can be loaded again after restart",
+          "Restored custom widget width and height when saved widgets are rendered",
+          "Added optional grid snapping for widget positioning and resizing",
+          "Kept add, remove, drag, resize and widget-specific editing in the same Studio workflow"
         ]
       },
       {
-        "title": "External Windows app sizing",
+        "title": "Desktop customisation",
         "items": [
-          "Expands already-maximized app windows that still end at the old Windows taskbar boundary",
-          "Uses asynchronous window positioning instead of restoring and maximizing windows"
-        ]
-      }
-    ]
-  },
-  {
-    "version": "0.5.8.3",
-    "date": "2026-12-07",
-    "sections": [
-      {
-        "title": "Stability rollback",
-        "items": [
-          "Removes the experimental restore-and-maximize cycle for external Windows applications that caused desktop instability",
-          "Returns to the 0.5.8.1 taskbar and work-area behavior while a safer external-window sizing approach is developed"
-        ]
-      }
-    ]
-  },
-  {
-    "version": "0.5.8.2",
-    "date": "2026-12-07",
-    "sections": [
-      {
-        "title": "External window sizing",
-        "items": [
-          "Refreshes already-open maximized Windows applications after Wippix hides the taskbar and expands the desktop work area",
-          "Forces maximized apps such as Chrome to recalculate their window bounds instead of retaining the old taskbar-sized height"
-        ]
-      }
-    ]
-  },
-  {
-    "version": "0.5.8.1",
-    "date": "2026-12-07",
-    "sections": [
-      {
-        "title": "Update migration fix",
-        "items": [
-          "The first update from older Wippix builds now automatically hands off to silent update mode",
-          "Skips the setup wizard, repeated recovery-point prompt and first-time appearance setup when updating an existing installation",
-          "Keeps the existing Wippix settings and original Windows appearance backup"
-        ]
-      }
-    ]
-  },
-  {
-    "version": "0.5.8",
-    "date": "2026-12-07",
-    "sections": [
-      {
-        "title": "Full-screen desktop foundation",
-        "items": [
-          "Expands the Windows desktop work area when Wippix hides the taskbar so maximized external apps can use the reclaimed screen space",
-          "Restores the original Windows work area and taskbar if Wippix exits or crashes",
-          "Refreshes the desktop work area when the primary display changes"
+          "Added an icon-snapping toggle to the desktop right-click menu",
+          "Kept icon dragging bounded to the desktop layer and persisted the final snapped position",
+          "Preserved existing desktop folders, rename actions and app pinning context menus"
         ]
       },
       {
-        "title": "Smoother updates",
+        "title": "Lock Screen Studio",
         "items": [
-          "Reuses a previously downloaded installer after verifying its SHA-256 checksum",
-          "Installs updates silently in the existing Wippix folder without repeating first-time setup or applying Windows appearance changes again",
-          "Preserves the original Windows appearance backup and user settings during updates",
-          "Shows a clear Install update & restart action after the installer is downloaded and verified"
-        ]
-      }
-    ]
-  },
-  {
-    "version": "0.5.7.1",
-    "date": "2026-12-07",
-    "sections": [
-      {
-        "title": "Window minimize and restore",
-        "items": [
-          "Clears stale snap, fullscreen and drag state after minimizing a Wippix app window",
-          "Restores minimized Wippix apps with a clean window position and consistent Genie animation"
+          "Added up to six custom text glance cards with saved titles and content",
+          "Kept existing notification visibility, expand and clear controls and the animated unlock transition",
+          "Refined the lock-screen time with a clearer layered glass treatment and edge reflections"
         ]
       },
       {
-        "title": "Update status",
+        "title": "Control Centre and Liquid Glass",
         "items": [
-          "Corrected the installed build version to 0.5.7.1 so the update checker reports the exact installed version"
-        ]
-      }
-    ]
-  },
-  {
-    "version": "0.5.7",
-    "date": "2026-12-07",
-    "sections": [
-      {
-        "title": "Desktop and windows",
-        "items": [
-          "Removed the unused taskbar-height reservation from the Wippix desktop layout",
-          "Wippix app windows now use the available desktop area and maximize to the full viewport",
-          "Fixed Wippix traffic-light controls to render as three clean circular buttons"
-        ]
-      },
-      {
-        "title": "Lock screen and Settings",
-        "items": [
-          "Wippix visual lock screen is enabled by default at startup and uses the desktop wallpaper by default",
-          "Moved Lock Screen Studio controls into the main Settings window",
-          "Kept Windows secure sign-in and account security unchanged"
-        ]
-      },
-      {
-        "title": "App Library",
-        "items": [
-          "Grouped installed apps into Productivity, Internet, Media, Development, Games, System and Other",
-          "Added category filters and a wider search field"
-        ]
-      },
-      {
-        "title": "Performance",
-        "items": [
-          "Cached desktop wallpaper snapshots used by the lock screen",
-          "Reduced wallpaper rendering resolution to lower GPU and memory pressure",
-          "Reduced the frequency of Windows running-window enumeration"
+          "Brightness and sound sliders now restore their saved values on startup",
+          "Brightness applies to the desktop wallpaper and sound updates media volume in the prototype",
+          "Refined the glass material across menus, panels, widget editors, notifications and lock-screen cards",
+          "Wi-Fi and Bluetooth remain synchronised simulated desktop states, not hardware radio controls"
         ]
       },
       {
         "title": "Updates",
         "items": [
-          "Corrected the installed-version constant so Wippix no longer offers 0.5.6 again after installing it"
-        ]
-      }
-    ]
-  },
-  {
-    "version": "0.5.6",
-    "date": "2026-12-07",
-    "sections": [
-      {
-        "title": "Dock and window focus",
-        "items": [
-          "Clicking a running desktop app now activates its existing window before considering a new launch",
-          "Improved live app detection using visible window titles as well as executable process names",
-          "Dock running-state refresh is faster and is shared with App Library filters"
-        ]
-      },
-      {
-        "title": "App Library and icons",
-        "items": [
-          "Rebuilt App Library filtering with All, Running and Pinned views and alphabetical ordering",
-          "Removed malformed and duplicate app labels from the visible library",
-          "Extracts larger Windows application icon resources where available and uses clearer fallbacks"
-        ]
-      },
-      {
-        "title": "Wippix window controls",
-        "items": [
-          "Corrected the Wippix window traffic-light buttons so close, minimize and maximize controls render consistently"
-        ]
-      }
-    ]
-  },
-  {
-    "version": "0.5.5.1",
-    "date": "2026-12-07",
-    "sections": [
-      {
-        "title": "Dock cleanup and stability",
-        "items": [
-          "Filtered duplicate shortcuts and Windows helper utilities such as PowerShell out of the app dock",
-          "Collapsed multiple shortcuts that point to the same application into one entry",
-          "Only visible foreground Windows apps are now shown as running in the dock; background processes no longer create random dock icons",
-          "Hardened app launching so an unavailable shortcut reports an error without taking down the Wippix desktop"
-        ]
-      }
-    ]
-  },
-  {
-    "version": "0.5.5",
-    "date": "2026-12-07",
-    "sections": [
-      {
-        "title": "Windows integration",
-        "items": [
-          "Fixed update discovery so older installations can read GitHub release metadata without requiring a separate update manifest",
-          "Kept installer downloads protected by SHA-256 verification",
-          "Moved Windows network, Bluetooth, language, clock and battery status out of the dock and into the top system area",
-          "Improved live dock status for currently running desktop applications"
-        ]
-      },
-      {
-        "title": "Desktop and apps",
-        "items": [
-          "Expanded app windows to use the available desktop workspace instead of leaving the old taskbar-sized blank area",
-          "Refined dock magnification layering so enlarged icons are not clipped",
-          "Improved missing Windows app icons with consistent fallback tiles",
-          "Connected the Finder dock control to the real Windows file browser"
-        ]
-      }
-    ]
-  },
-  {
-    "version": "0.5.4.1",
-    "date": "2026-12-07",
-    "sections": [
-      {
-        "title": "Performance and stability",
-        "items": [
-          "Stopped continuously repainting Liquid Glass window canvases while the desktop is idle; glass now redraws when a window changes or moves",
-          "Reduced unnecessary dock rebuilding during running-app checks and slowed background process polling",
-          "Fixed dock magnification so it correctly handles dynamically added Windows app icons"
-        ]
-      },
-      {
-        "title": "Windows app migration",
-        "items": [
-          "Wippix reads installed desktop applications and Microsoft Store apps from Windows",
-          "Apps already pinned to the Windows taskbar are imported into the Wippix dock on first launch",
-          "Currently running desktop apps appear in the dock while they are open",
-          "The App Library lists installed Windows applications and launches them directly",
-          "Existing Windows taskbar pins and shortcuts are left unchanged"
-        ]
-      },
-      {
-        "title": "Cleaner desktop",
-        "items": [
-          "Removed the preloaded desktop shortcuts so the Wippix desktop starts without demo app icons",
-          "Removed sample Music, Gallery and Browser shortcuts from the Start menu; installed Windows apps are shown in App Library"
-        ]
-      }
-    ]
-  },
-  {
-    "version": "0.5.3",
-    "date": "2026-12-07",
-    "sections": [
-      {
-        "title": "Automatic Wippix updates",
-        "items": [
-          "About Wippix checks GitHub for the latest stable desktop release automatically and on demand",
-          "New stable versions appear in Notification Centre with a download and install action",
-          "Installer downloads are verified with SHA-256 before they can run",
-          "Updates reuse the existing Wippix installation folder and preserve the original Windows appearance backup and user settings"
-        ]
-      },
-      {
-        "title": "What’s New",
-        "items": [
-          "What’s New appears in the Wippix dropdown only after a newer desktop version has been installed",
-          "The What’s New menu item automatically disappears after 24 hours"
-        ]
-      }
-    ]
-  },
-  {
-    "version": "0.5.0.1",
-    "date": "2026-12-06",
-    "sections": [
-      {
-        "title": "Official Wippix identity",
-        "items": [
-          "Replaced the old star mark on the startup screen with the official Wippix glass logo",
-          "Updated the top-left Wippix desktop button to use the same official logo"
-        ]
-      },
-      {
-        "title": "Startup experience",
-        "items": [
-          "Removed the Enable sound prompt from startup",
-          "Added a cinematic logo reveal, expanding glass halo, ambient blue light and a smoother transition into the desktop"
+          "Advanced the installed version to Wippix 0.5.0 and aligned the release manifest and catalogue",
+          "New update menu wording now opens the GitHub Releases page instead of claiming a downloadable installer exists",
+          "Preserved earlier release history and the What's New catalogue"
         ]
       }
     ]
   },
   {
     "version": "0.4.5",
-    "date": "2026-12-05",
+    "date": "2026-12-04",
     "sections": [
       {
-        "title": "Lock Screen — fix and refinement",
+        "title": "0.4.0 and 0.4.1 experience restored",
         "items": [
-          "Reworked the lock-screen presentation and corrected the visual layout and glass treatment",
-          "Refined the lock-screen clock and controls for a more consistent Liquid Glass appearance",
-          "Improved lock-screen interaction and presentation across the updated desktop experience"
+          "Restored the expanded lock-screen clock styles and full 65–180% clock scaling without the base system resetting them",
+          "Clock font, weight, spacing, colour, opacity, alignment, date and greeting controls now preview immediately and persist",
+          "Moved the Desktop Customisation Studio into Desktop & Dock instead of leaving it in the wrong Settings category",
+          "Improved Widget Tray scrolling, focus, drag feedback and hover response",
+          "Unified optical Liquid Glass surface treatment across Settings, Control Centre, widgets, notifications and lock-screen cards",
+          "Reworked desktop-icon dragging to stay within the actual icon layer and commit the displayed position without release-time snapping",
+          "Refined Files toolbar, navigation, folder cards and mobile layout"
         ]
       },
       {
-        "title": "Desktop update",
+        "title": "Stability and compatibility",
         "items": [
-          "Transferred the latest Wippix Desktop Test feature changes into the main Desktop repository",
-          "Kept the existing Desktop project files and unrelated work intact"
+          "Kept the working Settings rebuild and added safer drag-state cleanup",
+          "Refreshed the experience asset cache versions and repaired the release catalogue structure"
         ]
       }
     ]

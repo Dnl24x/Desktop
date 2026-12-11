@@ -1,9 +1,9 @@
 {
   "product": "Wippix Desktop",
   "channel": "stable",
-  "latestVersion": "0.5.3",
+  "latestVersion": "0.5.1",
   "minimumSupportedVersion": "0.1.0",
-  "publishedAt": "2026-12-07",
-  "notes": "Automatic stable-release detection, verified in-app Windows updates, real update notifications, and release notes that appear for 24 hours after installation.",
+  "publishedAt": "2026-12-04",
+  "notes": "0.5.1: rebuilt the visible lock-screen Liquid Glass composition; connected every Lock Screen Studio control to the live renderer; made widget, notification, account, status, wallpaper dimming, clock style, font, colour, size and animation settings apply immediately; refined Widget Studio, Control Centre, windows, menus and notifications.",
   "releaseUrl": "https://github.com/Dnl24x/Desktop/releases"
 }

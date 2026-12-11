@@ -2644,22 +2644,49 @@ html,body{width:100%;height:100%;min-height:100%}
 .desktop-shell{box-sizing:border-box;height:100dvh!important;min-height:100dvh!important;padding-bottom:0!important;grid-template-rows:minmax(0,1fr)}
 .workspace{height:100%!important;min-height:0!important}
 
-/* App windows use the available desktop; maximize fills the viewport. */
+/* App windows use the available desktop; maximize fills the viewport edge-to-edge. */
 #appWindowBackdrop{inset:0!important;padding:12px!important;place-items:center}
 #appWindowBackdrop .app-window{display:flex;flex-direction:column;width:min(900px,calc(100vw - 48px));height:min(720px,calc(100dvh - 104px));min-height:320px;max-height:calc(100dvh - 104px)}
-#appWindowBackdrop .app-window-content{flex:1 1 auto;min-height:0;max-height:none!important;overflow:auto;overscroll-behavior:contain}
-#appWindowBackdrop .app-window.is-maximized{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;border-radius:0!important;transform:none!important;translate:none!important}
-#appWindowBackdrop.is-maximized{padding:0!important}
+#appWindowBackdrop .app-window-content{flex:1 1 auto;min-height:0;max-height:none!important;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
+#appWindowBackdrop .app-window.is-maximized,#appWindowBackdrop .app-window.comet-liquid-window.is-maximized{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;border-radius:0!important;transform:none!important;translate:none!important}
+#appWindowBackdrop.is-maximized{z-index:10050!important;inset:0!important;padding:0!important}
 #appWindowBackdrop.is-maximized .app-window-content{max-height:none!important}
+#appWindowBackdrop.is-maximized .wippix-notes-app,
+#appWindowBackdrop.is-maximized .wippix-media-app,
+#appWindowBackdrop.is-maximized .wippix-gallery-app,
+#appWindowBackdrop.is-maximized .wippix-system-app,
+#appWindowBackdrop.is-maximized .windows-app-library,
+#appWindowBackdrop.is-maximized .native-finder{flex:1 1 auto;min-height:0}
+#appWindowBackdrop.is-maximized .notes-area{flex:1 1 auto;min-height:320px}
 
-/* Three actual circular Wippix controls, with no square native button or oval underlay. */
-.app-window-header .window-lights{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;width:58px!important;min-width:58px!important;height:24px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
-.app-window-header .window-lights .window-control{appearance:none!important;-webkit-appearance:none!important;box-sizing:border-box!important;display:block!important;flex:0 0 13px!important;width:13px!important;min-width:13px!important;max-width:13px!important;height:13px!important;min-height:13px!important;max-height:13px!important;aspect-ratio:1/1!important;padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;outline:0;background:#ff5f57!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.52),0 0 0 1px rgba(0,0,0,.14)!important;color:transparent!important;font-size:0!important;line-height:0!important;overflow:hidden!important;transform:none!important}
-.app-window-header .window-lights .window-minimize{background:#febc2e!important}
-.app-window-header .window-lights .window-maximize{background:#28c840!important}
-.app-window-header .window-lights .window-control::before,.app-window-header .window-lights .window-control::after{content:none!important;display:none!important}
-.app-window-header .window-lights .window-control:hover{filter:brightness(1.08)}
-.app-window-header .window-lights .window-control:focus-visible{outline:2px solid rgba(255,255,255,.9);outline-offset:3px}
+/* Top-left Wippix 3-button controls in app windows + top-left desktop shell bar. */
+.app-window-header{display:grid!important;grid-template-columns:1fr auto 1fr!important;align-items:center!important}
+.app-window-header .window-lights{grid-column:1!important;justify-self:start!important;order:-1!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;width:auto!important;min-width:58px!important;height:24px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.app-window-header #appWindowTitle{grid-column:2!important;justify-self:center!important;text-align:center!important}
+.app-window-header .window-header-spacer,.app-window-header .evolution-snap-trigger{grid-column:3!important;justify-self:end!important}
+.app-window-header .window-lights .window-control,
+.wippix-shell-controls .window-control{position:relative!important;appearance:none!important;-webkit-appearance:none!important;box-sizing:border-box!important;display:grid!important;place-items:center!important;flex:0 0 13px!important;width:13px!important;min-width:13px!important;max-width:13px!important;height:13px!important;min-height:13px!important;max-height:13px!important;aspect-ratio:1/1!important;padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;outline:0;background:#ff5f57!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.52),0 0 0 1px rgba(0,0,0,.14)!important;color:transparent!important;font-size:0!important;line-height:0!important;overflow:hidden!important;cursor:pointer!important;transform:none!important}
+.app-window-header .window-lights .window-minimize,
+.wippix-shell-controls .window-minimize{background:#febc2e!important}
+.app-window-header .window-lights .window-maximize,
+.wippix-shell-controls .window-maximize{background:#28c840!important}
+.app-window-header .window-lights .window-control::before,
+.wippix-shell-controls .window-control::before{content:none!important;display:none!important}
+.app-window-header .window-lights .window-control::after,
+.wippix-shell-controls .window-control::after{content:""!important;position:absolute!important;inset:0!important;display:grid!important;place-items:center!important;color:rgba(46,24,14,.84)!important;font:700 9.5px/1 Arial,sans-serif!important;opacity:0;transition:opacity .14s ease!important}
+.app-window-header .window-lights .window-close::after,.wippix-shell-controls .window-close::after{content:"×"!important}
+.app-window-header .window-lights .window-minimize::after,.wippix-shell-controls .window-minimize::after{content:"−"!important}
+.app-window-header .window-lights .window-maximize::after,.wippix-shell-controls .window-maximize::after{content:"+"!important}
+.app-window-header .window-lights:hover .window-control::after,
+.wippix-shell-controls:hover .window-control::after{opacity:1!important}
+.app-window-header .window-lights .window-control:hover,
+.wippix-shell-controls .window-control:hover{filter:brightness(1.08)}
+.app-window-header .window-lights .window-control:focus-visible,
+.wippix-shell-controls .window-control:focus-visible{outline:2px solid rgba(255,255,255,.9);outline-offset:3px}
+
+/* Top-left Wippix shell bar (shown in Tauri / Browser; hidden when WebView2 DesktopLayerForm hosts Windows). */
+.wippix-shell-controls{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 13px!important;flex:0 0 auto;-webkit-app-region:no-drag}
+.wippix-shell-controls[hidden],html.wippix-desktop-host .wippix-shell-controls{display:none!important}
 
 /* Lock Screen Studio now lives inside the scrollable Settings window. */
 #settingsBackdrop .settings-modal{width:min(720px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain}
