@@ -23,6 +23,9 @@ internal sealed class DesktopLayerForm : Form
     private const uint SwpShowWindow = 0x0040;
     private const int WsExToolWindow = 0x00000080;
     private const uint GwHwndPrev = 3;
+    private const int WmWtsSessionChange = 0x02B1;
+    private const int WtsSessionUnlock = 0x8;
+    private const uint NotifyForThisSession = 0;
     private const uint EventSystemForeground = 0x0003;
     private const uint EventSystemMinimizeEnd = 0x0017;
     private const uint EventObjectLocationChange = 0x800B;
@@ -30,6 +33,12 @@ internal sealed class DesktopLayerForm : Form
 
     private static readonly IntPtr HwndTop = IntPtr.Zero;
     private static readonly IntPtr HwndBottom = new(1);
+    private static readonly IntPtr HwndTopMost = new(-1);
+    private static readonly IntPtr HwndNoTopMost = new(-2);
+
+    private bool _sessionNotificationRegistered;
+    private bool _alwaysOnLockEnabled;
+    private bool _lockOverlayActive;
 
     private readonly WebView2 _webView;
     private readonly WindowsSystemBridge _systemBridge = new();
@@ -93,6 +102,7 @@ internal sealed class DesktopLayerForm : Form
 
             PositionPrimaryDesktopForm();
             SyncSecondaryBackdrops();
+            _sessionNotificationRegistered = WTSRegisterSessionNotification(Handle, NotifyForThisSession);
             _windowControlsOverlay = new WindowControlsOverlayManager(
                 GetOwnWindowHandles,
                 hwnd =>
@@ -117,9 +127,12 @@ internal sealed class DesktopLayerForm : Form
 
             Directory.CreateDirectory(userDataDirectory);
 
+            // Allow Wippix's startup / lock / UI sounds without requiring a prior click.
+            var options = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required");
             var environment = await CoreWebView2Environment.CreateAsync(
                 browserExecutableFolder: null,
-                userDataFolder: userDataDirectory);
+                userDataFolder: userDataDirectory,
+                options: options);
 
             await _webView.EnsureCoreWebView2Async(environment);
 
@@ -159,16 +172,61 @@ internal sealed class DesktopLayerForm : Form
         try
         {
             using var message = JsonDocument.Parse(e.WebMessageAsJson);
-            if (message.RootElement.TryGetProperty("type", out var type) &&
-                type.GetString() == "wippix-ready" && !_taskbarHidden && !IsDisposed)
+            if (!message.RootElement.TryGetProperty("type", out var type))
+                return;
+
+            var messageType = type.GetString();
+            if (messageType == "wippix-ready" && !_taskbarHidden && !IsDisposed)
             {
                 BeginInvoke(new Action(() => _ = HideTaskbarAfterReadyAsync()));
+            }
+            else if (messageType == "wippix-lock-state" && !IsDisposed)
+            {
+                var isOpen = message.RootElement.TryGetProperty("open", out var openProp) &&
+                             openProp.ValueKind == JsonValueKind.True;
+                var alwaysOn = message.RootElement.TryGetProperty("alwaysOn", out var alwaysProp) &&
+                               alwaysProp.ValueKind == JsonValueKind.True;
+                BeginInvoke(new Action(() => ApplyLockOverlayState(isOpen, alwaysOn)));
             }
         }
         catch
         {
             // Ignore unrelated or malformed page messages.
         }
+    }
+
+    /// <summary>
+    /// While the Wippix lock screen is open it must sit above every app (the second layer after
+    /// the Windows lock screen). When it closes the desktop layer returns to the very bottom.
+    /// </summary>
+    private void ApplyLockOverlayState(bool isOpen, bool alwaysOn)
+    {
+        _alwaysOnLockEnabled = alwaysOn;
+        if (_lockOverlayActive == isOpen || IsDisposed || !IsHandleCreated)
+            return;
+
+        _lockOverlayActive = isOpen;
+        _allowZOrderAdjustment = true;
+        try
+        {
+            if (isOpen)
+            {
+                SetWindowPos(Handle, HwndTopMost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpShowWindow);
+                Activate();
+            }
+            else
+            {
+                SetWindowPos(Handle, HwndNoTopMost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
+                SetWindowPos(Handle, HwndBottom, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
+            }
+        }
+        finally
+        {
+            _allowZOrderAdjustment = false;
+        }
+
+        if (isOpen)
+            _windowControlsOverlay?.Refresh();
     }
 
     private async Task HideTaskbarAfterReadyAsync()
@@ -358,7 +416,7 @@ internal sealed class DesktopLayerForm : Form
         {
             SetWindowPos(
                 Handle,
-                HwndBottom,
+                _lockOverlayActive ? HwndTopMost : HwndBottom,
                 bounds.Left,
                 bounds.Top,
                 bounds.Width,
@@ -403,7 +461,7 @@ internal sealed class DesktopLayerForm : Form
 
     private void EnsureDesktopLayerZOrder()
     {
-        if (!IsHandleCreated)
+        if (!IsHandleCreated || _lockOverlayActive)
             return;
 
         var desktopHost = FindNativeDesktopWindow();
@@ -464,6 +522,12 @@ internal sealed class DesktopLayerForm : Form
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
+        if (_sessionNotificationRegistered)
+        {
+            WTSUnRegisterSessionNotification(Handle);
+            _sessionNotificationRegistered = false;
+        }
+
         if (_foregroundEventHook != IntPtr.Zero)
         {
             UnhookWinEvent(_foregroundEventHook);
@@ -552,6 +616,7 @@ internal sealed class DesktopLayerForm : Form
 
         if (message.Msg == WmWindowPosChanging &&
             !_allowZOrderAdjustment &&
+            !_lockOverlayActive &&
             message.LParam != IntPtr.Zero)
         {
             var wp = Marshal.PtrToStructure<WindowPos>(message.LParam);
@@ -564,6 +629,21 @@ internal sealed class DesktopLayerForm : Form
         }
 
         base.WndProc(ref message);
+
+        // Second lock layer: after the user unlocks Windows 10/11, raise the Wippix lock screen.
+        if (message.Msg == WmWtsSessionChange &&
+            message.WParam.ToInt32() == WtsSessionUnlock &&
+            _alwaysOnLockEnabled &&
+            !IsDisposed)
+        {
+            BeginInvoke(new Action(() =>
+            {
+                if (IsDisposed || _webView.CoreWebView2 is null)
+                    return;
+                ApplyLockOverlayState(isOpen: true, alwaysOn: _alwaysOnLockEnabled);
+                _webView.CoreWebView2.PostWebMessageAsJson("{\"type\":\"windows-session-unlocked\"}");
+            }));
+        }
 
         if ((message.Msg == WmDisplayChange || message.Msg == WmDpiChanged) &&
             _desktopReady && !IsDisposed)
@@ -686,6 +766,14 @@ internal sealed class DesktopLayerForm : Form
         public int cy;
         public uint flags;
     }
+
+    [DllImport("wtsapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool WTSRegisterSessionNotification(IntPtr hWnd, uint dwFlags);
+
+    [DllImport("wtsapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool WTSUnRegisterSessionNotification(IntPtr hWnd);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr FindWindow(string className, string? windowName);
@@ -835,6 +923,7 @@ internal sealed class SecondaryDesktopForm : Form
 
         if (message.Msg == WmWindowPosChanging &&
             !_allowZOrderAdjustment &&
+            !_lockOverlayActive &&
             message.LParam != IntPtr.Zero)
         {
             var wp = Marshal.PtrToStructure<WindowPos>(message.LParam);

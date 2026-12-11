@@ -1,3 +1,4 @@
+using Microsoft.Win32;
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
@@ -26,6 +27,7 @@ public sealed class WindowsSystemBridge
     private readonly Dictionary<string, string> _installedAppShortcuts = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _installedAppProcessNames = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _installedAppNames = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (string Id, string Name, string? Icon, string ProcessName, string ExecutablePath)> _dynamicRunningApps = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _appCatalogLock = new();
     // Window/app/status scans can involve cross-process Win32 or PowerShell calls.
     // Keep all heavy work off the WebView/UI thread and serve cached snapshots.
@@ -504,6 +506,17 @@ public sealed class WindowsSystemBridge
                 if (processNames.TryGetValue(pair.Key, out var processName)) _installedAppProcessNames[pair.Key] = processName;
                 _installedAppNames[pair.Key] = pair.Value.Name;
             }
+            foreach (var dyn in _dynamicRunningApps.Values.ToArray())
+            {
+                if (_installedAppProcessNames.Values.Any(p => p.Equals(dyn.ProcessName, StringComparison.OrdinalIgnoreCase)))
+                {
+                    _dynamicRunningApps.Remove(dyn.Id);
+                    continue;
+                }
+                _installedAppShortcuts[dyn.Id] = dyn.ExecutablePath;
+                _installedAppProcessNames[dyn.Id] = dyn.ProcessName;
+                _installedAppNames[dyn.Id] = dyn.Name;
+            }
         }
 
         // The dock's running-app state is refreshed in the background after the
@@ -520,7 +533,27 @@ public sealed class WindowsSystemBridge
 
     private delegate bool EnumWindowsCallback(IntPtr window, IntPtr lParam);
     private const uint GwOwner = 4;
+    private const int GwlExStyle = -20;
+    private const long WsExToolWindow = 0x00000080L;
+    private const int DwmwaCloaked = 14;
+    private const int SwMinimize = 6;
     private const int SwRestore = 9;
+    private const uint ProcessQueryLimitedInformation = 0x1000;
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint desiredAccess, bool inheritHandle, uint processId);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseHandle(IntPtr handle);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool QueryFullProcessImageName(IntPtr process, uint flags, StringBuilder exeName, ref int size);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+    private static extern IntPtr GetWindowLongPtr64(IntPtr hwnd, int index);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetClassName(IntPtr window, StringBuilder className, int maxCount);
+    [DllImport("dwmapi.dll", PreserveSig = true)]
+    private static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out int value, int valueSize);
 
     [DllImport("user32.dll")]
     private static extern bool EnumWindows(EnumWindowsCallback callback, IntPtr lParam);
@@ -558,6 +591,239 @@ public sealed class WindowsSystemBridge
             title.EndsWith(" - " + appName, StringComparison.OrdinalIgnoreCase);
     }
 
+    private static string? ResolveCurrentWindowsWallpaperPath()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop");
+            var path = Convert.ToString(key?.GetValue("WallPaper"))?.Trim();
+            if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
+                return path;
+        }
+        catch { }
+
+        var transcoded = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "Microsoft", "Windows", "Themes", "TranscodedWallpaper");
+        return File.Exists(transcoded) ? transcoded : null;
+    }
+
+    public string GetCurrentWindowsWallpaperDataUri()
+    {
+        try
+        {
+            var path = ResolveCurrentWindowsWallpaperPath();
+            if (string.IsNullOrWhiteSpace(path))
+                return string.Empty;
+
+            using var source = Image.FromFile(path);
+            var scale = Math.Min(1.0, Math.Min(1920.0 / source.Width, 1200.0 / source.Height));
+            var targetW = Math.Max(1, (int)Math.Round(source.Width * scale));
+            var targetH = Math.Max(1, (int)Math.Round(source.Height * scale));
+
+            using var resized = new Bitmap(targetW, targetH);
+            using (var g = Graphics.FromImage(resized))
+            {
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                g.DrawImage(source, 0, 0, targetW, targetH);
+            }
+
+            using var stream = new MemoryStream();
+            resized.Save(stream, ImageFormat.Jpeg);
+            return "data:image/jpeg;base64," + Convert.ToBase64String(stream.ToArray());
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
+    public string GetWindowsEnvironmentProfileJson()
+    {
+        var userName = Environment.UserName;
+        try
+        {
+            using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
+            var full = identity?.Name;
+            if (!string.IsNullOrWhiteSpace(full))
+            {
+                var slash = full.LastIndexOf('\\');
+                userName = slash >= 0 ? full[(slash + 1)..] : full;
+            }
+        }
+        catch { }
+
+        var theme = "dark";
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            if (key?.GetValue("AppsUseLightTheme") is int light && light == 1)
+                theme = "light";
+        }
+        catch { }
+
+        var displayVersion = string.Empty;
+        try
+        {
+            using var verKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
+            displayVersion = Convert.ToString(verKey?.GetValue("DisplayVersion")) ?? string.Empty;
+        }
+        catch { }
+
+        var build = Environment.OSVersion.Version.Build;
+        var osName = build >= 22000 ? "Windows 11" : "Windows 10";
+        var hasBattery = SystemInformation.PowerStatus.BatteryChargeStatus != BatteryChargeStatus.NoSystemBattery;
+        var bounds = MonitorController.GetPrimaryMonitorBounds();
+        var openWindows = EnumerateUserOpenWindows(includeMinimized: true);
+        var openAppNames = openWindows
+            .Select(w => w.ProcessName)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(12)
+            .ToArray();
+
+        return JsonSerializer.Serialize(new
+        {
+            userName,
+            osName,
+            osBuild = build,
+            displayVersion,
+            theme,
+            hasBattery,
+            screenWidth = bounds.Width,
+            screenHeight = bounds.Height,
+            openAppsCount = openAppNames.Length,
+            openAppNames,
+            hasWindowsWallpaper = ResolveCurrentWindowsWallpaperPath() is not null
+        });
+    }
+
+    public int MinimizeOpenWindows()
+    {
+        var minimized = 0;
+        foreach (var win in EnumerateUserOpenWindows(includeMinimized: false))
+        {
+            if (ShowWindowAsync(win.Handle, SwMinimize))
+                minimized++;
+        }
+        return minimized;
+    }
+
+    public string GetDockSnapshotJson()
+    {
+        QueueInstalledAppsRefresh();
+        QueueRunningAppsRefresh();
+
+        string appsJson;
+        bool ready;
+        lock (_installedAppsCacheLock)
+        {
+            appsJson = _installedAppsJsonCache;
+            ready = _installedAppsReady;
+        }
+
+        string dynamicJson;
+        lock (_appCatalogLock)
+        {
+            dynamicJson = JsonSerializer.Serialize(_dynamicRunningApps.Values.Select(d => new
+            {
+                id = d.Id,
+                name = d.Name,
+                icon = d.Icon,
+                taskbarPinned = false,
+                dynamicRunning = true
+            }));
+        }
+
+        string runningJson;
+        lock (_runningAppsCacheLock)
+            runningJson = _runningAppsJsonCache;
+
+        return $"{{\"ready\":{(ready ? "true" : "false")},\"apps\":{appsJson},\"dynamicApps\":{dynamicJson},\"runningIds\":{runningJson}}}";
+    }
+
+    private static string? TryGetProcessExecutablePath(uint processId)
+    {
+        var handle = OpenProcess(ProcessQueryLimitedInformation, false, processId);
+        if (handle == IntPtr.Zero)
+            return null;
+        try
+        {
+            var sb = new StringBuilder(1024);
+            var size = sb.Capacity;
+            return QueryFullProcessImageName(handle, 0, sb, ref size) ? sb.ToString() : null;
+        }
+        finally
+        {
+            CloseHandle(handle);
+        }
+    }
+
+    private static bool IsRealUserAppWindow(IntPtr window, bool includeMinimized)
+    {
+        if (!IsWindowVisible(window) || GetWindow(window, GwOwner) != IntPtr.Zero)
+            return false;
+        if (!includeMinimized && IsIconic(window))
+            return false;
+
+        // Exclude floating toolbars / overlays and DWM-cloaked suspended UWP windows.
+        if ((GetWindowLongPtr64(window, GwlExStyle).ToInt64() & WsExToolWindow) != 0)
+            return false;
+        if (DwmGetWindowAttribute(window, DwmwaCloaked, out var cloaked, sizeof(int)) == 0 && cloaked != 0)
+            return false;
+
+        var clsBuilder = new StringBuilder(128);
+        if (GetClassName(window, clsBuilder, clsBuilder.Capacity) > 0)
+        {
+            var cls = clsBuilder.ToString();
+            if (cls is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd"
+                or "Windows.UI.Core.CoreWindow" or "Xaml_WindowedPopupClass"
+                or "ForegroundStaging" or "MultitaskingViewFrame")
+                return false;
+        }
+
+        return true;
+    }
+
+    private List<(IntPtr Handle, uint ProcessId, string ProcessName, string Title)> EnumerateUserOpenWindows(bool includeMinimized)
+    {
+        var currentPid = (uint)Environment.ProcessId;
+        var results = new List<(IntPtr Handle, uint ProcessId, string ProcessName, string Title)>();
+
+        EnumWindows((window, _) =>
+        {
+            if (!IsRealUserAppWindow(window, includeMinimized))
+                return true;
+
+            var title = ReadWindowTitle(window);
+            if (string.IsNullOrWhiteSpace(title))
+                return true;
+
+            GetWindowThreadProcessId(window, out uint processId);
+            if (processId == 0 || processId == currentPid)
+                return true;
+
+            try
+            {
+                using var process = Process.GetProcessById((int)processId);
+                var procName = process.ProcessName;
+                if (IsHiddenLauncher(procName) ||
+                    procName.Equals("WippixDesktopHost", StringComparison.OrdinalIgnoreCase) ||
+                    procName.Equals("TextInputHost", StringComparison.OrdinalIgnoreCase) ||
+                    procName.Equals("SearchHost", StringComparison.OrdinalIgnoreCase) ||
+                    procName.Equals("StartMenuExperienceHost", StringComparison.OrdinalIgnoreCase) ||
+                    procName.Equals("ShellExperienceHost", StringComparison.OrdinalIgnoreCase) ||
+                    procName.Equals("LockApp", StringComparison.OrdinalIgnoreCase))
+                    return true;
+
+                results.Add((window, processId, procName, title));
+            }
+            catch { }
+            return true;
+        }, IntPtr.Zero);
+
+        return results;
+    }
+
     public string GetRunningAppsJson()
     {
         QueueRunningAppsRefresh();
@@ -571,7 +837,7 @@ public sealed class WindowsSystemBridge
         {
             if (_runningAppsRefreshInProgress)
                 return;
-            if (!force && DateTime.UtcNow - _runningAppsCacheUpdatedUtc < TimeSpan.FromSeconds(8))
+            if (!force && DateTime.UtcNow - _runningAppsCacheUpdatedUtc < TimeSpan.FromSeconds(2))
                 return;
             _runningAppsRefreshInProgress = true;
         }
@@ -601,34 +867,75 @@ public sealed class WindowsSystemBridge
 
     private string BuildRunningAppsJson()
     {
-        var visibleWindows = new List<(string ProcessName, string Title)>();
-        EnumWindows((window, _) =>
-        {
-            if (!IsWindowVisible(window) || GetWindow(window, GwOwner) != IntPtr.Zero) return true;
-            string title = ReadWindowTitle(window);
-            if (string.IsNullOrWhiteSpace(title)) return true;
-            GetWindowThreadProcessId(window, out uint processId);
-            if (processId == 0) return true;
-            try
-            {
-                using var process = Process.GetProcessById((int)processId);
-                if (!IsHiddenLauncher(process.ProcessName))
-                    visibleWindows.Add((process.ProcessName, title));
-            }
-            catch { }
-            return true;
-        }, IntPtr.Zero);
-
+        var visibleWindows = EnumerateUserOpenWindows(includeMinimized: true);
         var runningIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var unmatched = new List<(uint ProcessId, string ProcessName, string Title)>();
+
         lock (_appCatalogLock)
         {
-            foreach (var pair in _installedAppProcessNames)
-                if (visibleWindows.Any(window => window.ProcessName.Equals(pair.Value, StringComparison.OrdinalIgnoreCase)))
-                    runningIds.Add(pair.Key);
-            foreach (var pair in _installedAppNames)
-                if (visibleWindows.Any(window => WindowTitleMatchesApp(window.Title, pair.Value)))
-                    runningIds.Add(pair.Key);
+            foreach (var win in visibleWindows)
+            {
+                var matched = false;
+                foreach (var pair in _installedAppProcessNames)
+                {
+                    if (win.ProcessName.Equals(pair.Value, StringComparison.OrdinalIgnoreCase))
+                    {
+                        runningIds.Add(pair.Key);
+                        matched = true;
+                    }
+                }
+                if (!matched)
+                {
+                    foreach (var pair in _installedAppNames)
+                    {
+                        if (WindowTitleMatchesApp(win.Title, pair.Value))
+                        {
+                            runningIds.Add(pair.Key);
+                            matched = true;
+                        }
+                    }
+                }
+                if (!matched)
+                    unmatched.Add((win.ProcessId, win.ProcessName, win.Title));
+            }
         }
+
+        foreach (var item in unmatched)
+        {
+            var exePath = TryGetProcessExecutablePath(item.ProcessId);
+            if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath) || IsWindowsSystemExecutable(exePath))
+                continue;
+
+            var identity = exePath.ToLowerInvariant();
+            var id = "run-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity)))[..20].ToLowerInvariant();
+            runningIds.Add(id);
+
+            bool alreadyTracked;
+            lock (_appCatalogLock)
+                alreadyTracked = _dynamicRunningApps.ContainsKey(id);
+
+            if (!alreadyTracked)
+            {
+                string displayName = item.ProcessName;
+                try
+                {
+                    var desc = FileVersionInfo.GetVersionInfo(exePath).FileDescription;
+                    if (!string.IsNullOrWhiteSpace(desc))
+                        displayName = desc.Trim();
+                }
+                catch { }
+                var icon = ExtractIconDataUri(exePath);
+
+                lock (_appCatalogLock)
+                {
+                    _dynamicRunningApps[id] = (id, displayName, icon, item.ProcessName, exePath);
+                    _installedAppShortcuts[id] = exePath;
+                    _installedAppProcessNames[id] = item.ProcessName;
+                    _installedAppNames[id] = displayName;
+                }
+            }
+        }
+
         return JsonSerializer.Serialize(runningIds);
     }
 
@@ -644,24 +951,10 @@ public sealed class WindowsSystemBridge
             _installedAppNames.TryGetValue(appId, out appName!);
         }
 
-        var matches = new List<(IntPtr Handle, string Title)>();
-        EnumWindows((window, _) =>
-        {
-            if (!IsWindowVisible(window) || GetWindow(window, GwOwner) != IntPtr.Zero) return true;
-            string title = ReadWindowTitle(window);
-            GetWindowThreadProcessId(window, out uint processId);
-            if (processId == 0) return true;
-            try
-            {
-                using var process = Process.GetProcessById((int)processId);
-                bool processMatch = !string.IsNullOrWhiteSpace(processName) &&
-                    process.ProcessName.Equals(processName, StringComparison.OrdinalIgnoreCase);
-                if (processMatch || WindowTitleMatchesApp(title, appName))
-                    matches.Add((window, title));
-            }
-            catch { }
-            return true;
-        }, IntPtr.Zero);
+        var visibleWindows = EnumerateUserOpenWindows(includeMinimized: true);
+        var matches = visibleWindows.Where(w =>
+            (!string.IsNullOrWhiteSpace(processName) && w.ProcessName.Equals(processName, StringComparison.OrdinalIgnoreCase)) ||
+            WindowTitleMatchesApp(w.Title, appName)).ToList();
 
         var targetWindow = matches.OrderByDescending(match =>
             string.Equals(match.Title, appName, StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
@@ -673,22 +966,6 @@ public sealed class WindowsSystemBridge
             return true;
         }
 
-        // Avoid starting a second copy while the first process is still opening its window.
-        if (!string.IsNullOrWhiteSpace(processName))
-        {
-            try
-            {
-                foreach (var process in Process.GetProcessesByName(processName))
-                {
-                    using (process)
-                    {
-                        try { if (!process.HasExited) return true; }
-                        catch { }
-                    }
-                }
-            }
-            catch { }
-        }
         return false;
     }
 

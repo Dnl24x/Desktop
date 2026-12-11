@@ -35,6 +35,11 @@ internal sealed class WindowControlsOverlayManager : IDisposable
     private Rectangle _lastTargetBounds;
     private bool _lastZoomed;
     private bool _disposed;
+    private Color _cachedBackground = Color.FromArgb(32, 34, 40);
+    private IntPtr _cachedBackgroundHwnd;
+    private int _cachedBackgroundWidth;
+    private bool _cachedBackgroundZoomed;
+    private DateTime _cachedBackgroundUtc = DateTime.MinValue;
 
     public WindowControlsOverlayManager(
         Func<IEnumerable<IntPtr>> getIgnoredHandles,
@@ -79,8 +84,22 @@ internal sealed class WindowControlsOverlayManager : IDisposable
         x = Math.Clamp(x, monitorBounds.Left, Math.Max(monitorBounds.Left, monitorBounds.Right - width));
         y = Math.Clamp(y, monitorBounds.Top, Math.Max(monitorBounds.Top, monitorBounds.Bottom - height));
 
-        var background = SampleTitleBarColor(x, y, width, height, scale, monitorBounds);
-        _pillForm.ShowAt(x, y, width, height, zoomed, scale, background);
+        // Re-sample only when the target changes or the cached colour is stale; dragging a window
+        // fires Refresh constantly and a screen read on every move would be wasteful.
+        var needsSample = _cachedBackgroundHwnd != fg ||
+                          _cachedBackgroundWidth != width ||
+                          _cachedBackgroundZoomed != zoomed ||
+                          DateTime.UtcNow - _cachedBackgroundUtc > TimeSpan.FromSeconds(2);
+        if (needsSample)
+        {
+            _cachedBackground = SampleTitleBarColor(x, y, width, height, scale, monitorBounds);
+            _cachedBackgroundHwnd = fg;
+            _cachedBackgroundWidth = width;
+            _cachedBackgroundZoomed = zoomed;
+            _cachedBackgroundUtc = DateTime.UtcNow;
+        }
+
+        _pillForm.ShowAt(x, y, width, height, zoomed, scale, _cachedBackground);
     }
 
     /// <summary>Samples a pixel just left of the native buttons so the cover matches the title bar.</summary>
