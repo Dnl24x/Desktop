@@ -581,7 +581,7 @@ public sealed class WindowsSystemBridge
             catch { }
         }
 
-        // Import the user's real Windows 11 taskbar pins (preserving order); never modify Windows pins.
+        // Import ONLY the user's real Windows 11 taskbar pins (preserving order); never modify Windows pins.
         if (Directory.Exists(taskbarFolder))
         {
             try
@@ -591,12 +591,17 @@ public sealed class WindowsSystemBridge
             }
             catch { }
         }
-        if (Directory.Exists(implicitTaskbarFolder))
+        // Only include ImplicitAppShortcuts if explicitly referenced in the Windows Taskband Favorites order.
+        if (Directory.Exists(implicitTaskbarFolder) && taskbarOrderMap.Count > 0)
         {
             try
             {
                 foreach (var shortcut in Directory.EnumerateFiles(implicitTaskbarFolder, "*.lnk", SearchOption.AllDirectories))
-                    AddShortcut(shortcut, true);
+                {
+                    var fn = Path.GetFileName(shortcut);
+                    if (!string.IsNullOrWhiteSpace(fn) && taskbarOrderMap.ContainsKey(fn))
+                        AddShortcut(shortcut, true);
+                }
             }
             catch { }
         }

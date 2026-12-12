@@ -4,7 +4,7 @@
   const dock = document.querySelector(".dock-apps");
   if (!dock) return;
   const KEY = "desktop.windows-app-dock.v1";
-  const SYNCED_KEY = "desktop.windows-app-dock.synced.v2";
+  const SYNCED_KEY = "desktop.windows-app-dock.synced.v3";
   const fallbackIcon = name => '<span class="windows-app-monogram" aria-hidden="true">' + String(name || "A").trim().slice(0, 1).toUpperCase().replace(/[&<>"]/g, "") + '</span>';
   let catalog = [];
   let pinned = [];
@@ -75,6 +75,20 @@
     return button;
   }
 
+  function fitDockToViewport() {
+    const nav = dock.closest(".dock");
+    if (!nav) return;
+    const totalIcons = nav.querySelectorAll(".dock-app").length;
+    const maxW = Math.max(320, window.innerWidth - 48);
+    const idealPerIcon = 68;
+    if (totalIcons * idealPerIcon > maxW) {
+      const slot = Math.max(38, Math.floor((maxW - 44) / Math.max(1, totalIcons)) - 6);
+      nav.style.setProperty("--dock-icon-slot", slot + "px");
+    } else {
+      nav.style.removeProperty("--dock-icon-slot");
+    }
+  }
+
   function render() {
     const byId = new Map(catalog.map(app => [app.id, app]));
     pinned = pinned.filter(id => byId.has(id));
@@ -119,9 +133,10 @@
       }
     }
     save();
+    fitDockToViewport();
   }
 
-  function autoPinOpenAndTaskbarApps(replaceWithTaskbarOrder = false) {
+  function autoPinOpenAndTaskbarApps(replaceWithTaskbarOrder = true) {
     const taskbarApps = catalog
       .filter(app => app.taskbarPinned)
       .sort((a, b) => {
@@ -130,11 +145,9 @@
         return ao - bo || String(a.name || "").localeCompare(String(b.name || ""));
       });
 
+    // Pin ONLY actual Windows 11 Taskbar pinned apps; running unpinned apps appear cleanly after the divider.
     const next = new Set(replaceWithTaskbarOrder ? [] : pinned);
     for (const app of taskbarApps) next.add(app.id);
-    for (const app of catalog) {
-      if (running.has(app.id)) next.add(app.id);
-    }
     pinned = [...next];
     try { localStorage.setItem(SYNCED_KEY, "1"); } catch {}
     save();

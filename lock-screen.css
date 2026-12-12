@@ -2403,3 +2403,99 @@
   background:linear-gradient(150deg,rgba(255,255,255,.20),rgba(255,255,255,.05)),rgba(13,25,46,.28)!important;
   box-shadow:0 14px 36px rgba(2,10,24,.26),inset 0 1.2px 0 rgba(255,255,255,.62)!important;
 }
+
+
+/* =========================================================================
+ * Reworked macOS 27 Liquid Glass Lock Screen Polish
+ * ========================================================================= */
+#lockScreen.wippix-lock-screen-051 .lock-main {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  height: 100% !important;
+  padding: clamp(54px, 9vh, 96px) 24px clamp(64px, 10vh, 108px) !important;
+}
+
+#lockScreen.wippix-lock-screen-051 .lock-hero {
+  text-align: center !important;
+  margin-top: 0 !important;
+}
+
+#lockScreen.wippix-lock-screen-051 .lock-date {
+  font-size: clamp(16px, 2vw, 22px) !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.01em !important;
+  color: rgba(255, 255, 255, 0.88) !important;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.35) !important;
+}
+
+#lockScreen.wippix-lock-screen-051 .lock-time {
+  font-size: clamp(74px, 12vw, 132px) !important;
+  font-weight: 200 !important;
+  line-height: 0.98 !important;
+  letter-spacing: -0.04em !important;
+  font-variant-numeric: tabular-nums !important;
+  color: rgba(255, 255, 255, 0.96) !important;
+  text-shadow: 0 12px 42px rgba(0, 0, 0, 0.36) !important;
+}
+
+#lockScreen.wippix-lock-screen-051 .lock-greeting {
+  margin-top: 10px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  color: rgba(235, 244, 255, 0.72) !important;
+}
+
+/* Keep the lock screen calm and uncluttered by hiding demo notification bloat */
+#lockScreen.wippix-lock-screen-051 .lock-notifications,
+#lockScreen.wippix-lock-screen-051 .lock-widgets {
+  display: none !important;
+}
+
+#lockScreen.wippix-lock-screen-051 .lock-account-area {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin-top: auto !important;
+}
+
+#lockScreen.wippix-lock-screen-051 .lock-account {
+  padding: 10px 22px 10px 12px !important;
+  border-radius: 999px !important;
+  background:
+    radial-gradient(120% 160% at 15% -20%, rgba(255,255,255,.28), transparent 55%),
+    rgba(10, 18, 32, .42) !important;
+  border: 1px solid rgba(255, 255, 255, .36) !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .44), inset 0 1.4px 0 rgba(255, 255, 255, .58) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(195%) !important;
+  backdrop-filter: blur(28px) saturate(195%) !important;
+  transition: transform 0.24s cubic-bezier(0.22, 1.32, 0.36, 1), background 0.18s ease !important;
+}
+
+#lockScreen.wippix-lock-screen-051 .lock-account:hover {
+  transform: translateY(-2px) scale(1.03) !important;
+  background:
+    radial-gradient(120% 160% at 15% -20%, rgba(255,255,255,.34), transparent 55%),
+    rgba(16, 28, 48, .54) !important;
+}
+
+#lockScreen.wippix-lock-screen-051 .lock-avatar {
+  width: 48px !important;
+  height: 48px !important;
+  border: 1.5px solid rgba(255, 255, 255, .55) !important;
+  overflow: hidden !important;
+}
+
+#lockScreen.wippix-lock-screen-051 .lock-pin-panel {
+  border-radius: 28px !important;
+  background:
+    radial-gradient(120% 150% at 14% -20%, rgba(255,255,255,.22), transparent 55%),
+    rgba(10, 18, 32, .68) !important;
+  border: 1px solid rgba(255, 255, 255, .32) !important;
+  box-shadow: 0 32px 84px rgba(0, 0, 0, .56), inset 0 1.4px 0 rgba(255, 255, 255, .52) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(195%) !important;
+  backdrop-filter: blur(36px) saturate(195%) !important;
+}

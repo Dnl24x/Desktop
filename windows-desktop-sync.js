@@ -10,9 +10,30 @@
 
   const PREFS_SYNCED_KEY = "desktop.win11-migrated.v1";
   const POSITIONS_KEY = "desktop.win11-desktop-positions.v1";
+  const PLACEMENT_KEY = "desktop.icon-placement.v1";
   const TOD_KEY = "desktop.tod-tint.v1";
   const PHOTO_KEY = "desktop.wallpaper-photo.v1";
   const SETUP_KEY = "desktop.setup.v1";
+
+  function getIconPlacement() {
+    const val = localStorage.getItem(PLACEMENT_KEY);
+    return val === "right" || val === "hidden" || val === "left" ? val : "left";
+  }
+
+  function setIconPlacement(placement, resetPositions = true) {
+    const clean = placement === "right" || placement === "hidden" ? placement : "left";
+    try { localStorage.setItem(PLACEMENT_KEY, clean); } catch {}
+    if (resetPositions) {
+      try { localStorage.removeItem(POSITIONS_KEY); } catch {}
+    }
+    const layer = $(".desktop-icons");
+    if (layer) {
+      const hide = clean === "hidden";
+      layer.classList.toggle("desktop-icons-hidden", hide);
+      try { localStorage.setItem("desktop.icons-hidden", String(hide)); } catch {}
+    }
+    renderDesktopItems();
+  }
 
   let desktopItems = [];
   let selectedItemId = null;
@@ -316,9 +337,43 @@
     });
   }
 
+  function computeGridCoords(index, layer, placement) {
+    const width = Math.max(420, layer.clientWidth || (window.innerWidth - 280));
+    // Leave generous bottom clearance for the floating Dock
+    const usableHeight = Math.max(320, (layer.clientHeight || (window.innerHeight - 104)) - 116);
+    const cellW = 102;
+    const cellH = 104;
+    const rowsPerCol = Math.max(3, Math.floor(usableHeight / cellH));
+    const col = Math.floor(index / rowsPerCol);
+    const row = index % rowsPerCol;
+    const top = 16 + row * cellH;
+    const left = placement === "right"
+      ? Math.max(14, width - 18 - (col + 1) * cellW + 10)
+      : Math.min(Math.max(14, width - 96), 16 + col * cellW);
+    return { left, top };
+  }
+
+  function arrangeDesktopIcons(sideOverride) {
+    const placement = sideOverride || (getIconPlacement() === "hidden" ? "left" : getIconPlacement());
+    if (sideOverride) {
+      try { localStorage.setItem(PLACEMENT_KEY, placement); } catch {}
+    }
+    try { localStorage.removeItem(POSITIONS_KEY); } catch {}
+    const layer = $(".desktop-icons");
+    if (layer) {
+      layer.classList.remove("desktop-icons-hidden");
+      try { localStorage.setItem("desktop.icons-hidden", "false"); } catch {}
+    }
+    renderDesktopItems();
+    toast(`Desktop icons arranged on the ${placement} in a clean grid.`);
+  }
+
   function renderDesktopItems() {
     const layer = $(".desktop-icons");
     if (!layer) return;
+
+    const placement = getIconPlacement();
+    layer.classList.toggle("desktop-icons-hidden", placement === "hidden");
 
     layer.querySelectorAll(".win-desktop-item").forEach(el => el.remove());
 
@@ -329,10 +384,6 @@
 
     layer.classList.add("has-windows-desktop");
     const positions = loadPositions();
-    const usableHeight = Math.max(360, (layer.clientHeight || window.innerHeight - 170) - 48);
-    const cellW = 104;
-    const cellH = 106;
-    const rowsPerCol = Math.max(3, Math.floor(usableHeight / cellH));
 
     desktopItems.forEach((item, index) => {
       const btn = document.createElement("button");
@@ -342,14 +393,18 @@
       btn.dataset.winDesktopPath = item.path;
       btn.title = item.name + (item.targetPath && item.targetPath !== item.path ? `\n${item.targetPath}` : "");
 
-      const col = Math.floor(index / rowsPerCol);
-      const row = index % rowsPerCol;
+      const fallback = computeGridCoords(index, layer, placement);
       const saved = positions[item.id];
-      const left = Number.isFinite(saved?.x) ? saved.x : 18 + col * cellW;
-      const top = Number.isFinite(saved?.y) ? saved.y : 18 + row * cellH;
+      const maxX = Math.max(16, (layer.clientWidth || window.innerWidth) - 96);
+      const maxY = Math.max(16, (layer.clientHeight || window.innerHeight - 104) - 116);
+      const left = Number.isFinite(saved?.x) ? Math.max(12, Math.min(maxX, saved.x)) : fallback.left;
+      const top = Number.isFinite(saved?.y) ? Math.max(12, Math.min(maxY, saved.y)) : fallback.top;
       btn.style.position = "absolute";
       btn.style.left = left + "px";
       btn.style.top = top + "px";
+      btn.style.right = "auto";
+      btn.style.bottom = "auto";
+      btn.style.transform = "";
 
       const art = document.createElement("span");
       art.className = "win-desktop-icon-art";
@@ -521,12 +576,21 @@
     card.id = "wippixWin11MigrationCard";
     card.className = "wippix-win11-sync-card";
     const todChecked = localStorage.getItem(TOD_KEY) !== "off" ? "checked" : "";
+    const curPlacement = getIconPlacement();
     card.innerHTML = `
-      <h4>Windows 11 Migration</h4>
-      <p id="wippixWin11MigrationSummary">Automatically mirrors your Windows 11 Desktop shortcuts, pinned Taskbar apps, wallpaper, accent colour, theme, and profile picture.</p>
+      <h4>Windows 11 Migration &amp; Desktop Icons</h4>
+      <p id="wippixWin11MigrationSummary">Mirrors your Windows 11 Desktop shortcuts, pinned Taskbar apps, wallpaper, accent colour, theme, and profile picture.</p>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <span style="font-size:12px;font-weight:600;">Desktop icon placement</span>
+        <div class="wippix-placement-group" role="group" aria-label="Desktop icon placement" style="display:inline-flex;gap:4px;">
+          <button type="button" class="wippix-win11-sync-btn${curPlacement === "left" ? "" : " secondary"}" data-icon-place="left">Left</button>
+          <button type="button" class="wippix-win11-sync-btn${curPlacement === "right" ? "" : " secondary"}" data-icon-place="right">Right</button>
+          <button type="button" class="wippix-win11-sync-btn${curPlacement === "hidden" ? "" : " secondary"}" data-icon-place="hidden">Hidden</button>
+        </div>
+      </div>
       <div class="wippix-win11-sync-actions">
         <button type="button" class="wippix-win11-sync-btn" id="wippixResyncWin11Btn">Re-sync from Windows 11</button>
-        <button type="button" class="wippix-win11-sync-btn secondary" id="wippixResetIconPosBtn">Auto-arrange desktop icons</button>
+        <button type="button" class="wippix-win11-sync-btn secondary" id="wippixResetIconPosBtn">Auto-arrange icons</button>
       </div>
       <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;margin-top:2px;">
         <input type="checkbox" id="wippixTodToggle" ${todChecked}>
@@ -534,12 +598,18 @@
       </label>
     `;
 
-    card.querySelector("#wippixResyncWin11Btn")?.addEventListener("click", () => resyncAll());
-    card.querySelector("#wippixResetIconPosBtn")?.addEventListener("click", () => {
-      try { localStorage.removeItem(POSITIONS_KEY); } catch {}
-      renderDesktopItems();
-      toast("Desktop icons arranged.");
+    card.querySelectorAll("[data-icon-place]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const next = btn.dataset.iconPlace;
+        setIconPlacement(next, true);
+        card.querySelectorAll("[data-icon-place]").forEach(b => {
+          b.classList.toggle("secondary", b.dataset.iconPlace !== next);
+        });
+        toast(next === "hidden" ? "Desktop icons hidden." : `Desktop icons placed on the ${next}.`);
+      });
     });
+    card.querySelector("#wippixResyncWin11Btn")?.addEventListener("click", () => resyncAll());
+    card.querySelector("#wippixResetIconPosBtn")?.addEventListener("click", () => arrangeDesktopIcons());
     card.querySelector("#wippixTodToggle")?.addEventListener("change", e => {
       try { localStorage.setItem(TOD_KEY, e.target.checked ? "on" : "off"); } catch {}
       applyTimeOfDayTint();
@@ -580,6 +650,9 @@
     resyncAll,
     refreshDesktopItems,
     syncWindowsPreferences,
+    arrangeDesktopIcons,
+    getIconPlacement,
+    setIconPlacement,
     getDesktopItems: () => desktopItems.slice(),
     getProfile: () => lastProfile,
     openQuickLook,

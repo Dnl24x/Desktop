@@ -1004,29 +1004,56 @@ function updateSliderVisual(slider, value, labelEl) {
   slider.style.setProperty("--range-fill", pct.toFixed(1) + "%");
   if (labelEl) labelEl.textContent = Math.round(Number(value)) + "%";
 }
+let brightnessSyncTimer = 0;
+let pendingBrightnessLevel = null;
+let soundSyncTimer = 0;
+let pendingSoundLevel = null;
+
+function flushNativeBrightness() {
+  brightnessSyncTimer = 0;
+  if (pendingBrightnessLevel === null) return;
+  const val = Math.round(pendingBrightnessLevel);
+  pendingBrightnessLevel = null;
+  const host = getBridge();
+  if (host && typeof host.SetBrightnessPercent === "function") {
+    try { host.SetBrightnessPercent(val); } catch {}
+  }
+}
+
+function flushNativeSound() {
+  soundSyncTimer = 0;
+  if (pendingSoundLevel === null) return;
+  const val = Math.round(pendingSoundLevel);
+  pendingSoundLevel = null;
+  const host = getBridge();
+  if (host && typeof host.SetMasterVolumePercent === "function") {
+    try { host.SetMasterVolumePercent(val); } catch {}
+  }
+}
+
 function applyDesktopBrightness(value, syncWindows = false){
   const level=Math.max(10,Math.min(100,Number(value)||100));
   updateSliderVisual(brightnessSlider, level, brightnessPercentLabel);
-  const host = getBridge();
-  if (syncWindows && host && typeof host.SetBrightnessPercent === "function") {
-    try { host.SetBrightnessPercent(Math.round(level)); } catch {}
-    if (nativeSystemStatus?.brightnessSupported) {
-      document.documentElement.style.setProperty("--desktop-brightness", "1");
-      document.documentElement.style.setProperty("--desktop-dim-overlay", "0");
-      return;
-    }
-  }
+  // Apply instant 0ms live visual brightness feedback while throttling slow DDC/CI hardware calls.
   document.documentElement.style.setProperty("--desktop-brightness",String(Math.max(0.35, level/100)));
   document.documentElement.style.setProperty("--desktop-dim-overlay",String((100-level)/100*.48));
+  if (syncWindows) {
+    pendingBrightnessLevel = level;
+    if (!brightnessSyncTimer) {
+      brightnessSyncTimer = window.setTimeout(flushNativeBrightness, 90);
+    }
+  }
 }
 function applyDesktopSound(value, syncWindows = false){
   const level=Math.max(0,Math.min(100,Number(value)||0));
   updateSliderVisual(soundSlider, level, soundPercentLabel);
   document.querySelectorAll("audio, video").forEach(media=>{media.volume=level/100;});
   soundSlider.style.setProperty("--sound-level",level+"%");
-  const host = getBridge();
-  if (syncWindows && host && typeof host.SetMasterVolumePercent === "function") {
-    try { host.SetMasterVolumePercent(Math.round(level)); } catch {}
+  if (syncWindows) {
+    pendingSoundLevel = level;
+    if (!soundSyncTimer) {
+      soundSyncTimer = window.setTimeout(flushNativeSound, 70);
+    }
   }
 }
 async function syncLiveControlCentreSliders() {
@@ -1053,7 +1080,111 @@ controlCentreButton.addEventListener("click", () => {
 });
 brightnessSlider.value=localStorage.getItem("desktop.brightness")||"100";soundSlider.value=localStorage.getItem("desktop.sound")||"72";applyDesktopBrightness(brightnessSlider.value, false);applyDesktopSound(soundSlider.value, false);
 brightnessSlider.addEventListener("input",event=>{lastBrightnessInputAt=performance.now();applyDesktopBrightness(event.target.value, true);localStorage.setItem("desktop.brightness",event.target.value);});
+brightnessSlider.addEventListener("change",flushNativeBrightness);
 soundSlider.addEventListener("input",event=>{lastSoundInputAt=performance.now();applyDesktopSound(event.target.value, true);localStorage.setItem("desktop.sound",event.target.value);});
+soundSlider.addEventListener("change",flushNativeSound);
+
+// Real in-place Control Centre tiles (no redirecting to Windows Settings)
+(() => {
+  const themeBtn = $("#controlThemeToggle"), themeLabel = $("#controlThemeLabel");
+  const dndBtn = $("#controlDndToggle"), dndLabel = $("#controlDndLabel");
+  const muteBtn = $("#controlMuteToggle"), muteLabel = $("#controlMuteLabel");
+  const iconsBtn = $("#controlIconsToggle"), iconsLabel = $("#controlIconsLabel");
+  const nightBtn = $("#controlNightShiftToggle"), nightLabel = $("#controlNightShiftLabel");
+  const todBtn = $("#controlTodToggle"), todLabel = $("#controlTodLabel");
+
+  function syncControlTiles() {
+    const isLight = document.body.classList.contains("theme-light");
+    if (themeBtn) { themeBtn.classList.toggle("active", !isLight); themeBtn.setAttribute("aria-pressed", String(!isLight)); }
+    if (themeLabel) themeLabel.textContent = isLight ? "Light" : "Dark";
+
+    const dnd = localStorage.getItem("desktop.dnd.v1") === "1";
+    document.body.classList.toggle("wippix-dnd-active", dnd);
+    if (dndBtn) { dndBtn.classList.toggle("active", dnd); dndBtn.setAttribute("aria-pressed", String(dnd)); }
+    if (dndLabel) dndLabel.textContent = dnd ? "On" : "Off";
+
+    const iconsHidden = $(".desktop-icons")?.classList.contains("desktop-icons-hidden") || false;
+    if (iconsBtn) { iconsBtn.classList.toggle("active", !iconsHidden); iconsBtn.setAttribute("aria-pressed", String(!iconsHidden)); }
+    if (iconsLabel) iconsLabel.textContent = iconsHidden ? "Hidden" : "Shown";
+
+    const night = localStorage.getItem("desktop.night-shift.v1") === "1";
+    document.body.classList.toggle("wippix-night-shift", night);
+    if (nightBtn) { nightBtn.classList.toggle("active", night); nightBtn.setAttribute("aria-pressed", String(night)); }
+    if (nightLabel) nightLabel.textContent = night ? "Warm" : "Off";
+
+    const todOn = localStorage.getItem("desktop.tod-tint.v1") !== "off";
+    if (todBtn) { todBtn.classList.toggle("active", todOn); todBtn.setAttribute("aria-pressed", String(todOn)); }
+    if (todLabel) todLabel.textContent = todOn ? "On" : "Off";
+  }
+
+  themeBtn?.addEventListener("click", () => {
+    const nextLight = !document.body.classList.contains("theme-light");
+    document.body.classList.toggle("theme-light", nextLight);
+    try {
+      const s = JSON.parse(localStorage.getItem("desktop.setup.v1") || "{}");
+      s.theme = nextLight ? "light" : "dark";
+      localStorage.setItem("desktop.setup.v1", JSON.stringify(s));
+    } catch {}
+    syncControlTiles();
+  });
+
+  dndBtn?.addEventListener("click", () => {
+    const next = localStorage.getItem("desktop.dnd.v1") !== "1";
+    try { localStorage.setItem("desktop.dnd.v1", next ? "1" : "0"); } catch {}
+    syncControlTiles();
+  });
+
+  let mutedState = false;
+  muteBtn?.addEventListener("click", () => {
+    mutedState = !mutedState;
+    muteBtn.classList.toggle("active", mutedState);
+    muteBtn.setAttribute("aria-pressed", String(mutedState));
+    if (muteLabel) muteLabel.textContent = mutedState ? "Muted" : "Sound On";
+    try { getBridge()?.SetMasterMute?.(mutedState); } catch {}
+  });
+
+  iconsBtn?.addEventListener("click", () => {
+    const layer = $(".desktop-icons");
+    if (!layer) return;
+    const hide = !layer.classList.contains("desktop-icons-hidden");
+    layer.classList.toggle("desktop-icons-hidden", hide);
+    try {
+      localStorage.setItem("desktop.icons-hidden", String(hide));
+      localStorage.setItem("desktop.icon-placement.v1", hide ? "hidden" : "left");
+    } catch {}
+    syncControlTiles();
+  });
+
+  nightBtn?.addEventListener("click", () => {
+    const next = localStorage.getItem("desktop.night-shift.v1") !== "1";
+    try { localStorage.setItem("desktop.night-shift.v1", next ? "1" : "0"); } catch {}
+    syncControlTiles();
+  });
+
+  todBtn?.addEventListener("click", () => {
+    const next = localStorage.getItem("desktop.tod-tint.v1") === "off";
+    window.WippixWindowsSync?.setTimeOfDayTint?.(next);
+    syncControlTiles();
+  });
+
+  $("#ccQuickShot")?.addEventListener("click", () => {
+    controlCentre.hidden = true;
+    window.WippixSpotlight?.triggerScreenshot?.("snip");
+  });
+  $("#ccQuickMission")?.addEventListener("click", () => {
+    controlCentre.hidden = true;
+    window.WippixSpotlight?.openMissionControl?.();
+  });
+  $("#ccQuickLock")?.addEventListener("click", () => {
+    controlCentre.hidden = true;
+    window.openCometLockScreen?.();
+  });
+
+  controlCentreButton.addEventListener("click", () => {
+    if (!controlCentre.hidden) syncControlTiles();
+  });
+  syncControlTiles();
+})();
 
 // Top-left Windows 11-style background/tray apps arrow popover.
 const backgroundAppsButton = $("#backgroundAppsButton");
@@ -2184,24 +2315,31 @@ function showDesktopContextMenu(event) {
   addAction("New Folder", createDesktopFolder);
   addAction(localStorage.getItem("desktop.icon-snap") === "off" ? "Enable Icon Snapping" : "Disable Icon Snapping", () => { const enabled = localStorage.getItem("desktop.icon-snap") !== "off"; localStorage.setItem("desktop.icon-snap", enabled ? "off" : "on"); showToast(enabled ? "Icon snapping disabled." : "Icon snapping enabled."); });
   addAction("Arrange Icons", () => {
-    const icons = getDesktopIcons().sort((a,b) => {
-      const rank = icon => icon.id === "recycleBin" ? 0 : icon.dataset.open === "Files" ? 2 : 1;
-      return rank(a) - rank(b);
-    });
+    if (window.WippixWindowsSync?.getDesktopItems?.().length) {
+      window.WippixWindowsSync.arrangeDesktopIcons();
+      return;
+    }
+    const placement = localStorage.getItem("desktop.icon-placement.v1") || "left";
+    const icons = getDesktopIcons().filter(icon => getComputedStyle(icon).display !== "none");
     const bounds = workspace.getBoundingClientRect();
-    const stepY = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--desktop-icon-grid-y")) || 96;
-    let y = 14;
-    icons.forEach(icon => {
-      const width = icon.getBoundingClientRect().width || 76;
-      icon.style.left = `${Math.max(8, bounds.width - width - 18)}px`;
-      icon.style.top = `${y}px`;
+    const cellW = 102;
+    const cellH = 104;
+    const usableH = Math.max(320, bounds.height - 116);
+    const rowsPerCol = Math.max(3, Math.floor(usableH / cellH));
+    icons.forEach((icon, index) => {
+      const col = Math.floor(index / rowsPerCol);
+      const row = index % rowsPerCol;
+      const left = placement === "right"
+        ? Math.max(12, bounds.width - 18 - (col + 1) * cellW + 10)
+        : Math.min(Math.max(12, bounds.width - 96), 16 + col * cellW);
+      icon.style.left = `${left}px`;
+      icon.style.top = `${16 + row * cellH}px`;
       icon.style.right = "auto";
       icon.style.bottom = "auto";
       icon.style.transform = "none";
-      y += Math.max(stepY, icon.getBoundingClientRect().height + 18);
     });
     saveDesktopIcons();
-    showToast("Desktop icons arranged along the right edge.");
+    showToast("Desktop icons arranged in a clean grid.");
   });
   const iconsHidden = localStorage.getItem("desktop.icons-hidden") === "true";
   addAction(iconsHidden ? "Show Desktop Icons" : "Hide Desktop Icons", () => {

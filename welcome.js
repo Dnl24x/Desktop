@@ -61,9 +61,11 @@
   boot.className = "comet-boot-screen";
   boot.setAttribute("aria-label", "Wippix Desktop startup");
   boot.innerHTML =
+    '<div class="boot-aurora" aria-hidden="true"></div>' +
     '<div class="boot-brand">' +
       '<span class="boot-symbol" aria-hidden="true"><img src="Icon%20(1)-Photoroom.png" alt=""></span>' +
-      '<span class="boot-title-stack"><span class="boot-wordmark">Wippix Desktop</span><span class="boot-beta-tag">Beta 0.6.0</span></span>' +
+      '<span class="boot-title-stack"><span class="boot-wordmark">Wippix Desktop</span><span class="boot-beta-tag">Liquid Glass · Beta 0.6</span></span>' +
+      '<div class="boot-progress-track" aria-hidden="true"><span class="boot-progress-fill"></span></div>' +
     '</div>' +
     '<div class="boot-credit"><span>Created by</span><strong>Dnl24x</strong></div>';
   document.body.appendChild(boot);
@@ -107,60 +109,77 @@
 
     let stepIndex = 0;
     let theme = detectedTheme;
+    let iconPlacement = localStorage.getItem("desktop.icon-placement.v1") || "left";
     let wallpaperChoice = hasWinBg ? "windows" : "silver";
     let customPhotoUri = "";
+    const avatarHtml = detected?.userAvatarDataUri
+      ? `<img src="${detected.userAvatarDataUri}" alt="" class="setup-avatar-img">`
+      : `<span>${escapeHtml((detectedName || "W").slice(0, 1).toUpperCase())}</span>`;
+    const migrationChips = [
+      detected?.desktopShortcutCount ? `${detected.desktopShortcutCount} Desktop items` : "",
+      detected?.taskbarPinnedCount ? `${detected.taskbarPinnedCount} Taskbar pins` : "",
+      hasWinBg ? "Windows 11 Wallpaper" : "",
+      detected?.accentHex ? "Accent Colour" : ""
+    ].filter(Boolean).map(t => `<span class="setup-chip">✓ ${escapeHtml(t)}</span>`).join("");
 
     const wizard = document.createElement("section");
     wizard.className = "comet-onboarding";
-    wizard.setAttribute("aria-label", "Wippix Beta 0.6.0 setup");
+    wizard.setAttribute("aria-label", "Wippix Setup Assistant");
     wizard.innerHTML =
       '<div class="onboarding-card">' +
-        '<div class="onboarding-brand"><span class="onboarding-mark">✦</span><span>Wippix Beta 0.6.0</span><span class="onboarding-detected-pill">' + detectedBadge + '</span></div>' +
+        '<div class="onboarding-brand"><span class="onboarding-mark"><img src="Icon%20(1)-Photoroom.png" alt=""></span><span>Wippix Setup</span><span class="onboarding-detected-pill">' + detectedBadge + '</span></div>' +
         '<div class="onboarding-progress" aria-hidden="true"><span class="is-active"></span><span></span><span></span><span></span></div>' +
 
         '<div class="onboarding-step is-active" data-step="0">' +
-          '<span class="onboarding-eyebrow">WIPPIX BETA 0.6.0</span>' +
+          '<span class="onboarding-eyebrow">WELCOME TO WIPPIX</span>' +
           '<h1>Welcome' + (detectedName ? ", " + escapeHtml(detectedName) : "") + '.</h1>' +
-          '<p>Your Windows desktop, reimagined with Liquid Glass. Open programs stay safe and will tuck right into your dock.</p>' +
+          '<p>Your Windows 11 desktop, reimagined with Liquid Glass. Everything you use daily is automatically ready to carry over.</p>' +
+          (migrationChips ? `<div class="setup-chips-row">${migrationChips}</div>` : '') +
           '<div class="onboarding-actions"><button class="onboarding-primary" id="step0Next" type="button">Get started <span>→</span></button></div>' +
         '</div>' +
 
         '<div class="onboarding-step" data-step="1" hidden>' +
-          '<span class="onboarding-eyebrow">STEP 1 OF 3 · PROFILE &amp; LOOK</span>' +
+          '<span class="onboarding-eyebrow">STEP 1 OF 3 · PROFILE &amp; LAYOUT</span>' +
           '<h1>Make it yours.</h1>' +
-          '<p>We matched your Windows name and theme — change anything below.</p>' +
-          '<label class="onboarding-field">Your name<input id="profileName" maxlength="24" autocomplete="nickname" placeholder="What should we call you?"></label>' +
+          '<p>Choose your profile name, appearance, and where your Windows Desktop icons sit.</p>' +
+          '<div class="setup-profile-row"><div class="setup-avatar-circle">' + avatarHtml + '</div><label class="onboarding-field" style="flex:1;margin:0;">Your name<input id="profileName" maxlength="24" autocomplete="nickname" placeholder="What should we call you?"></label></div>' +
           '<div class="onboarding-field"><span>Appearance</span><div class="theme-choices" role="group" aria-label="Appearance">' +
-            '<button type="button" class="theme-choice' + (detectedTheme === "dark" ? " selected" : "") + '" data-theme-choice="dark" aria-pressed="' + (detectedTheme === "dark") + '"><span class="theme-preview theme-preview-dark"></span><strong>Dark</strong></button>' +
-            '<button type="button" class="theme-choice' + (detectedTheme === "light" ? " selected" : "") + '" data-theme-choice="light" aria-pressed="' + (detectedTheme === "light") + '"><span class="theme-preview theme-preview-light"></span><strong>Light</strong></button>' +
+            '<button type="button" class="theme-choice' + (detectedTheme === "dark" ? " selected" : "") + '" data-theme-choice="dark" aria-pressed="' + (detectedTheme === "dark") + '"><span class="theme-preview theme-preview-dark"></span><strong>Dark Glass</strong></button>' +
+            '<button type="button" class="theme-choice' + (detectedTheme === "light" ? " selected" : "") + '" data-theme-choice="light" aria-pressed="' + (detectedTheme === "light") + '"><span class="theme-preview theme-preview-light"></span><strong>Light Glass</strong></button>' +
+          '</div></div>' +
+          '<div class="onboarding-field"><span>Desktop icons placement</span><div class="setup-placement-choices" role="group" aria-label="Desktop icon placement">' +
+            '<button type="button" class="bg-choice' + (iconPlacement === "left" ? " selected" : "") + '" data-icon-placement="left"><strong>Left side</strong><small>Windows style</small></button>' +
+            '<button type="button" class="bg-choice' + (iconPlacement === "right" ? " selected" : "") + '" data-icon-placement="right"><strong>Right side</strong><small>macOS style</small></button>' +
+            '<button type="button" class="bg-choice' + (iconPlacement === "hidden" ? " selected" : "") + '" data-icon-placement="hidden"><strong>Hidden</strong><small>Clean wallpaper</small></button>' +
           '</div></div>' +
           '<div class="onboarding-actions"><button class="onboarding-secondary" data-step-back type="button">Back</button><button class="onboarding-primary" data-step-next type="button">Continue <span>→</span></button></div>' +
         '</div>' +
 
         '<div class="onboarding-step" data-step="2" hidden>' +
-          '<span class="onboarding-eyebrow">STEP 2 OF 3 · BACKGROUND</span>' +
+          '<span class="onboarding-eyebrow">STEP 2 OF 3 · BACKDROP</span>' +
           '<h1>Choose your backdrop.</h1>' +
-          '<p>Keep your current Windows wallpaper or switch to a Wippix background. Your choice will also appear behind the Hello greeting.</p>' +
+          '<p>Keep your current Windows 11 wallpaper or switch to a Wippix backdrop.</p>' +
           '<div class="onboarding-bg-preview" id="setupBgPreview"></div>' +
           '<div class="onboarding-bg-grid" role="group" aria-label="Background choice">' +
-            (hasWinBg ? '<button type="button" class="bg-choice selected" data-bg-choice="windows"><strong>Keep Windows</strong><small>Current desktop</small></button>' : '') +
+            (hasWinBg ? '<button type="button" class="bg-choice selected" data-bg-choice="windows"><strong>Windows 11</strong><small>Current desktop</small></button>' : '') +
             '<button type="button" class="bg-choice' + (!hasWinBg ? ' selected' : '') + '" data-bg-choice="silver"><strong>Silver Waves</strong><small>Liquid Glass</small></button>' +
             '<button type="button" class="bg-choice" data-bg-choice="midnight"><strong>Midnight</strong><small>Deep aurora</small></button>' +
             '<label class="bg-choice bg-choice-upload"><strong>Custom photo</strong><small>Pick image</small><input id="setupCustomBg" type="file" accept="image/*" hidden></label>' +
           '</div>' +
+          '<label class="onboarding-lock-choice"><input id="setupTodTint" type="checkbox" checked><span><strong>Dynamic Time-of-Day tinting</strong><small>Subtly adapts wallpaper lighting from dawn to night.</small></span></label>' +
           '<div class="onboarding-actions"><button class="onboarding-secondary" data-step-back type="button">Back</button><button class="onboarding-primary" data-step-next type="button">Continue <span>→</span></button></div>' +
         '</div>' +
 
         '<div class="onboarding-step" data-step="3" hidden>' +
-          '<span class="onboarding-eyebrow">STEP 3 OF 3 · LOCK SCREEN &amp; DOCK</span>' +
+          '<span class="onboarding-eyebrow">STEP 3 OF 3 · DOCK &amp; LOCK SCREEN</span>' +
           '<h1>Final touches.</h1>' +
-          '<p>Choose how Wippix integrates with your Windows lock screen and running programs.</p>' +
-          '<label class="onboarding-lock-choice"><input id="setupMinimizeOpen" type="checkbox" checked><span><strong>Minimize open programs (never close)</strong><small>Tucks open apps cleanly into the dock without closing tabs or work.</small></span></label>' +
-          '<label class="onboarding-lock-choice"><input id="setupSyncDock" type="checkbox" checked><span><strong>Auto-add open &amp; pinned apps to dock</strong><small>Shows your running and taskbar-pinned programs on the Wippix dock.</small></span></label>' +
-          '<label class="onboarding-lock-choice"><input id="setupLockScreen" type="checkbox" checked><span><strong>Wippix Liquid Glass lock screen</strong><small>Show Wippix lock screen after setup and on startup.</small></span></label>' +
-          '<label class="onboarding-lock-choice"><input id="setupAlwaysOnLock" type="checkbox" checked><span><strong>Always on (2nd layer after Windows lock)</strong><small>Also show Wippix lock screen right after unlocking Windows 10/11.</small></span></label>' +
+          '<p>Fine-tune how Wippix integrates with your Windows 11 taskbar and lock screen.</p>' +
+          '<label class="onboarding-lock-choice"><input id="setupSyncDock" type="checkbox" checked><span><strong>Mirror pinned Windows 11 Taskbar apps</strong><small>Imports your pinned taskbar apps into the Liquid Glass Dock in order.</small></span></label>' +
+          '<label class="onboarding-lock-choice"><input id="setupMinimizeOpen" type="checkbox" checked><span><strong>Minimize open windows on start</strong><small>Keeps your open apps safe and ready in the dock without closing anything.</small></span></label>' +
+          '<label class="onboarding-lock-choice"><input id="setupLockScreen" type="checkbox" checked><span><strong>Wippix Liquid Glass Lock Screen</strong><small>Show the Wippix lock screen on startup.</small></span></label>' +
+          '<label class="onboarding-lock-choice"><input id="setupAlwaysOnLock" type="checkbox" checked><span><strong>Show after Windows unlock</strong><small>Display the Wippix lock screen right after unlocking Windows 11.</small></span></label>' +
           '<p class="onboarding-error" id="setupError" role="alert"></p>' +
-          '<div class="onboarding-actions"><button class="onboarding-secondary" data-step-back type="button">Back</button><button class="onboarding-primary" id="finishSetup" type="button">Finish setup <span>→</span></button></div>' +
+          '<div class="onboarding-actions"><button class="onboarding-secondary" data-step-back type="button">Back</button><button class="onboarding-primary" id="finishSetup" type="button">Start using Wippix <span>→</span></button></div>' +
         '</div>' +
       '</div>';
     document.body.appendChild(wizard);
@@ -208,6 +227,13 @@
         const selected = choice === button;
         choice.classList.toggle("selected", selected);
         choice.setAttribute("aria-pressed", String(selected));
+      });
+    }));
+
+    $$("[data-icon-placement]", wizard).forEach(button => button.addEventListener("click", () => {
+      iconPlacement = button.dataset.iconPlacement;
+      $$("[data-icon-placement]", wizard).forEach(choice => {
+        choice.classList.toggle("selected", choice === button);
       });
     }));
 
@@ -284,11 +310,14 @@
       }
 
       applyPreferences({ ...setup, customWallpaperDataUri: activeBgUri });
+      const todEnabled = $("#setupTodTint", wizard)?.checked !== false;
+      window.WippixWindowsSync?.setTimeOfDayTint?.(todEnabled);
+      window.WippixWindowsSync?.setIconPlacement?.(iconPlacement, true);
       if (minimizeOpen) {
         try { await bridge()?.MinimizeOpenWindows?.(); } catch {}
       }
       if (syncDock) {
-        window.dispatchEvent(new CustomEvent("wippix:sync-open-apps"));
+        window.dispatchEvent(new CustomEvent("wippix:resync-taskbar-dock"));
       }
       window.WippixWindowsSync?.syncWindowsPreferences?.({ force: true });
       window.WippixWindowsSync?.refreshDesktopItems?.(true);
