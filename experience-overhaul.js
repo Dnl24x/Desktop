@@ -242,10 +242,72 @@
       }
     });
 
+    const lockPreviewCard = document.createElement("section");
+    lockPreviewCard.className = "experience-settings-card lock-live-preview-card";
+    lockPreviewCard.innerHTML =
+      '<div class="experience-card-heading"><div><span class="eyebrow">LIVE PREVIEW</span><h3>Lock Screen Preview</h3><p>Changes to clock style, font, colour and greeting update live below.</p></div></div>' +
+      '<div class="lock-live-preview" id="lockLivePreview">' +
+        '<div class="lock-live-preview-date" id="lockPreviewDate">Saturday, Dec 12</div>' +
+        '<div class="lock-live-preview-time" id="lockPreviewTime">10:30</div>' +
+        '<div class="lock-live-preview-greeting" id="lockPreviewGreeting">Welcome back</div>' +
+        '<div class="lock-live-preview-pill"><span class="lock-live-preview-avatar" id="lockPreviewAvatar">D</span><span id="lockPreviewAccount">Daniel</span></div>' +
+      '</div>';
+    panels.lock.prepend(lockPreviewCard);
+
+    const updateLockLivePreview = () => {
+      const preview = $("#lockLivePreview");
+      if (!preview) return;
+      const p = read(KEY_LOCK);
+      const now = new Date();
+      const timeOpts = { hour: "2-digit", minute: "2-digit", hour12: p.clockFormat === "12" };
+      if (p.showSeconds === true) timeOpts.second = "2-digit";
+      const timeEl = $("#lockPreviewTime");
+      const dateEl = $("#lockPreviewDate");
+      const greetEl = $("#lockPreviewGreeting");
+      const accEl = $("#lockPreviewAccount");
+      const avEl = $("#lockPreviewAvatar");
+      if (timeEl) {
+        const formatted = new Intl.DateTimeFormat(undefined, timeOpts).format(now);
+        timeEl.textContent = formatted;
+        timeEl.style.color = p.clockColor || "#ffffff";
+        timeEl.style.fontWeight = String(p.clockWeight || 600);
+        timeEl.style.opacity = String((Number(p.clockOpacity) || 100) / 100);
+        timeEl.dataset.style = p.clockStyle || "glass";
+      }
+      if (dateEl) {
+        dateEl.hidden = p.showClockDate === false;
+        dateEl.textContent = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "short", day: "numeric" }).format(now);
+      }
+      if (greetEl) {
+        greetEl.hidden = p.showClockGreeting === false;
+        greetEl.textContent = p.greeting || "Welcome back";
+      }
+      const accName = $("#lockAccountName")?.textContent || "User";
+      if (accEl) accEl.textContent = accName;
+      if (avEl) avEl.textContent = accName.slice(0, 1).toUpperCase();
+      const bgImg = p.backgroundImage || window.getWippixDesktopWallpaperSnapshot?.() || "";
+      if (bgImg) {
+        preview.style.backgroundImage = `linear-gradient(180deg, rgba(6,12,24,.28), rgba(6,12,24,.48)), url('${bgImg}')`;
+      }
+    };
+    window.WippixUpdateLockPreview = updateLockLivePreview;
+    document.addEventListener("input", () => window.setTimeout(updateLockLivePreview, 0));
+    document.addEventListener("change", () => window.setTimeout(updateLockLivePreview, 0));
+    window.setTimeout(updateLockLivePreview, 300);
+
     const aboutCard = document.createElement("section");
     aboutCard.className = "experience-settings-card";
-    aboutCard.innerHTML = '<div class="experience-card-heading"><div><span class="eyebrow">WIPPIX DESKTOP</span><h3>About this build</h3><p>Unified Windows 10/11 desktop skin and Liquid Glass shell.</p></div></div><div class="experience-about-version"><strong>Wippix Beta 0.6.0</strong><span>Liquid Glass &amp; Windows Sync</span></div><p class="experience-settings-hint">Created and developed by Dnl24x.</p>';
+    aboutCard.innerHTML = '<div class="experience-card-heading"><div><span class="eyebrow">WIPPIX DESKTOP</span><h3>About this build</h3><p>Unified Windows 10/11 desktop skin and Liquid Glass shell.</p></div></div><div class="experience-about-version"><strong>Wippix Beta 0.6.0</strong><span>Liquid Glass &amp; Windows Sync</span></div><button type="button" class="experience-action-button" id="replaySetupWizardBtn">Replay Beta 0.6.0 Setup Wizard <span>↺</span></button><p class="experience-settings-hint">Created and developed by Dnl24x.</p>';
     panels.about.prepend(aboutCard);
+    $("#replaySetupWizardBtn", aboutCard)?.addEventListener("click", () => {
+      try {
+        const s = JSON.parse(localStorage.getItem("desktop.setup.v1") || "{}") || {};
+        s.complete = false;
+        localStorage.setItem("desktop.setup.v1", JSON.stringify(s));
+        sessionStorage.removeItem("wippix.booted");
+      } catch {}
+      window.location.reload();
+    });
 
     modal.dataset.experienceBuilt = "true";
     activate("appearance");

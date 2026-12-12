@@ -8,10 +8,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600;700&family=Manrope:wght@300;400;500;600;700;800&family=Outfit:wght@200;300;400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261211-beta060">
+  <link rel="stylesheet" href="styles.css?v=20261212-beta060-r2">
   <link rel="stylesheet" href="liquid-glass.css?v=20261211-2">
-  <link rel="stylesheet" href="welcome.css?v=20261211-beta060">
-  <link rel="stylesheet" href="dock.css?v=20261211-beta060">
+  <link rel="stylesheet" href="welcome.css?v=20261212-beta060-r2">
+  <link rel="stylesheet" href="dock.css?v=20261212-beta060-r2">
   <link rel="stylesheet" href="ai-assistant.css?v=20261204-1">
   <link rel="stylesheet" href="menubar.css?v=20261201-3">
   <link rel="stylesheet" href="mobile.css?v=20261204-macos-lock-rebuild-1">
@@ -20,16 +20,16 @@
   <link rel="stylesheet" href="system-apps.css?v=20261211-2">
   <link rel="stylesheet" href="native-finder.css?v=20261207-1">
   <link rel="stylesheet" href="system-preferences.css?v=20261207-settings-fix-2">
-  <script src="glass.js?v=20261211-2" defer></script>
-  <script src="app.js?v=20261211-beta060" defer></script>
+  <script src="glass.js?v=20261212-beta060-r2" defer></script>
+  <script src="app.js?v=20261212-beta060-r2" defer></script>
   <script src="native-finder.js?v=20261207-1" defer></script>
-  <script src="windows-app-dock.js?v=20261211-beta060" defer></script>
+  <script src="windows-app-dock.js?v=20261212-beta060-r2" defer></script>
   <script src="system-preferences.js?v=20261208-059-settings-deduped" defer></script>
-  <script src="dock.js?v=20261207-055-integration-1" defer></script>
+  <script src="dock.js?v=20261212-beta060-r2" defer></script>
   <script src="menubar.js?v=20261201-3" defer></script>
-  <script src="welcome.js?v=20261211-beta060" defer></script>
+  <script src="welcome.js?v=20261212-beta060-r2" defer></script>
   <script src="mobile.js?v=20261203-pass1-1" defer></script>
-  <script src="update-system.js?v=20261211-beta060" defer></script>
+  <script src="update-system.js?v=20261212-beta060-r2" defer></script>
   <script src="workspace-suite.js?v=20261211-2" defer></script>
   <link rel="stylesheet" href="experience.css?v=20261204-0.4.4">
   <script src="experience.js?v=20261208-059-startup-input-stability" defer></script>
@@ -40,9 +40,9 @@
   <link rel="stylesheet" href="refinement-wave.css?v=20261211-2">
   <link rel="stylesheet" href="experience-overhaul.css?v=20261204-0.4.5">
   <link rel="stylesheet" href="experience-completion.css?v=20261204-0.5.0">
-  <link rel="stylesheet" href="lock-screen.css?v=20261211-beta060">
+  <link rel="stylesheet" href="lock-screen.css?v=20261212-beta060-r2">
   <script src="evolution-wave.js?v=20261211-2" defer></script>
-  <script src="experience-overhaul.js?v=20261211-beta060" defer></script>
+  <script src="experience-overhaul.js?v=20261212-beta060-r2" defer></script>
   <script src="experience-051.js?v=20261207-057-lock-settings" defer></script>
 </head>
 <body>
@@ -81,6 +81,9 @@
         </button>
         <button class="network-status-icon" id="bluetoothStatusButton" type="button" aria-pressed="true" aria-label="Open Bluetooth settings" title="Bluetooth">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg>
+        </button>
+        <button class="network-status-icon bg-tray-trigger" id="backgroundAppsButton" type="button" aria-expanded="false" aria-controls="backgroundAppsPanel" aria-label="Show running background apps" title="Background apps">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>
         </button>
       </div>
     </div>
@@ -224,14 +227,24 @@
     <button class="wippix-ai-minimise" id="wippixAIMinimise" type="button" aria-label="Minimise Wippix AI" title="Minimise">−</button>
   </section>
 
+  <section class="background-apps-panel glass-panel" id="backgroundAppsPanel" role="dialog" aria-label="Background apps" hidden>
+    <header class="background-apps-header">
+      <div><span class="eyebrow">WINDOWS TRAY</span><strong>Background Apps</strong></div>
+      <button type="button" class="background-apps-refresh" id="refreshBackgroundApps" aria-label="Refresh background apps" title="Refresh">↻</button>
+    </header>
+    <div class="background-apps-list" id="backgroundAppsList">
+      <p class="background-apps-empty">Scanning background apps…</p>
+    </div>
+  </section>
+
   <div class="control-centre glass-panel" id="controlCentre" hidden>
     <div class="control-centre-heading"><strong>Control Centre</strong><span>Wippix</span></div>
     <div class="control-tiles">
       <button class="control-tile active" id="controlWifiToggle" type="button" aria-pressed="true"><span><svg viewBox="0 0 24 24"><path d="M3 9.5a14 14 0 0 1 18 0M6.5 13a8.5 8.5 0 0 1 11 0M10 16.5a3.2 3.2 0 0 1 4 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg></span><strong>Wi-Fi</strong><small id="controlWifiLabel">Connected</small></button>
       <button class="control-tile active" id="bluetoothToggle" type="button" aria-pressed="true"><span><svg viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg></span><strong>Bluetooth</strong><small id="bluetoothLabel">On</small></button>
     </div>
-    <label class="control-slider"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><b>Brightness</b></span><input id="brightnessSlider" type="range" min="35" max="100" value="100"></label>
-    <label class="control-slider"><span><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M17 9a5 5 0 0 1 0 6m2.5-8.5a8.5 8.5 0 0 1 0 11"/></svg><b>Sound</b></span><input id="soundSlider" type="range" min="0" max="100" value="72"></label>
+    <label class="control-slider"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><b>Brightness</b><output id="brightnessPercentLabel">100%</output></span><input id="brightnessSlider" type="range" min="10" max="100" value="100"></label>
+    <label class="control-slider"><span><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M17 9a5 5 0 0 1 0 6m2.5-8.5a8.5 8.5 0 0 1 0 11"/></svg><b>Sound</b><output id="soundPercentLabel">72%</output></span><input id="soundSlider" type="range" min="0" max="100" value="72"></label>
   </div>
   <button class="sidebar-reopen-button" id="showWidgetsButton" type="button" aria-label="Show widgets" title="Show widgets">› <span>Widgets</span></button>
   <button class="mobile-widgets-trigger" id="mobileWidgetsButton" type="button" aria-label="Open widgets" aria-expanded="false">Widgets</button>

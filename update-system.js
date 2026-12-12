@@ -1,226 +1,257 @@
 (() => {
   "use strict";
-  const ROOT = "https://api.github.com/repos/Dnl24x/Desktop";
-  const RAW = "https://raw.githubusercontent.com/Dnl24x/Desktop/main/updates";
   const CURRENT_VERSION = "0.6.0";
-  const FIRST_INSTALL_BASELINE = "a15ebddf92da1d9a3cde419de6c7fc3790e3caa0";
-  const KEYS = {
-    seenCommit: "desktop.updates.seen-commit.v1",
-    history: "desktop.updates.history.v1"
+  const RELEASE_API = "https://api.github.com/repos/Dnl24x/Desktop/releases/latest";
+  const RAW = "https://raw.githubusercontent.com/Dnl24x/Desktop/main/updates";
+  const K = {
+    installed: "wippix.updates.installed-version.v2",
+    newsVersion: "wippix.updates.whats-new-version.v1",
+    newsUntil: "wippix.updates.whats-new-until.v1",
+    dismissed: "wippix.updates.dismissed-version.v1"
   };
-  const $ = (selector, root = document) => root.querySelector(selector);
-  const safe = value => String(value || "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-  let manifest = null;
-  let catalog = [];
-  let latestCommit = null;
-  let updateAvailable = false;
-  let modal = null;
-  let releaseIntroPending = false;
-  const RELEASE_INTRO_KEY = "desktop.updates.last-intro-version.v1";
+  let latest = null, checking = false, downloading = false, ready = false, modal = null;
+  const $ = (s, r = document) => r.querySelector(s);
+  const bridge = () => { try { return window.chrome?.webview?.hostObjects?.wippixSystem || null; } catch { return null; } };
+  const safe = v => String(v || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  function compareVersions(a, b) {
-    const parse = value => String(value || "0").split(/[.+-]/).slice(0, 3).map(part => Number.parseInt(part, 10) || 0);
-    const left = parse(a), right = parse(b);
-    for (let i = 0; i < 3; i++) if (left[i] !== right[i]) return left[i] - right[i];
+  function compare(a, b) {
+    const x = String(a || "0").replace(/^v/i, "").split(/[.+-]/).map(n => parseInt(n, 10) || 0);
+    const y = String(b || "0").replace(/^v/i, "").split(/[.+-]/).map(n => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) {
+      const z = (x[i] || 0) - (y[i] || 0);
+      if (z) return z;
+    }
     return 0;
   }
-  function sectionFor(commit) {
-    const files = (commit.files || []).map(file => file.filename || "").join(" ").toLowerCase();
-    const message = (commit.commit?.message || "").toLowerCase();
-    if (/update|release|version/.test(files + " " + message)) return "Updates & system";
-    if (/files|finder/.test(files + " " + message)) return "Files";
-    if (/widget|notification/.test(files + " " + message)) return "Widgets & notifications";
-    if (/window|dock|desktop|control|menu/.test(files + " " + message)) return "Desktop & window management";
-    if (/setting|appearance|mobile|css/.test(files + " " + message)) return "Settings & appearance";
-    return "Other improvements";
+
+  function status(s) { const n = $("#wippixUpdateStatus"); if (n) n.textContent = s; }
+  function progress(v, s, show = true) {
+    const p = $("#wippixUpdateProgress"), f = $("#wippixUpdateProgressFill"), l = $("#wippixUpdateProgressLabel");
+    if (p) p.hidden = !show;
+    if (f) f.style.width = Math.max(0, Math.min(100, Number(v) || 0)) + "%";
+    if (l) l.textContent = s || "";
   }
-  function normaliseCommit(commit) {
-    return {
-      sha: commit.sha,
-      shortSha: String(commit.sha || "").slice(0, 7),
-      message: (commit.commit?.message || "Wippix improvements").split("\n")[0],
-      date: commit.commit?.author?.date || new Date().toISOString(),
-      section: sectionFor(commit),
-      files: (commit.files || []).map(file => file.filename).filter(Boolean)
-    };
+  function toast(s) {
+    const n = $("#toast");
+    if (n) { n.textContent = s; n.classList.add("visible"); clearTimeout(toast.timer); toast.timer = setTimeout(() => n.classList.remove("visible"), 3500); }
+    window.dispatchEvent(new CustomEvent("wippix:toast", { detail: { message: s } }));
   }
-  function ensureMenuItems() {
-    const menu = $("#cometSystemMenu");
-    if (!menu || menu.querySelector("[data-update-action='catalog']")) return;
-    const divider = document.createElement("div");
-    divider.className = "update-menu-divider";
-    divider.setAttribute("role", "separator");
-    const catalogButton = document.createElement("button");
-    catalogButton.type = "button";
-    catalogButton.setAttribute("role", "menuitem");
-    catalogButton.dataset.updateAction = "catalog";
-    catalogButton.innerHTML = '<span class="update-menu-icon"><svg viewBox="0 0 24 24"><path d="m12 3 2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4Z"/></svg></span><span>What’s New</span><span class="menu-chevron">↗</span>';
-    const downloadButton = document.createElement("button");
-    downloadButton.type = "button";
-    downloadButton.setAttribute("role", "menuitem");
-    downloadButton.dataset.updateAction = "download";
-    downloadButton.hidden = true;
-    downloadButton.innerHTML = '<span class="update-menu-icon"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg></span><span>New update · View release</span><span class="update-new-dot"></span>';
-    menu.append(divider, catalogButton, downloadButton);
+  async function json(url) {
+    const r = await fetch(url, { cache: "no-store", headers: { Accept: "application/vnd.github+json" } });
+    if (!r.ok) throw Error("GitHub returned HTTP " + r.status);
+    return r.json();
   }
-  function buildModal() {
-    if (modal) return modal;
-    modal = document.createElement("section");
-    modal.className = "wippix-update-overlay";
-    modal.hidden = true;
-    modal.innerHTML = '<div class="wippix-update-dialog" role="dialog" aria-modal="true" aria-labelledby="wippixUpdateTitle"><header class="wippix-update-header"><div><span class="wippix-update-eyebrow">WIPPIX DESKTOP</span><h2 id="wippixUpdateTitle">What’s new</h2><p class="wippix-update-subtitle"></p></div><button type="button" class="wippix-update-close" aria-label="Close">×</button></header><div class="wippix-update-body"></div><footer class="wippix-update-footer"><span class="wippix-update-version"></span><button type="button" class="wippix-update-done">Done</button></footer></div>';
-    document.body.appendChild(modal);
-    modal.addEventListener("click", event => {
-      if (event.target === modal || event.target.closest(".wippix-update-close, .wippix-update-done")) closeModal();
-    });
-    document.addEventListener("keydown", event => {
-      if (event.key === "Escape" && !modal.hidden) closeModal();
-    });
-    return modal;
+
+  function ensureSettingsUpdateCard() {
+    const aboutPanel = document.querySelector('[data-settings-panel="about"]') || $("#settingsBackdrop .settings-modal");
+    if (!aboutPanel || $("#wippixSoftwareUpdateCard")) return;
+    const card = document.createElement("section");
+    card.id = "wippixSoftwareUpdateCard";
+    card.className = "experience-settings-card wippix-update-card";
+    card.innerHTML =
+      '<div class="experience-card-heading"><div><span class="eyebrow">SOFTWARE UPDATE</span><h3>Wippix Updater</h3><p id="wippixUpdateStatus">Checking for updates…</p></div></div>' +
+      '<div class="wippix-update-progress" id="wippixUpdateProgress" hidden><div class="wippix-update-progress-track"><div class="wippix-update-progress-fill" id="wippixUpdateProgressFill"></div></div><small id="wippixUpdateProgressLabel"></small></div>' +
+      '<div class="wippix-update-actions">' +
+        '<button type="button" class="experience-action-button" id="wippixCheckUpdates">Check for updates</button>' +
+        '<button type="button" class="experience-action-button" id="wippixInstallUpdate" hidden>Download update</button>' +
+        '<button type="button" class="experience-action-button" data-wippix-update-action="whats-new">What’s New ↗</button>' +
+      '</div>';
+    aboutPanel.append(card);
   }
-  function openModal(title, subtitle, body, version = "") {
-    const node = buildModal();
-    $("#wippixUpdateTitle", node).textContent = title;
-    $(".wippix-update-subtitle", node).textContent = subtitle;
-    $(".wippix-update-body", node).innerHTML = body;
-    $(".wippix-update-version", node).textContent = version;
-    node.hidden = false;
-    requestAnimationFrame(() => node.classList.add("is-visible"));
+
+  function addMenu() {
+    const m = $("#cometSystemMenu");
+    if (!m || m.querySelector("[data-wippix-update-action='whats-new']")) return;
+    const d = document.createElement("div");
+    d.className = "update-menu-divider";
+    d.dataset.wippixUpdateDivider = "";
+    const n = document.createElement("button");
+    n.type = "button";
+    n.setAttribute("role", "menuitem");
+    n.dataset.wippixUpdateAction = "whats-new";
+    n.innerHTML = '<span class="update-menu-icon"><svg viewBox="0 0 24 24"><path d="m12 3 2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4Z"/></svg></span><span>What’s New</span><span class="menu-chevron">↗</span>';
+    const u = document.createElement("button");
+    u.type = "button";
+    u.setAttribute("role", "menuitem");
+    u.dataset.wippixUpdateAction = "install";
+    u.hidden = true;
+    u.innerHTML = '<span class="update-menu-icon"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg></span><span>Update Wippix</span><span class="update-new-dot"></span>';
+    m.append(d, n, u);
   }
-  function closeModal() {
-    if (!modal) return;
-    modal.classList.remove("is-visible");
-    window.setTimeout(() => { if (modal) modal.hidden = true; }, 220);
-    if (latestCommit?.sha) {
-      localStorage.setItem(KEYS.seenCommit, latestCommit.sha);
-      const pending = JSON.parse(localStorage.getItem(KEYS.history) || "[]");
-      localStorage.setItem(KEYS.history, JSON.stringify(pending.slice(0, 30)));
-    }
-  }
-  function renderCommitGroups(commits) {
-    if (!commits.length) return '<div class="wippix-update-empty"><span>✦</span><strong>You’re all caught up</strong><p>There are no new desktop changes to show.</p></div>';
-    const groups = new Map();
-    commits.forEach(item => {
-      if (!groups.has(item.section)) groups.set(item.section, []);
-      groups.get(item.section).push(item);
-    });
-    return [...groups].map(([section, items]) => '<section class="wippix-release-section"><h3>' + safe(section) + '</h3>' + items.map(item => '<article class="wippix-release-entry"><span class="wippix-release-mark">✦</span><div><strong>' + safe(item.message) + '</strong><p>' + safe(item.files.length ? item.files.slice(0, 4).join(" · ") : "Desktop improvements") + '</p><small>' + safe(new Date(item.date).toLocaleString()) + ' · ' + safe(item.shortSha) + '</small></div></article>').join("") + '</section>').join("");
-  }
-  async function fetchJson(url) {
-    const response = await fetch(url, { cache: "no-store" });
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    return response.json();
-  }
-  function maybeShowReleaseIntro() {
-    const version = String(manifest?.latestVersion || "");
-    if (!version || localStorage.getItem(RELEASE_INTRO_KEY) === version) return;
-    releaseIntroPending = true;
-    const intro = document.createElement("section");
-    intro.className = "wippix-release-intro";
-    intro.setAttribute("aria-label", "Wippix update introduction");
-    intro.innerHTML = '<div class="wippix-release-intro-core"><div class="wippix-release-orb"><span>W</span><i></i></div><p>WIPPIX DESKTOP</p><h1>Update to <strong>Wippix ' + safe(version) + '</strong></h1><div class="wippix-release-progress"><span></span></div><small>Preparing your release notes</small></div>';
-    document.body.appendChild(intro);
-    window.playWippixSound?.("notification");
-    requestAnimationFrame(() => intro.classList.add("is-visible"));
-    window.setTimeout(() => {
-      intro.classList.add("is-leaving");
-      window.setTimeout(() => {
-        intro.remove();
-        releaseIntroPending = false;
-        openCatalog(true).then(opened => {
-          if (opened) localStorage.setItem(RELEASE_INTRO_KEY, version);
-        }).catch(error => console.warn("Wippix release notes could not open.", error));
-      }, 520);
-    }, 2100);
-  }
-  async function checkRelease() {
-    try {
-      manifest = await fetchJson(RAW + "/manifest.json");
-      updateAvailable = compareVersions(manifest.latestVersion, CURRENT_VERSION) > 0;
-      maybeShowReleaseIntro();
-    } catch (error) {
-      console.info("Wippix release feed is not reachable yet.", error);
-      updateAvailable = false;
-    }
-    const button = $("#cometSystemMenu [data-update-action='download']");
-    if (button) button.hidden = !updateAvailable;
-    if (button && updateAvailable) {
-      const label = button.querySelector("span:nth-child(2)");
-      if (label) label.textContent = "New update · View release";
-      button.title = "Wippix " + manifest.latestVersion + " is available";
-    }
-  }
-  async function checkCommitNews() {
-    try {
-      const commits = await fetchJson(ROOT + "/commits?per_page=1");
-      const newest = commits?.[0];
-      if (!newest?.sha) return;
-      latestCommit = newest;
-      const previous = localStorage.getItem(KEYS.seenCommit) || FIRST_INSTALL_BASELINE;
-      if (previous === newest.sha) return;
-      let changed = [];
-      try {
-        const comparison = await fetchJson(ROOT + "/compare/" + previous + "..." + newest.sha);
-        changed = (comparison.commits || []).map(commit => ({
-          sha: commit.sha,
-          commit: commit.commit,
-          files: []
-        }));
-        if (comparison.files?.length && changed.length) changed[changed.length - 1].files = comparison.files;
-      } catch {
-        changed = [newest];
+
+  function syncMenu() {
+    const u = $("[data-wippix-update-action='install']");
+    if (u) {
+      u.hidden = !latest;
+      if (latest) {
+        const label = u.querySelector("span:nth-child(2)");
+        if (label) label.textContent = ready ? "Install update & restart" : "Update to Wippix " + latest.version;
       }
-      if (!changed.length) changed = [newest];
-      const entries = changed.map(normaliseCommit);
-      const history = JSON.parse(localStorage.getItem(KEYS.history) || "[]");
-      const merged = [...entries, ...history].filter((item, index, array) => array.findIndex(other => other.sha === item.sha) === index);
-      localStorage.setItem(KEYS.history, JSON.stringify(merged.slice(0, 30)));
-      if (releaseIntroPending) {
-        localStorage.setItem(KEYS.seenCommit, newest.sha);
+    }
+  }
+
+  async function check(manual = false) {
+    ensureSettingsUpdateCard();
+    if (checking) return;
+    checking = true;
+    if (manual) status("Checking GitHub for the latest Wippix release…");
+    try {
+      const release = await json(RELEASE_API);
+      const version = String(release.tag_name || "").replace(/^v/i, "");
+      if (!version || compare(version, CURRENT_VERSION) <= 0) {
+        latest = null; ready = false;
+        status("You’re up to date · Wippix Beta " + CURRENT_VERSION);
+        const button = $("#wippixInstallUpdate");
+        if (button) button.hidden = true;
+        syncMenu();
+        return;
+      }
+
+      const installer = (release.assets || []).find(asset => asset.name === "Wippix-Desktop-Setup.exe");
+      const manifestAsset = (release.assets || []).find(asset => asset.name === "Wippix-Update.json");
+      if (!installer?.browser_download_url) throw Error("Release does not include Wippix-Desktop-Setup.exe.");
+
+      let digest = String(installer.digest || "").replace(/^sha256:/i, "");
+      let data;
+      if (/^[a-f0-9]{64}$/i.test(digest)) {
+        data = { product: "Wippix Desktop", version, installerUrl: installer.browser_download_url, sha256: digest, notes: release.body || "" };
+      } else if (manifestAsset?.browser_download_url) {
+        const manifest = await json(manifestAsset.browser_download_url);
+        data = { ...manifest, version: manifest.version || version };
       } else {
-        window.setTimeout(() => {
-          if (releaseIntroPending) { localStorage.setItem(KEYS.seenCommit, newest.sha); return; }
-          openModal("What’s new", "Here’s what changed since your last visit.", renderCommitGroups(entries), "Wippix " + CURRENT_VERSION + " · Build " + newest.sha.slice(0, 7));
-        }, 900);
+        throw Error("Release is missing a verified SHA-256 checksum.");
       }
+
+      latest = { ...data, version: String(data.version || version) };
+      status("Update available · Wippix " + latest.version);
+      const button = $("#wippixInstallUpdate");
+      if (button) {
+        button.hidden = false;
+        button.disabled = false;
+        button.textContent = "Download update " + latest.version;
+      }
+      syncMenu();
+      if (manual) toast("Wippix " + latest.version + " is available!");
     } catch (error) {
-      console.info("Wippix commit news could not be checked.", error);
+      latest = null;
+      syncMenu();
+      status("Could not check for updates · " + error.message);
+      if (manual) toast("Update check failed: " + error.message);
+    } finally {
+      checking = false;
     }
   }
-  async function openCatalog(fromRelease = false) {
-    let releases = catalog;
-    try { releases = await fetchJson(RAW + "/catalog.json"); } catch {}
-    const history = JSON.parse(localStorage.getItem(KEYS.history) || "[]");
-    const releaseHtml = (Array.isArray(releases) ? releases : []).map(release =>
-      '<section class="wippix-release-section"><h3>Wippix ' + safe(release.version) + ' · ' + safe(release.date) + '</h3>' +
-      (release.sections || []).map(section => '<div class="wippix-catalog-group"><strong>' + safe(section.title) + '</strong><ul>' + (section.items || []).map(item => '<li>' + safe(item) + '</li>').join("") + '</ul></div>').join("") + '</section>'
-    ).join("");
-    const historyHtml = history.length ? '<section class="wippix-release-section"><h3>Recent development commits</h3>' + renderCommitGroups(history) + '</section>' : "";
-    openModal(fromRelease ? "Wippix " + safe(manifest?.latestVersion || CURRENT_VERSION) : "Update catalogue", fromRelease ? "Your desktop has a fresh update. Here’s everything that changed." : "Release notes and the latest development changes.", releaseHtml + historyHtml || '<div class="wippix-update-empty"><strong>No releases yet</strong><p>Release notes will appear here as Wippix versions ship.</p></div>', "Installed version " + CURRENT_VERSION);
-    return true;
+
+  async function poll() {
+    const n = bridge();
+    if (!n) return;
+    try {
+      const s = JSON.parse(await n.GetUpdateDownloadStatus());
+      progress(s.progress, s.message + (s.state === "downloading" ? " · " + s.progress + "%" : ""), s.state !== "idle");
+      if (s.state === "starting" || s.state === "downloading") { setTimeout(poll, 500); return; }
+      downloading = false;
+      const b = $("#wippixInstallUpdate");
+      if (b) b.disabled = false;
+      if (s.state === "ready") {
+        ready = true;
+        status("Wippix " + s.version + " downloaded and verified.");
+        if (b) b.textContent = "Install update & restart";
+        progress(100, "Verified installer saved · ready to install");
+        syncMenu();
+        toast("Wippix update downloaded and verified");
+      } else {
+        ready = false;
+        status("Update download failed · " + s.message);
+        progress(0, s.message);
+      }
+    } catch (e) {
+      downloading = false;
+      status("Could not read update status · " + e.message);
+      const b = $("#wippixInstallUpdate");
+      if (b) b.disabled = false;
+    }
   }
-  function downloadUpdate() {
-    if (!updateAvailable || !manifest) return;
-    const destination = manifest.releaseUrl || "https://github.com/Dnl24x/Desktop/releases";
-    window.open(destination, "_blank", "noopener,noreferrer");
+
+  async function download() {
+    if (!latest || downloading) return;
+    const n = bridge();
+    if (!n) {
+      window.open(latest.installerUrl, "_blank", "noopener");
+      return;
+    }
+    downloading = true;
+    status("Preparing Wippix " + latest.version + "…");
+    const b = $("#wippixInstallUpdate");
+    if (b) b.disabled = true;
+    progress(0, "Preparing verified download");
+    try {
+      await n.BeginUpdateDownload(latest.installerUrl, latest.sha256, latest.version);
+      poll();
+    } catch (e) {
+      downloading = false;
+      if (b) b.disabled = false;
+      status("Could not start download · " + e.message);
+      progress(0, e.message);
+    }
   }
-  document.addEventListener("click", event => {
-    const action = event.target.closest("[data-update-action]")?.dataset.updateAction;
-    if (!action) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (action === "catalog") openCatalog();
-    if (action === "download") downloadUpdate();
+
+  async function install() {
+    const n = bridge();
+    if (!n) return;
+    if (!confirm("Wippix will close briefly, install the verified update, and restart. Your settings and open Windows programs will be kept. Continue?")) return;
+    try {
+      await n.PrepareUpdateInstall();
+      status("Closing Wippix and opening the installer…");
+      setTimeout(() => { try { n.ExitForUpdate(); } catch {} }, 700);
+    } catch (e) {
+      status("Could not start installer · " + e.message);
+      toast("Could not start the Wippix installer.");
+    }
+  }
+
+  function modalShow(title, subtitle, body) {
+    if (!modal) {
+      modal = document.createElement("section");
+      modal.className = "wippix-update-overlay";
+      modal.hidden = true;
+      modal.innerHTML = '<div class="wippix-update-dialog" role="dialog" aria-modal="true" aria-labelledby="wippixUpdateTitle"><header class="wippix-update-header"><div><span class="wippix-update-eyebrow">WIPPIX DESKTOP</span><h2 id="wippixUpdateTitle"></h2><p class="wippix-update-subtitle"></p></div><button type="button" class="wippix-update-close" aria-label="Close">×</button></header><div class="wippix-update-body"></div><footer class="wippix-update-footer"><span class="wippix-update-version"></span><button type="button" class="wippix-update-done">Done</button></footer></div>';
+      document.body.append(modal);
+      modal.addEventListener("click", e => {
+        if (e.target === modal || e.target.closest(".wippix-update-close,.wippix-update-done")) {
+          modal.classList.remove("is-visible");
+          setTimeout(() => { if (modal) modal.hidden = true; }, 220);
+        }
+      });
+    }
+    $("#wippixUpdateTitle", modal).textContent = title;
+    $(".wippix-update-subtitle", modal).textContent = subtitle;
+    $(".wippix-update-body", modal).innerHTML = body;
+    $(".wippix-update-version", modal).textContent = "Wippix Beta " + CURRENT_VERSION;
+    modal.hidden = false;
+    requestAnimationFrame(() => modal.classList.add("is-visible"));
+  }
+
+  async function whatsNew() {
+    let list = [];
+    try { list = await json(RAW + "/catalog.json"); } catch {}
+    const item = Array.isArray(list) ? (list.find(x => x.version === CURRENT_VERSION) || list[0]) : null;
+    const body = item?.sections?.length
+      ? item.sections.map(s => '<section class="wippix-release-section"><h3>' + safe(s.title) + '</h3><ul>' + (s.items || []).map(x => '<li>' + safe(x) + '</li>').join("") + '</ul></section>').join("")
+      : '<div class="wippix-update-empty"><strong>Wippix Beta ' + CURRENT_VERSION + '</strong><p>Your desktop is up to date.</p></div>';
+    modalShow("What’s New", "Highlights in Wippix Beta " + CURRENT_VERSION, body);
+  }
+
+  document.addEventListener("click", e => {
+    if (e.target.closest("#wippixCheckUpdates")) { e.preventDefault(); check(true); return; }
+    if (e.target.closest("#wippixInstallUpdate")) { e.preventDefault(); ready ? install() : download(); return; }
+    const a = e.target.closest("[data-wippix-update-action]")?.dataset.wippixUpdateAction;
+    if (a === "whats-new") { e.preventDefault(); e.stopPropagation(); whatsNew(); }
+    if (a === "install" || a === "download") { e.preventDefault(); e.stopPropagation(); ready ? install() : download(); }
   }, true);
-  ensureMenuItems();
-  buildModal();
-  (async () => {
-    if (localStorage.getItem("desktop.updates.auto-check") !== "off") await checkRelease();
-    await checkCommitNews();
-  })();
-  window.WippixUpdates = {
-    check: async () => { await checkRelease(); await checkCommitNews(); },
-    openCatalogue: openCatalog,
-    get installedVersion() { return CURRENT_VERSION; }
-  };
+
+  localStorage.setItem(K.installed, CURRENT_VERSION);
+  addMenu();
+  window.setTimeout(() => { ensureSettingsUpdateCard(); check(false); }, 900);
+  setInterval(() => check(false), 6 * 60 * 60 * 1000);
+  window.WippixUpdates = { check: () => check(true), whatsNew, get installedVersion() { return CURRENT_VERSION; }, get updateAvailable() { return Boolean(latest); } };
 })();

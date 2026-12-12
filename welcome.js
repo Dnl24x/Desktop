@@ -49,23 +49,11 @@
     } catch {}
   }
 
-  function playWippixDesktopEntrance(showBanner = false) {
+  function playWippixDesktopEntrance() {
     document.body.classList.remove("wippix-desktop-entering");
     void document.body.offsetWidth;
     document.body.classList.add("wippix-desktop-entering");
-    window.setTimeout(() => document.body.classList.remove("wippix-desktop-entering"), 1250);
-
-    if (!showBanner) return;
-    document.querySelector(".wippix-welcome-banner")?.remove();
-    const banner = document.createElement("div");
-    banner.className = "wippix-welcome-banner";
-    banner.setAttribute("role", "status");
-    banner.innerHTML =
-      '<span class="wippix-welcome-banner-mark" aria-hidden="true">✦</span>' +
-      '<div><strong>Welcome to Wippix Desktop</strong><small>Beta 0.6.0' + (setup?.name ? " · " + escapeHtml(setup.name) : "") + '</small></div>';
-    document.body.appendChild(banner);
-    window.setTimeout(() => banner.classList.add("is-leaving"), 2200);
-    window.setTimeout(() => banner.remove(), 2800);
+    window.setTimeout(() => document.body.classList.remove("wippix-desktop-entering"), 1050);
   }
   window.playWippixDesktopEntrance = playWippixDesktopEntrance;
 
@@ -357,14 +345,18 @@
   async function runStartup() {
     try {
       if (setup?.name) syncAccountName(setup.name);
-      window.setTimeout(() => { window.playWippixSound?.("startup"); }, 240);
+      const alreadyBooted = sessionStorage.getItem("wippix.booted") === "1";
+      sessionStorage.setItem("wippix.booted", "1");
 
-      await wait(1950);
-      bootBrand.classList.add("boot-brand-away");
-      boot.classList.add("show-credits");
-      await wait(1300);
-      boot.classList.add("boot-fade-out");
-      await wait(520);
+      if (!alreadyBooted) {
+        window.setTimeout(() => { window.playWippixSound?.("startup"); }, 180);
+        await wait(setup?.complete ? 1150 : 1650);
+        bootBrand.classList.add("boot-brand-away");
+        boot.classList.add("show-credits");
+        await wait(setup?.complete ? 750 : 1150);
+        boot.classList.add("boot-fade-out");
+        await wait(420);
+      }
       boot.remove();
 
       if (!setup?.complete) {
