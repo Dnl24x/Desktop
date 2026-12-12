@@ -2969,8 +2969,9 @@ internal static class DisplayBrightnessHelper
             {
                 if (string.IsNullOrWhiteSpace(w.Title)) continue;
                 string? icon = null;
-                if (!string.IsNullOrWhiteSpace(w.ExecutablePath) && File.Exists(w.ExecutablePath))
-                    icon = ExtractIconDataUri(w.ExecutablePath);
+                var exePath = TryGetProcessExecutablePath(w.ProcessId);
+                if (!string.IsNullOrWhiteSpace(exePath) && File.Exists(exePath))
+                    icon = ExtractIconDataUri(exePath);
                 list.Add(new
                 {
                     handle = w.Handle.ToInt64().ToString(CultureInfo.InvariantCulture),
