@@ -1,4 +1,4 @@
-using Microsoft.Win32;
+﻿using Microsoft.Win32;
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
@@ -48,7 +48,7 @@ public sealed class WindowsSystemBridge
     private DateTime _processesUpdatedUtc = DateTime.MinValue;
     private bool _processesRefreshInProgress;
     private readonly object _defenderCacheLock = new();
-    private string _defenderStatusJsonCache = JsonSerializer.Serialize(new { available = false, pending = true, message = "Checking Windows Defender…" });
+    private string _defenderStatusJsonCache = JsonSerializer.Serialize(new { available = false, pending = true, message = "Checking Windows Defenderâ€¦" });
     private bool _defenderReady;
     private bool _defenderRefreshInProgress;
     private readonly object _backgroundAppsLock = new();
@@ -1968,358 +1968,6 @@ public sealed class WindowsSystemBridge
 
     private static string Unavailable(string message) =>
         JsonSerializer.Serialize(new { available = false, message });
-}
-
-internal static class CoreAudioHelper
-{
-    private const int DataFlowRender = 0;
-    private const int RoleMultimedia = 1;
-    private const uint ClsCtxAll = 0x17;
-    private static readonly Guid ClsidMMDeviceEnumerator = new("BCDE0395-E52F-467C-8E3D-C4579291692E");
-    private static readonly Guid IidIAudioEndpointVolume = new("5CDF2C82-841E-4546-9722-0CF74078229A");
-
-    public static bool TryGetMasterVolume(out int percent, out bool muted)
-    {
-        percent = 0;
-        muted = false;
-        try
-        {
-            var endpoint = GetDefaultVolumeEndpoint();
-            if (endpoint is null)
-                return false;
-            try
-            {
-                if (endpoint.GetMasterVolumeLevelScalar(out var level) != 0)
-                    return false;
-                if (endpoint.GetMute(out muted) != 0)
-                    muted = false;
-                percent = Math.Clamp((int)Math.Round(level * 100f), 0, 100);
-                return true;
-            }
-            finally
-            {
-                Marshal.ReleaseComObject(endpoint);
-            }
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
-    public static bool TrySetMasterVolume(int percent)
-    {
-        try
-        {
-            var endpoint = GetDefaultVolumeEndpoint();
-            if (endpoint is null)
-                return false;
-            try
-            {
-                var context = Guid.Empty;
-                var scalar = Math.Clamp(percent, 0, 100) / 100f;
-                return endpoint.SetMasterVolumeLevelScalar(scalar, ref context) == 0;
-            }
-            finally
-            {
-                Marshal.ReleaseComObject(endpoint);
-            }
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
-    public static bool TrySetMasterMute(bool muted)
-    {
-        try
-        {
-            var endpoint = GetDefaultVolumeEndpoint();
-            if (endpoint is null)
-                return false;
-            try
-            {
-                var context = Guid.Empty;
-                return endpoint.SetMute(muted, ref context) == 0;
-            }
-            finally
-            {
-                Marshal.ReleaseComObject(endpoint);
-            }
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
-    private static IAudioEndpointVolume? GetDefaultVolumeEndpoint()
-    {
-        var enumeratorType = Type.GetTypeFromCLSID(ClsidMMDeviceEnumerator);
-        if (enumeratorType is null)
-            return null;
-
-        var enumeratorObj = Activator.CreateInstance(enumeratorType);
-        if (enumeratorObj is not IMMDeviceEnumerator enumerator)
-            return null;
-
-        try
-        {
-            if (enumerator.GetDefaultAudioEndpoint(DataFlowRender, RoleMultimedia, out var device) != 0 || device is null)
-                return null;
-            try
-            {
-                var iid = IidIAudioEndpointVolume;
-                if (device.Activate(ref iid, ClsCtxAll, IntPtr.Zero, out var endpointObj) != 0)
-                    return null;
-                return endpointObj as IAudioEndpointVolume;
-            }
-            finally
-            {
-                Marshal.ReleaseComObject(device);
-            }
-        }
-        finally
-        {
-            Marshal.ReleaseComObject(enumeratorObj);
-        }
-    }
-
-    [ComImport]
-    [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IMMDeviceEnumerator
-    {
-        [PreserveSig]
-        int EnumAudioEndpoints(int dataFlow, uint stateMask, out IntPtr devices);
-        [PreserveSig]
-        int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice? endpoint);
-        [PreserveSig]
-        int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IMMDevice? device);
-        [PreserveSig]
-        int RegisterEndpointNotificationCallback(IntPtr client);
-        [PreserveSig]
-        int UnregisterEndpointNotificationCallback(IntPtr client);
-    }
-
-    [ComImport]
-    [Guid("D666063F-1587-4E43-81F1-B948E807363F")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IMMDevice
-    {
-        [PreserveSig]
-        int Activate(ref Guid iid, uint clsCtx, IntPtr activationParams, [MarshalAs(UnmanagedType.IUnknown)] out object interfacePtr);
-        [PreserveSig]
-        int OpenPropertyStore(uint stgmAccess, out IntPtr properties);
-        [PreserveSig]
-        int GetId([MarshalAs(UnmanagedType.LPWStr)] out string id);
-        [PreserveSig]
-        int GetState(out uint state);
-    }
-
-    [ComImport]
-    [Guid("5CDF2C82-841E-4546-9722-0CF74078229A")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IAudioEndpointVolume
-    {
-        [PreserveSig]
-        int RegisterControlChangeNotify(IntPtr notify);
-        [PreserveSig]
-        int UnregisterControlChangeNotify(IntPtr notify);
-        [PreserveSig]
-        int GetChannelCount(out uint channelCount);
-        [PreserveSig]
-        int SetMasterVolumeLevel(float levelDb, ref Guid eventContext);
-        [PreserveSig]
-        int SetMasterVolumeLevelScalar(float level, ref Guid eventContext);
-        [PreserveSig]
-        int GetMasterVolumeLevel(out float levelDb);
-        [PreserveSig]
-        int GetMasterVolumeLevelScalar(out float level);
-        [PreserveSig]
-        int SetChannelVolumeLevel(uint channelNumber, float levelDb, ref Guid eventContext);
-        [PreserveSig]
-        int SetChannelVolumeLevelScalar(uint channelNumber, float level, ref Guid eventContext);
-        [PreserveSig]
-        int GetChannelVolumeLevel(uint channelNumber, out float levelDb);
-        [PreserveSig]
-        int GetChannelVolumeLevelScalar(uint channelNumber, out float level);
-        [PreserveSig]
-        int SetMute([MarshalAs(UnmanagedType.Bool)] bool mute, ref Guid eventContext);
-        [PreserveSig]
-        int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
-    }
-}
-
-internal static class DisplayBrightnessHelper
-{
-    public static bool TryGetBrightness(out int percent)
-    {
-        percent = 100;
-        if (TryGetWmiBrightness(out percent))
-            return true;
-        return TryGetDxvaBrightness(out percent);
-    }
-
-    public static bool TrySetBrightness(int percent)
-    {
-        var clamped = Math.Clamp(percent, 5, 100);
-        if (TrySetWmiBrightness(clamped))
-            return true;
-        return TrySetDxvaBrightness(clamped);
-    }
-
-    private static bool TryGetWmiBrightness(out int percent)
-    {
-        percent = 100;
-        try
-        {
-            var output = RunPowerShell(
-                "$b = Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightness -ErrorAction Stop | Select-Object -First 1 -ExpandProperty CurrentBrightness; if ($null -ne $b) { [int]$b }");
-            if (int.TryParse(output, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value))
-            {
-                percent = Math.Clamp(value, 0, 100);
-                return true;
-            }
-        }
-        catch { }
-        return false;
-    }
-
-    private static bool TrySetWmiBrightness(int percent)
-    {
-        try
-        {
-            var output = RunPowerShell(
-                $"$m = Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightnessMethods -ErrorAction Stop | Select-Object -First 1; if ($m) {{ Invoke-CimMethod -InputObject $m -MethodName WmiSetBrightness -Arguments @{{ Timeout = 1; Brightness = {percent} }} | Out-Null; 'OK' }}");
-            return string.Equals(output, "OK", StringComparison.Ordinal);
-        }
-        catch { return false; }
-    }
-
-    private static string RunPowerShell(string script)
-    {
-        using var process = new Process
-        {
-            StartInfo = new ProcessStartInfo
-            {
-                FileName = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.System),
-                    "WindowsPowerShell", "v1.0", "powershell.exe"),
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
-            }
-        };
-        process.StartInfo.ArgumentList.Add("-NoProfile");
-        process.StartInfo.ArgumentList.Add("-NonInteractive");
-        process.StartInfo.ArgumentList.Add("-Command");
-        process.StartInfo.ArgumentList.Add(script);
-        if (!process.Start())
-            return string.Empty;
-        var outputTask = process.StandardOutput.ReadToEndAsync();
-        if (!process.WaitForExit(5000))
-        {
-            process.Kill(entireProcessTree: true);
-            return string.Empty;
-        }
-        return process.ExitCode == 0 ? outputTask.GetAwaiter().GetResult().Trim() : string.Empty;
-    }
-
-    private static bool TryGetDxvaBrightness(out int percent)
-    {
-        percent = 100;
-        var hMonitor = MonitorFromPoint(new NativePoint { X = 0, Y = 0 }, 1 /* MONITOR_DEFAULTTOPRIMARY */);
-        if (hMonitor == IntPtr.Zero || !GetNumberOfPhysicalMonitorsFromHMONITOR(hMonitor, out var count) || count == 0)
-            return false;
-
-        var monitors = new PhysicalMonitor[count];
-        if (!GetPhysicalMonitorsFromHMONITOR(hMonitor, count, monitors))
-            return false;
-
-        try
-        {
-            foreach (var monitor in monitors)
-            {
-                if (GetMonitorBrightness(monitor.hPhysicalMonitor, out var min, out var current, out var max) && max > min)
-                {
-                    percent = Math.Clamp((int)Math.Round((current - min) * 100.0 / (max - min)), 0, 100);
-                    return true;
-                }
-            }
-            return false;
-        }
-        finally
-        {
-            DestroyPhysicalMonitors(count, monitors);
-        }
-    }
-
-    private static bool TrySetDxvaBrightness(int percent)
-    {
-        var hMonitor = MonitorFromPoint(new NativePoint { X = 0, Y = 0 }, 1 /* MONITOR_DEFAULTTOPRIMARY */);
-        if (hMonitor == IntPtr.Zero || !GetNumberOfPhysicalMonitorsFromHMONITOR(hMonitor, out var count) || count == 0)
-            return false;
-
-        var monitors = new PhysicalMonitor[count];
-        if (!GetPhysicalMonitorsFromHMONITOR(hMonitor, count, monitors))
-            return false;
-
-        var updated = false;
-        try
-        {
-            foreach (var monitor in monitors)
-            {
-                if (GetMonitorBrightness(monitor.hPhysicalMonitor, out var min, out _, out var max) && max > min)
-                {
-                    var target = (uint)Math.Round(min + (max - min) * (percent / 100.0));
-                    if (SetMonitorBrightness(monitor.hPhysicalMonitor, target))
-                        updated = true;
-                }
-            }
-            return updated;
-        }
-        finally
-        {
-            DestroyPhysicalMonitors(count, monitors);
-        }
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct NativePoint { public int X; public int Y; }
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct PhysicalMonitor
-    {
-        public IntPtr hPhysicalMonitor;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
-        public string szPhysicalMonitorDescription;
-    }
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr MonitorFromPoint(NativePoint pt, uint flags);
-
-    [DllImport("dxva2.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetNumberOfPhysicalMonitorsFromHMONITOR(IntPtr hMonitor, out uint numberOfPhysicalMonitors);
-
-    [DllImport("dxva2.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetPhysicalMonitorsFromHMONITOR(IntPtr hMonitor, uint physicalMonitorArraySize, [Out] PhysicalMonitor[] physicalMonitorArray);
-
-    [DllImport("dxva2.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool DestroyPhysicalMonitors(uint physicalMonitorArraySize, [In] PhysicalMonitor[] physicalMonitorArray);
-
-    [DllImport("dxva2.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetMonitorBrightness(IntPtr hMonitor, out uint minimumBrightness, out uint currentBrightness, out uint maximumBrightness);
-
-    [DllImport("dxva2.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SetMonitorBrightness(IntPtr hMonitor, uint newBrightness);
 
     // =========================================================================
     // Windows 11 Migration: Taskbar Order, Preferences, Avatar & Desktop Items
@@ -2953,7 +2601,7 @@ internal static class DisplayBrightnessHelper
                      title.Contains("SoundCloud", StringComparison.OrdinalIgnoreCase) ||
                      title.Contains("Twitch", StringComparison.OrdinalIgnoreCase)))
                 {
-                    var clean = Regex.Replace(title, @"\s*[-–—]\s*(Google Chrome|Microsoft Edge|Mozilla Firefox|Brave|Opera).*$", "", RegexOptions.IgnoreCase).Trim();
+                    var clean = Regex.Replace(title, @"\s*[-â€“â€”]\s*(Google Chrome|Microsoft Edge|Mozilla Firefox|Brave|Opera).*$", "", RegexOptions.IgnoreCase).Trim();
                     return JsonSerializer.Serialize(new { active = true, playing = true, app = "Browser Media", title = clean });
                 }
             }
@@ -3150,4 +2798,357 @@ internal static class DisplayBrightnessHelper
             return;
         Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
     }
+}
+
+internal static class CoreAudioHelper
+{
+    private const int DataFlowRender = 0;
+    private const int RoleMultimedia = 1;
+    private const uint ClsCtxAll = 0x17;
+    private static readonly Guid ClsidMMDeviceEnumerator = new("BCDE0395-E52F-467C-8E3D-C4579291692E");
+    private static readonly Guid IidIAudioEndpointVolume = new("5CDF2C82-841E-4546-9722-0CF74078229A");
+
+    public static bool TryGetMasterVolume(out int percent, out bool muted)
+    {
+        percent = 0;
+        muted = false;
+        try
+        {
+            var endpoint = GetDefaultVolumeEndpoint();
+            if (endpoint is null)
+                return false;
+            try
+            {
+                if (endpoint.GetMasterVolumeLevelScalar(out var level) != 0)
+                    return false;
+                if (endpoint.GetMute(out muted) != 0)
+                    muted = false;
+                percent = Math.Clamp((int)Math.Round(level * 100f), 0, 100);
+                return true;
+            }
+            finally
+            {
+                Marshal.ReleaseComObject(endpoint);
+            }
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public static bool TrySetMasterVolume(int percent)
+    {
+        try
+        {
+            var endpoint = GetDefaultVolumeEndpoint();
+            if (endpoint is null)
+                return false;
+            try
+            {
+                var context = Guid.Empty;
+                var scalar = Math.Clamp(percent, 0, 100) / 100f;
+                return endpoint.SetMasterVolumeLevelScalar(scalar, ref context) == 0;
+            }
+            finally
+            {
+                Marshal.ReleaseComObject(endpoint);
+            }
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public static bool TrySetMasterMute(bool muted)
+    {
+        try
+        {
+            var endpoint = GetDefaultVolumeEndpoint();
+            if (endpoint is null)
+                return false;
+            try
+            {
+                var context = Guid.Empty;
+                return endpoint.SetMute(muted, ref context) == 0;
+            }
+            finally
+            {
+                Marshal.ReleaseComObject(endpoint);
+            }
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static IAudioEndpointVolume? GetDefaultVolumeEndpoint()
+    {
+        var enumeratorType = Type.GetTypeFromCLSID(ClsidMMDeviceEnumerator);
+        if (enumeratorType is null)
+            return null;
+
+        var enumeratorObj = Activator.CreateInstance(enumeratorType);
+        if (enumeratorObj is not IMMDeviceEnumerator enumerator)
+            return null;
+
+        try
+        {
+            if (enumerator.GetDefaultAudioEndpoint(DataFlowRender, RoleMultimedia, out var device) != 0 || device is null)
+                return null;
+            try
+            {
+                var iid = IidIAudioEndpointVolume;
+                if (device.Activate(ref iid, ClsCtxAll, IntPtr.Zero, out var endpointObj) != 0)
+                    return null;
+                return endpointObj as IAudioEndpointVolume;
+            }
+            finally
+            {
+                Marshal.ReleaseComObject(device);
+            }
+        }
+        finally
+        {
+            Marshal.ReleaseComObject(enumeratorObj);
+        }
+    }
+
+    [ComImport]
+    [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IMMDeviceEnumerator
+    {
+        [PreserveSig]
+        int EnumAudioEndpoints(int dataFlow, uint stateMask, out IntPtr devices);
+        [PreserveSig]
+        int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice? endpoint);
+        [PreserveSig]
+        int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IMMDevice? device);
+        [PreserveSig]
+        int RegisterEndpointNotificationCallback(IntPtr client);
+        [PreserveSig]
+        int UnregisterEndpointNotificationCallback(IntPtr client);
+    }
+
+    [ComImport]
+    [Guid("D666063F-1587-4E43-81F1-B948E807363F")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IMMDevice
+    {
+        [PreserveSig]
+        int Activate(ref Guid iid, uint clsCtx, IntPtr activationParams, [MarshalAs(UnmanagedType.IUnknown)] out object interfacePtr);
+        [PreserveSig]
+        int OpenPropertyStore(uint stgmAccess, out IntPtr properties);
+        [PreserveSig]
+        int GetId([MarshalAs(UnmanagedType.LPWStr)] out string id);
+        [PreserveSig]
+        int GetState(out uint state);
+    }
+
+    [ComImport]
+    [Guid("5CDF2C82-841E-4546-9722-0CF74078229A")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IAudioEndpointVolume
+    {
+        [PreserveSig]
+        int RegisterControlChangeNotify(IntPtr notify);
+        [PreserveSig]
+        int UnregisterControlChangeNotify(IntPtr notify);
+        [PreserveSig]
+        int GetChannelCount(out uint channelCount);
+        [PreserveSig]
+        int SetMasterVolumeLevel(float levelDb, ref Guid eventContext);
+        [PreserveSig]
+        int SetMasterVolumeLevelScalar(float level, ref Guid eventContext);
+        [PreserveSig]
+        int GetMasterVolumeLevel(out float levelDb);
+        [PreserveSig]
+        int GetMasterVolumeLevelScalar(out float level);
+        [PreserveSig]
+        int SetChannelVolumeLevel(uint channelNumber, float levelDb, ref Guid eventContext);
+        [PreserveSig]
+        int SetChannelVolumeLevelScalar(uint channelNumber, float level, ref Guid eventContext);
+        [PreserveSig]
+        int GetChannelVolumeLevel(uint channelNumber, out float levelDb);
+        [PreserveSig]
+        int GetChannelVolumeLevelScalar(uint channelNumber, out float level);
+        [PreserveSig]
+        int SetMute([MarshalAs(UnmanagedType.Bool)] bool mute, ref Guid eventContext);
+        [PreserveSig]
+        int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
+    }
+}
+
+internal static class DisplayBrightnessHelper
+{
+    public static bool TryGetBrightness(out int percent)
+    {
+        percent = 100;
+        if (TryGetWmiBrightness(out percent))
+            return true;
+        return TryGetDxvaBrightness(out percent);
+    }
+
+    public static bool TrySetBrightness(int percent)
+    {
+        var clamped = Math.Clamp(percent, 5, 100);
+        if (TrySetWmiBrightness(clamped))
+            return true;
+        return TrySetDxvaBrightness(clamped);
+    }
+
+    private static bool TryGetWmiBrightness(out int percent)
+    {
+        percent = 100;
+        try
+        {
+            var output = RunPowerShell(
+                "$b = Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightness -ErrorAction Stop | Select-Object -First 1 -ExpandProperty CurrentBrightness; if ($null -ne $b) { [int]$b }");
+            if (int.TryParse(output, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value))
+            {
+                percent = Math.Clamp(value, 0, 100);
+                return true;
+            }
+        }
+        catch { }
+        return false;
+    }
+
+    private static bool TrySetWmiBrightness(int percent)
+    {
+        try
+        {
+            var output = RunPowerShell(
+                $"$m = Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightnessMethods -ErrorAction Stop | Select-Object -First 1; if ($m) {{ Invoke-CimMethod -InputObject $m -MethodName WmiSetBrightness -Arguments @{{ Timeout = 1; Brightness = {percent} }} | Out-Null; 'OK' }}");
+            return string.Equals(output, "OK", StringComparison.Ordinal);
+        }
+        catch { return false; }
+    }
+
+    private static string RunPowerShell(string script)
+    {
+        using var process = new Process
+        {
+            StartInfo = new ProcessStartInfo
+            {
+                FileName = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.System),
+                    "WindowsPowerShell", "v1.0", "powershell.exe"),
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            }
+        };
+        process.StartInfo.ArgumentList.Add("-NoProfile");
+        process.StartInfo.ArgumentList.Add("-NonInteractive");
+        process.StartInfo.ArgumentList.Add("-Command");
+        process.StartInfo.ArgumentList.Add(script);
+        if (!process.Start())
+            return string.Empty;
+        var outputTask = process.StandardOutput.ReadToEndAsync();
+        if (!process.WaitForExit(5000))
+        {
+            process.Kill(entireProcessTree: true);
+            return string.Empty;
+        }
+        return process.ExitCode == 0 ? outputTask.GetAwaiter().GetResult().Trim() : string.Empty;
+    }
+
+    private static bool TryGetDxvaBrightness(out int percent)
+    {
+        percent = 100;
+        var hMonitor = MonitorFromPoint(new NativePoint { X = 0, Y = 0 }, 1 /* MONITOR_DEFAULTTOPRIMARY */);
+        if (hMonitor == IntPtr.Zero || !GetNumberOfPhysicalMonitorsFromHMONITOR(hMonitor, out var count) || count == 0)
+            return false;
+
+        var monitors = new PhysicalMonitor[count];
+        if (!GetPhysicalMonitorsFromHMONITOR(hMonitor, count, monitors))
+            return false;
+
+        try
+        {
+            foreach (var monitor in monitors)
+            {
+                if (GetMonitorBrightness(monitor.hPhysicalMonitor, out var min, out var current, out var max) && max > min)
+                {
+                    percent = Math.Clamp((int)Math.Round((current - min) * 100.0 / (max - min)), 0, 100);
+                    return true;
+                }
+            }
+            return false;
+        }
+        finally
+        {
+            DestroyPhysicalMonitors(count, monitors);
+        }
+    }
+
+    private static bool TrySetDxvaBrightness(int percent)
+    {
+        var hMonitor = MonitorFromPoint(new NativePoint { X = 0, Y = 0 }, 1 /* MONITOR_DEFAULTTOPRIMARY */);
+        if (hMonitor == IntPtr.Zero || !GetNumberOfPhysicalMonitorsFromHMONITOR(hMonitor, out var count) || count == 0)
+            return false;
+
+        var monitors = new PhysicalMonitor[count];
+        if (!GetPhysicalMonitorsFromHMONITOR(hMonitor, count, monitors))
+            return false;
+
+        var updated = false;
+        try
+        {
+            foreach (var monitor in monitors)
+            {
+                if (GetMonitorBrightness(monitor.hPhysicalMonitor, out var min, out _, out var max) && max > min)
+                {
+                    var target = (uint)Math.Round(min + (max - min) * (percent / 100.0));
+                    if (SetMonitorBrightness(monitor.hPhysicalMonitor, target))
+                        updated = true;
+                }
+            }
+            return updated;
+        }
+        finally
+        {
+            DestroyPhysicalMonitors(count, monitors);
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint { public int X; public int Y; }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct PhysicalMonitor
+    {
+        public IntPtr hPhysicalMonitor;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+        public string szPhysicalMonitorDescription;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromPoint(NativePoint pt, uint flags);
+
+    [DllImport("dxva2.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetNumberOfPhysicalMonitorsFromHMONITOR(IntPtr hMonitor, out uint numberOfPhysicalMonitors);
+
+    [DllImport("dxva2.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetPhysicalMonitorsFromHMONITOR(IntPtr hMonitor, uint physicalMonitorArraySize, [Out] PhysicalMonitor[] physicalMonitorArray);
+
+    [DllImport("dxva2.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DestroyPhysicalMonitors(uint physicalMonitorArraySize, [In] PhysicalMonitor[] physicalMonitorArray);
+
+    [DllImport("dxva2.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetMonitorBrightness(IntPtr hMonitor, out uint minimumBrightness, out uint currentBrightness, out uint maximumBrightness);
+
+    [DllImport("dxva2.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetMonitorBrightness(IntPtr hMonitor, uint newBrightness);
+
 }
