@@ -1,0 +1,620 @@
+/* Instant Windows 11 Migration: Desktop Shortcuts, Preferences, Accent, Avatar, Quick Look & Time-of-Day Tint */
+(() => {
+  "use strict";
+
+  const bridge = () => window.chrome?.webview?.hostObjects?.wippixSystem || null;
+  const $ = (s, r = document) => r.querySelector(s);
+  const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+
+  const PREFS_SYNCED_KEY = "desktop.win11-migrated.v1";
+  const POSITIONS_KEY = "desktop.win11-desktop-positions.v1";
+  const TOD_KEY = "desktop.tod-tint.v1";
+  const PHOTO_KEY = "desktop.wallpaper-photo.v1";
+  const SETUP_KEY = "desktop.setup.v1";
+
+  let desktopItems = [];
+  let selectedItemId = null;
+  let lastProfile = null;
+  let activeMenu = null;
+  let activeQuickLook = null;
+
+  function toast(message) {
+    window.dispatchEvent(new CustomEvent("wippix:toast", { detail: { message } }));
+  }
+
+  function hexToRgbTuple(hex) {
+    const clean = String(hex || "").replace("#", "").trim();
+    if (!/^[0-9a-fA-F]{6}$/.test(clean)) return "10, 132, 255";
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    return `${r}, ${g}, ${b}`;
+  }
+
+  function applyWindowsAccent(hex) {
+    if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+    const rgb = hexToRgbTuple(hex);
+    const root = document.documentElement;
+    root.style.setProperty("--wippix-accent", hex);
+    root.style.setProperty("--wippix-accent-rgb", rgb);
+    root.style.setProperty("--wippix-accent-soft", `rgba(${rgb}, 0.22)`);
+    root.style.setProperty("--accent", hex);
+  }
+
+  function applyUserAvatar(dataUri, name) {
+    if (!dataUri) return;
+    const targets = [$("#lockAvatar"), $("#lockPinAvatar")].filter(Boolean);
+    for (const el of targets) {
+      el.innerHTML = `<img class="wippix-avatar-photo" src="${dataUri}" alt="${escapeHtml(name || "User")}">`;
+    }
+    const sysHeading = $("#cometSystemMenu .system-menu-heading strong");
+    if (sysHeading && name) {
+      sysHeading.textContent = name;
+    }
+  }
+
+  function loadPositions() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(POSITIONS_KEY) || "{}");
+      return saved && typeof saved === "object" ? saved : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function savePositions(map) {
+    try { localStorage.setItem(POSITIONS_KEY, JSON.stringify(map)); } catch {}
+  }
+
+  /* =========================================================================
+   * Dynamic Time-of-Day Wallpaper Tinting
+   * ========================================================================= */
+  const todEl = document.createElement("div");
+  todEl.className = "wippix-tod-tint";
+  todEl.id = "wippixTimeOfDayTint";
+  todEl.setAttribute("aria-hidden", "true");
+  document.body.prepend(todEl);
+
+  function computeTimeOfDayPhase() {
+    const h = new Date().getHours();
+    if (h >= 5 && h < 9) return "dawn";
+    if (h >= 9 && h < 17) return "day";
+    if (h >= 17 && h < 21) return "sunset";
+    return "night";
+  }
+
+  function applyTimeOfDayTint() {
+    const enabled = localStorage.getItem(TOD_KEY) !== "off";
+    document.body.classList.toggle("wippix-tod-enabled", enabled);
+    todEl.dataset.phase = computeTimeOfDayPhase();
+  }
+  applyTimeOfDayTint();
+  window.setInterval(applyTimeOfDayTint, 5 * 60 * 1000);
+
+  /* =========================================================================
+   * Quick Look (Spacebar on any real Windows Desktop item)
+   * ========================================================================= */
+  function closeQuickLook() {
+    if (!activeQuickLook) return;
+    activeQuickLook.remove();
+    activeQuickLook = null;
+  }
+
+  function formatBytes(bytes) {
+    if (bytes === null || bytes === undefined || Number.isNaN(Number(bytes))) return "";
+    const n = Number(bytes);
+    if (n < 1024) return n + " B";
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+    if (n < 1024 * 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " MB";
+    return (n / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+  }
+
+  async function openQuickLook(item) {
+    if (!item) return;
+    closeQuickLook();
+    const host = bridge();
+    let preview = null;
+    if (host && typeof host.GetQuickLookPreviewJson === "function") {
+      try {
+        preview = JSON.parse(await host.GetQuickLookPreviewJson(item.path));
+      } catch {
+        preview = null;
+      }
+    }
+
+    const backdrop = document.createElement("div");
+    backdrop.className = "wippix-quicklook-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-label", "Quick Look: " + item.name);
+
+    let bodyHtml = "";
+    if (preview?.kind === "image" && preview.imageDataUri) {
+      bodyHtml = `<img class="ql-image" src="${preview.imageDataUri}" alt="${escapeHtml(item.name)}">`;
+    } else if (preview?.kind === "text") {
+      bodyHtml = `<pre class="ql-text">${escapeHtml(preview.text || "(Empty file)")}</pre>`;
+    } else if (preview?.kind === "folder") {
+      const list = (preview.entries || []).map(e =>
+        `<div style="padding:4px 8px;border-radius:8px;background:rgba(255,255,255,0.06);font-size:12.5px;">${e.isDir ? "📁" : "📄"} ${escapeHtml(e.name)}</div>`
+      ).join("") || `<div style="opacity:0.7;font-size:12.5px;">Empty folder</div>`;
+      bodyHtml = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;">${list}</div>`;
+    } else {
+      const iconUrl = preview?.icon || item.icon || "";
+      bodyHtml = `<div style="display:flex;align-items:center;gap:16px;padding:8px 0;">
+        ${iconUrl ? `<img src="${iconUrl}" alt="" style="width:64px;height:64px;object-fit:contain;">` : ""}
+        <div>
+          <div style="font-size:15px;font-weight:600;">${escapeHtml(item.name)}</div>
+          <div style="font-size:12px;opacity:0.74;margin-top:4px;word-break:break-all;">${escapeHtml(item.targetPath || item.path)}</div>
+        </div>
+      </div>`;
+    }
+
+    const metaParts = [
+      preview?.modified ? `Modified: ${escapeHtml(preview.modified)}` : "",
+      preview?.size != null ? `Size: ${formatBytes(preview.size)}` : "",
+      item.isPublic ? "Public Desktop" : "Your Desktop"
+    ].filter(Boolean).map(p => `<span>${p}</span>`).join("");
+
+    backdrop.innerHTML = `
+      <div class="wippix-quicklook-card">
+        <div class="wippix-quicklook-header">
+          <strong>${escapeHtml(item.name)}</strong>
+          <div class="wippix-quicklook-actions">
+            <button type="button" class="wippix-quicklook-btn primary" data-ql-open>Open</button>
+            <button type="button" class="wippix-quicklook-btn" data-ql-close>Close</button>
+          </div>
+        </div>
+        <div class="wippix-quicklook-body">
+          ${bodyHtml}
+          <div class="wippix-quicklook-meta">${metaParts}</div>
+        </div>
+      </div>
+    `;
+
+    backdrop.addEventListener("click", e => {
+      if (e.target === backdrop || e.target.closest("[data-ql-close]")) {
+        closeQuickLook();
+      } else if (e.target.closest("[data-ql-open]")) {
+        closeQuickLook();
+        launchDesktopItem(item);
+      }
+    });
+
+    document.body.appendChild(backdrop);
+    activeQuickLook = backdrop;
+  }
+
+  /* =========================================================================
+   * Real Windows 11 Desktop Shortcuts Rendering & Interaction
+   * ========================================================================= */
+  function closeContextMenu() {
+    if (!activeMenu) return;
+    activeMenu.remove();
+    activeMenu = null;
+  }
+
+  async function launchDesktopItem(item, buttonEl) {
+    const host = bridge();
+    if (!host || typeof host.OpenFileSystemItem !== "function") {
+      toast("Windows desktop launching is available in the installed Wippix host.");
+      return;
+    }
+    if (buttonEl) {
+      buttonEl.classList.remove("is-launching");
+      void buttonEl.offsetWidth;
+      buttonEl.classList.add("is-launching");
+      window.setTimeout(() => buttonEl.classList.remove("is-launching"), 450);
+    }
+    try {
+      window.playWippixSound?.("open");
+      await host.OpenFileSystemItem(item.path);
+    } catch (err) {
+      toast("Could not open " + item.name + ": " + (err?.message || "Unavailable"));
+    }
+  }
+
+  function showItemContextMenu(event, item, buttonEl) {
+    event.preventDefault();
+    event.stopPropagation();
+    closeContextMenu();
+
+    const menu = document.createElement("div");
+    menu.className = "wippix-item-menu";
+    menu.setAttribute("role", "menu");
+    menu.innerHTML = `
+      <button type="button" data-action="open"><span>Open</span><span>↵</span></button>
+      <button type="button" data-action="quicklook"><span>Quick Look</span><span>Space</span></button>
+      <button type="button" data-action="reveal"><span>Open file location</span><span>↗</span></button>
+      <hr>
+      <button type="button" data-action="refresh"><span>Refresh Windows Desktop</span><span>↻</span></button>
+      <button type="button" class="danger" data-action="trash"><span>Move to Bin</span><span>⌫</span></button>
+    `;
+
+    menu.style.left = Math.min(event.clientX, window.innerWidth - 220) + "px";
+    menu.style.top = Math.min(event.clientY, window.innerHeight - 210) + "px";
+
+    menu.addEventListener("click", async e => {
+      const action = e.target.closest("[data-action]")?.dataset.action;
+      if (!action) return;
+      closeContextMenu();
+      const host = bridge();
+      if (action === "open") {
+        await launchDesktopItem(item, buttonEl);
+      } else if (action === "quicklook") {
+        await openQuickLook(item);
+      } else if (action === "reveal" && host?.OpenDesktopItemLocation) {
+        try { await host.OpenDesktopItemLocation(item.path); } catch {}
+      } else if (action === "refresh") {
+        await refreshDesktopItems(true);
+        toast("Windows Desktop shortcuts refreshed.");
+      } else if (action === "trash" && host?.DeleteDesktopItemToRecycleBin) {
+        try {
+          const ok = await host.DeleteDesktopItemToRecycleBin(item.path);
+          if (ok) {
+            toast(`Moved "${item.name}" to Recycle Bin.`);
+            window.setTimeout(() => refreshDesktopItems(true), 400);
+          }
+        } catch {
+          toast("Could not move item to Recycle Bin.");
+        }
+      }
+    });
+
+    document.body.appendChild(menu);
+    activeMenu = menu;
+  }
+
+  function attachDrag(button, item, layer, positions) {
+    let dragging = false;
+    let moved = false;
+    let startX = 0;
+    let startY = 0;
+    let origX = 0;
+    let origY = 0;
+
+    button.addEventListener("pointerdown", e => {
+      if (e.button !== 0) return;
+      dragging = true;
+      moved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      origX = parseFloat(button.style.left) || 0;
+      origY = parseFloat(button.style.top) || 0;
+      button.setPointerCapture(e.pointerId);
+    });
+
+    button.addEventListener("pointermove", e => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) < 6) return;
+      moved = true;
+      button.classList.add("desktop-icon-dragging");
+      const maxX = Math.max(24, (layer.clientWidth || window.innerWidth) - 96);
+      const maxY = Math.max(24, (layer.clientHeight || window.innerHeight - 160) - 102);
+      const nx = Math.max(12, Math.min(maxX, origX + dx));
+      const ny = Math.max(12, Math.min(maxY, origY + dy));
+      button.style.left = nx + "px";
+      button.style.top = ny + "px";
+    });
+
+    button.addEventListener("pointerup", e => {
+      if (!dragging) return;
+      dragging = false;
+      try { button.releasePointerCapture(e.pointerId); } catch {}
+      if (moved) {
+        button.classList.remove("desktop-icon-dragging");
+        const grid = 24;
+        const snappedX = Math.round((parseFloat(button.style.left) || 0) / grid) * grid;
+        const snappedY = Math.round((parseFloat(button.style.top) || 0) / grid) * grid;
+        button.style.left = Math.max(12, snappedX) + "px";
+        button.style.top = Math.max(12, snappedY) + "px";
+        positions[item.id] = { x: parseFloat(button.style.left), y: parseFloat(button.style.top) };
+        savePositions(positions);
+      }
+    });
+  }
+
+  function renderDesktopItems() {
+    const layer = $(".desktop-icons");
+    if (!layer) return;
+
+    layer.querySelectorAll(".win-desktop-item").forEach(el => el.remove());
+
+    if (!desktopItems.length) {
+      layer.classList.remove("has-windows-desktop");
+      return;
+    }
+
+    layer.classList.add("has-windows-desktop");
+    const positions = loadPositions();
+    const usableHeight = Math.max(360, (layer.clientHeight || window.innerHeight - 170) - 48);
+    const cellW = 104;
+    const cellH = 106;
+    const rowsPerCol = Math.max(3, Math.floor(usableHeight / cellH));
+
+    desktopItems.forEach((item, index) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "desktop-icon win-desktop-item" + (selectedItemId === item.id ? " is-selected" : "");
+      btn.dataset.desktopIcon = item.id;
+      btn.dataset.winDesktopPath = item.path;
+      btn.title = item.name + (item.targetPath && item.targetPath !== item.path ? `\n${item.targetPath}` : "");
+
+      const col = Math.floor(index / rowsPerCol);
+      const row = index % rowsPerCol;
+      const saved = positions[item.id];
+      const left = Number.isFinite(saved?.x) ? saved.x : 18 + col * cellW;
+      const top = Number.isFinite(saved?.y) ? saved.y : 18 + row * cellH;
+      btn.style.position = "absolute";
+      btn.style.left = left + "px";
+      btn.style.top = top + "px";
+
+      const art = document.createElement("span");
+      art.className = "win-desktop-icon-art";
+      if (item.icon) {
+        const img = document.createElement("img");
+        img.src = item.icon;
+        img.alt = "";
+        img.draggable = false;
+        img.onerror = () => {
+          img.remove();
+          art.innerHTML = `<span class="win-desktop-icon-fallback">${item.kind === "folder" ? "📁" : escapeHtml(item.name.slice(0, 1).toUpperCase())}</span>`;
+        };
+        art.appendChild(img);
+      } else {
+        art.innerHTML = `<span class="win-desktop-icon-fallback">${item.kind === "folder" ? "📁" : escapeHtml(item.name.slice(0, 1).toUpperCase())}</span>`;
+      }
+
+      if (item.kind === "shortcut" || item.kind === "url") {
+        const badge = document.createElement("span");
+        badge.className = "win-desktop-shortcut-badge";
+        badge.setAttribute("aria-hidden", "true");
+        badge.textContent = "↗";
+        art.appendChild(badge);
+      }
+
+      const label = document.createElement("span");
+      label.className = "win-desktop-label";
+      label.textContent = item.name;
+
+      btn.append(art, label);
+
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        selectedItemId = item.id;
+        layer.querySelectorAll(".win-desktop-item.is-selected").forEach(el => el.classList.remove("is-selected"));
+        btn.classList.add("is-selected");
+      });
+
+      btn.addEventListener("dblclick", e => {
+        e.stopPropagation();
+        launchDesktopItem(item, btn);
+      });
+
+      btn.addEventListener("contextmenu", e => showItemContextMenu(e, item, btn));
+      attachDrag(btn, item, layer, positions);
+      layer.appendChild(btn);
+    });
+  }
+
+  async function refreshDesktopItems(force = false) {
+    const host = bridge();
+    if (!host) return [];
+    try {
+      if (force && typeof host.RefreshWindowsDesktopItems === "function") {
+        await host.RefreshWindowsDesktopItems();
+        await new Promise(r => setTimeout(r, 450));
+      }
+      if (typeof host.GetWindowsDesktopItemsStateJson === "function") {
+        for (let attempt = 0; attempt < 25; attempt++) {
+          const state = JSON.parse(await host.GetWindowsDesktopItemsStateJson()) || {};
+          if (state.ready) {
+            desktopItems = Array.isArray(state.items) ? state.items : [];
+            renderDesktopItems();
+            window.dispatchEvent(new CustomEvent("wippix:desktop-items-ready", { detail: { items: desktopItems } }));
+            return desktopItems;
+          }
+          await new Promise(r => setTimeout(r, 250));
+        }
+      }
+    } catch (err) {
+      console.warn("Could not load Windows desktop shortcuts.", err);
+    }
+    return desktopItems;
+  }
+
+  /* =========================================================================
+   * Instant Windows 11 Preferences Auto-Migration
+   * ========================================================================= */
+  async function syncWindowsPreferences({ force = false } = {}) {
+    const host = bridge();
+    if (!host || typeof host.GetWindowsEnvironmentProfileJson !== "function") return null;
+
+    try {
+      const profile = JSON.parse(await host.GetWindowsEnvironmentProfileJson()) || null;
+      if (!profile) return null;
+      lastProfile = profile;
+
+      const alreadyMigrated = localStorage.getItem(PREFS_SYNCED_KEY) === "1";
+
+      // Always apply accent color & user avatar on first migration or forced resync
+      if (force || !alreadyMigrated) {
+        if (profile.accentHex) {
+          applyWindowsAccent(profile.accentHex);
+          try { localStorage.setItem("desktop.win11-accent.v1", profile.accentHex); } catch {}
+        }
+        if (profile.theme === "light" || profile.theme === "dark") {
+          document.body.classList.toggle("theme-light", profile.theme === "light");
+        }
+        if (typeof profile.clock24h === "boolean") {
+          try { localStorage.setItem("desktop.clock-24h.v1", profile.clock24h ? "1" : "0"); } catch {}
+        }
+        if (profile.transparencyEnabled === false) {
+          document.body.classList.add("reduced-transparency");
+        }
+        if (profile.animationsEnabled === false) {
+          document.body.classList.add("reduced-motion");
+        }
+        if (profile.userAvatarDataUri) {
+          try { localStorage.setItem("desktop.win11-avatar.v1", profile.userAvatarDataUri); } catch {}
+          applyUserAvatar(profile.userAvatarDataUri, profile.userName);
+        }
+
+        // Import current Windows wallpaper if user hasn't picked a custom Wippix wallpaper yet
+        const hasSavedWallpaper = Boolean(localStorage.getItem(PHOTO_KEY));
+        if ((force || !hasSavedWallpaper) && profile.hasWindowsWallpaper && typeof host.GetCurrentWindowsWallpaperDataUri === "function") {
+          const uri = String(await host.GetCurrentWindowsWallpaperDataUri() || "");
+          if (uri) {
+            try { localStorage.setItem(PHOTO_KEY, uri); } catch {}
+            window.setDesktopWallpaperImage?.(uri);
+            try {
+              const existingSetup = JSON.parse(localStorage.getItem(SETUP_KEY) || "{}");
+              existingSetup.wallpaper = "windows";
+              existingSetup.theme = profile.theme || existingSetup.theme || "dark";
+              if (profile.userName) existingSetup.name = profile.userName;
+              localStorage.setItem(SETUP_KEY, JSON.stringify(existingSetup));
+            } catch {}
+          }
+        }
+
+        try { localStorage.setItem(PREFS_SYNCED_KEY, "1"); } catch {}
+      } else {
+        // Re-apply saved Windows 11 accent & avatar on subsequent boots
+        const savedAccent = localStorage.getItem("desktop.win11-accent.v1") || profile.accentHex;
+        if (savedAccent) applyWindowsAccent(savedAccent);
+        const savedAvatar = localStorage.getItem("desktop.win11-avatar.v1") || profile.userAvatarDataUri;
+        if (savedAvatar) applyUserAvatar(savedAvatar, profile.userName);
+      }
+
+      window.dispatchEvent(new CustomEvent("wippix:windows-profile", { detail: profile }));
+      return profile;
+    } catch (err) {
+      console.warn("Windows preferences sync unavailable.", err);
+      return null;
+    }
+  }
+
+  async function resyncAll() {
+    toast("Syncing desktop shortcuts, taskbar apps & Windows 11 preferences…");
+    const host = bridge();
+    if (host && typeof host.QueueInstalledAppsRefresh === "function") {
+      try { await host.QueueInstalledAppsRefresh(true); } catch {}
+    }
+    await Promise.all([
+      syncWindowsPreferences({ force: true }),
+      refreshDesktopItems(true)
+    ]);
+    window.dispatchEvent(new CustomEvent("wippix:resync-taskbar-dock"));
+    toast("Synced from Windows 11.");
+  }
+
+  /* =========================================================================
+   * Settings -> Desktop & Dock: 1-Click "Re-sync from Windows 11" + Time-of-Day
+   * ========================================================================= */
+  function injectMigrationSettingsCard() {
+    const container = $("#settingsPersonalisation, #settingsDesktopPanel, .settings-panel, #systemPreferencesBody");
+    if (!container || $("#wippixWin11MigrationCard")) return;
+
+    const card = document.createElement("section");
+    card.id = "wippixWin11MigrationCard";
+    card.className = "wippix-win11-sync-card";
+    const todChecked = localStorage.getItem(TOD_KEY) !== "off" ? "checked" : "";
+    card.innerHTML = `
+      <h4>Windows 11 Migration</h4>
+      <p id="wippixWin11MigrationSummary">Automatically mirrors your Windows 11 Desktop shortcuts, pinned Taskbar apps, wallpaper, accent colour, theme, and profile picture.</p>
+      <div class="wippix-win11-sync-actions">
+        <button type="button" class="wippix-win11-sync-btn" id="wippixResyncWin11Btn">Re-sync from Windows 11</button>
+        <button type="button" class="wippix-win11-sync-btn secondary" id="wippixResetIconPosBtn">Auto-arrange desktop icons</button>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;margin-top:2px;">
+        <input type="checkbox" id="wippixTodToggle" ${todChecked}>
+        <span>Dynamic Time-of-Day wallpaper tinting</span>
+      </label>
+    `;
+
+    card.querySelector("#wippixResyncWin11Btn")?.addEventListener("click", () => resyncAll());
+    card.querySelector("#wippixResetIconPosBtn")?.addEventListener("click", () => {
+      try { localStorage.removeItem(POSITIONS_KEY); } catch {}
+      renderDesktopItems();
+      toast("Desktop icons arranged.");
+    });
+    card.querySelector("#wippixTodToggle")?.addEventListener("change", e => {
+      try { localStorage.setItem(TOD_KEY, e.target.checked ? "on" : "off"); } catch {}
+      applyTimeOfDayTint();
+    });
+
+    container.prepend(card);
+  }
+
+  // Global keyboard & click handlers for Quick Look & deselect
+  document.addEventListener("click", () => {
+    closeContextMenu();
+    if (selectedItemId) {
+      selectedItemId = null;
+      document.querySelectorAll(".win-desktop-item.is-selected").forEach(el => el.classList.remove("is-selected"));
+    }
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      closeContextMenu();
+      closeQuickLook();
+      return;
+    }
+    if (e.code === "Space" && selectedItemId && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      const activeTag = document.activeElement?.tagName;
+      if (activeTag === "INPUT" || activeTag === "TEXTAREA" || document.activeElement?.isContentEditable) return;
+      e.preventDefault();
+      if (activeQuickLook) {
+        closeQuickLook();
+      } else {
+        const item = desktopItems.find(i => i.id === selectedItemId);
+        if (item) openQuickLook(item);
+      }
+    }
+  });
+
+  window.WippixWindowsSync = {
+    resyncAll,
+    refreshDesktopItems,
+    syncWindowsPreferences,
+    getDesktopItems: () => desktopItems.slice(),
+    getProfile: () => lastProfile,
+    openQuickLook,
+    launchDesktopItem,
+    setTimeOfDayTint: enabled => {
+      try { localStorage.setItem(TOD_KEY, enabled ? "on" : "off"); } catch {}
+      applyTimeOfDayTint();
+    }
+  };
+
+  async function boot() {
+    const savedAccent = localStorage.getItem("desktop.win11-accent.v1");
+    if (savedAccent) applyWindowsAccent(savedAccent);
+    const savedAvatar = localStorage.getItem("desktop.win11-avatar.v1");
+    if (savedAvatar) applyUserAvatar(savedAvatar);
+
+    // Wait briefly for WebView2 bridge to be ready
+    for (let i = 0; i < 20; i++) {
+      if (bridge()) break;
+      await new Promise(r => setTimeout(r, 250));
+    }
+
+    await Promise.all([
+      syncWindowsPreferences({ force: false }),
+      refreshDesktopItems(false)
+    ]);
+
+    injectMigrationSettingsCard();
+    window.setTimeout(injectMigrationSettingsCard, 1500);
+    window.addEventListener("resize", () => renderDesktopItems());
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot, { once: true });
+  } else {
+    boot();
+  }
+})();

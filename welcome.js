@@ -102,7 +102,7 @@
     const detectedTheme = detected?.theme === "light" ? "light" : "dark";
     const hasWinBg = Boolean(windowsWallpaperUri);
     const detectedBadge = detected
-      ? `${escapeHtml(detected.osName || "Windows")}${detected.displayVersion ? " " + escapeHtml(detected.displayVersion) : ""} · ${detected.screenWidth}×${detected.screenHeight}${detected.openAppsCount ? ` · ${detected.openAppsCount} open app${detected.openAppsCount === 1 ? "" : "s"}` : ""}`
+      ? `${escapeHtml(detected.osName || "Windows")}${detected.displayVersion ? " " + escapeHtml(detected.displayVersion) : ""} · ${detected.screenWidth}×${detected.screenHeight}${detected.desktopShortcutCount ? ` · ${detected.desktopShortcutCount} desktop items` : ""}${detected.taskbarPinnedCount ? ` · ${detected.taskbarPinnedCount} pinned apps` : ""}`
       : "Wippix Beta 0.6.0 · Interactive Setup";
 
     let stepIndex = 0;
@@ -290,6 +290,8 @@
       if (syncDock) {
         window.dispatchEvent(new CustomEvent("wippix:sync-open-apps"));
       }
+      window.WippixWindowsSync?.syncWindowsPreferences?.({ force: true });
+      window.WippixWindowsSync?.refreshDesktopItems?.(true);
 
       wizard.classList.add("is-leaving");
       await wait(360);

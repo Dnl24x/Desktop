@@ -4,14 +4,15 @@
   const dock = document.querySelector(".dock-apps");
   if (!dock) return;
   const KEY = "desktop.windows-app-dock.v1";
+  const SYNCED_KEY = "desktop.windows-app-dock.synced.v2";
   const fallbackIcon = name => '<span class="windows-app-monogram" aria-hidden="true">' + String(name || "A").trim().slice(0, 1).toUpperCase().replace(/[&<>"]/g, "") + '</span>';
   let catalog = [];
   let pinned = [];
   let bridgeAttempts = 0;
   let catalogAttempts = 0;
   let running = new Set();
-  let initialPinSyncPending = localStorage.getItem(KEY) === null;
   try { pinned = JSON.parse(localStorage.getItem(KEY) || "null") || []; } catch { pinned = []; }
+  let initialPinSyncPending = localStorage.getItem(SYNCED_KEY) !== "1" || !pinned.length;
   function save() { try { localStorage.setItem(KEY, JSON.stringify(pinned)); } catch {} }
 
   function mergeCatalog(baseApps, dynamicApps) {
@@ -46,6 +47,10 @@
     button.append(art);
     window.setTimeout(() => button.classList.remove("is-entering"), 320);
     button.addEventListener("click", async () => {
+      button.classList.remove("is-bouncing");
+      void button.offsetWidth;
+      button.classList.add("is-bouncing");
+      window.setTimeout(() => button.classList.remove("is-bouncing"), 580);
       try {
         const host = bridge();
         if (!host || typeof host.LaunchInstalledApp !== "function") throw new Error("Windows app launching is unavailable.");
@@ -73,19 +78,42 @@
   function render() {
     const byId = new Map(catalog.map(app => [app.id, app]));
     pinned = pinned.filter(id => byId.has(id));
-    const wanted = new Set([...pinned, ...running]);
+    const pinnedSet = new Set(pinned);
+    const unpinnedRunning = [...running].filter(id => !pinnedSet.has(id) && byId.has(id));
+    const wanted = new Set([...pinned, ...unpinnedRunning]);
     const existing = new Map([...dock.querySelectorAll(".windows-installed-app")]
       .map(button => [button.dataset.windowsAppId, button]));
+    dock.querySelectorAll(".dock-divider[data-win-running-sep]").forEach(el => el.remove());
+
     for (const [id, button] of existing) {
       if (!wanted.has(id) || !byId.has(id)) button.remove();
     }
-    for (const id of wanted) {
+    for (const id of pinned) {
       const app = byId.get(id);
       if (!app) continue;
       const button = existing.get(id);
       if (button) {
         button.classList.toggle("is-running", running.has(id));
-        button.title = app.name + (pinned.includes(id) ? " · Right-click to remove from Wippix dock" : " · Currently running");
+        button.title = app.name + " · Right-click to remove from Wippix dock";
+      } else {
+        dock.append(makeButton(app));
+      }
+    }
+    if (unpinnedRunning.length && pinned.length) {
+      const sep = document.createElement("span");
+      sep.className = "dock-divider";
+      sep.dataset.winRunningSep = "1";
+      sep.setAttribute("aria-hidden", "true");
+      dock.append(sep);
+    }
+    for (const id of unpinnedRunning) {
+      const app = byId.get(id);
+      if (!app) continue;
+      const button = existing.get(id);
+      if (button) {
+        button.classList.add("is-running");
+        button.title = app.name + " · Currently running";
+        dock.append(button);
       } else {
         dock.append(makeButton(app));
       }
@@ -93,12 +121,22 @@
     save();
   }
 
-  function autoPinOpenAndTaskbarApps() {
-    const next = new Set(pinned);
+  function autoPinOpenAndTaskbarApps(replaceWithTaskbarOrder = false) {
+    const taskbarApps = catalog
+      .filter(app => app.taskbarPinned)
+      .sort((a, b) => {
+        const ao = Number.isFinite(Number(a.taskbarOrder)) ? Number(a.taskbarOrder) : 99999;
+        const bo = Number.isFinite(Number(b.taskbarOrder)) ? Number(b.taskbarOrder) : 99999;
+        return ao - bo || String(a.name || "").localeCompare(String(b.name || ""));
+      });
+
+    const next = new Set(replaceWithTaskbarOrder ? [] : pinned);
+    for (const app of taskbarApps) next.add(app.id);
     for (const app of catalog) {
-      if (app.taskbarPinned || running.has(app.id)) next.add(app.id);
+      if (running.has(app.id)) next.add(app.id);
     }
     pinned = [...next];
+    try { localStorage.setItem(SYNCED_KEY, "1"); } catch {}
     save();
     render();
   }
@@ -200,7 +238,21 @@
   }
 
   window.addEventListener("wippix:sync-open-apps", () => {
-    autoPinOpenAndTaskbarApps();
+    autoPinOpenAndTaskbarApps(false);
+    refreshRunning();
+  });
+
+  window.addEventListener("wippix:resync-taskbar-dock", async () => {
+    const host = bridge();
+    if (host && typeof host.GetDockSnapshotJson === "function") {
+      try {
+        await new Promise(r => setTimeout(r, 500));
+        const snap = JSON.parse(await host.GetDockSnapshotJson()) || {};
+        mergeCatalog(snap.apps, snap.dynamicApps);
+        running = new Set(Array.isArray(snap.runningIds) ? snap.runningIds : []);
+      } catch {}
+    }
+    autoPinOpenAndTaskbarApps(true);
     refreshRunning();
   });
 

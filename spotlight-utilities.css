@@ -1,0 +1,461 @@
+/* Spotlight, Mission Control, Hot Corners & Top Menu Bar Utilities (Stats, Now Playing, Clipboard, Screenshot) */
+
+/* Top Menu Bar utility pills */
+.wippix-bar-stats,
+.wippix-bar-media,
+.wippix-bar-util-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  color: inherit;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.2s var(--wippix-spring, cubic-bezier(0.22, 1.32, 0.36, 1)), background 0.16s ease, border-color 0.16s ease;
+}
+
+.wippix-bar-stats:hover,
+.wippix-bar-media:hover,
+.wippix-bar-util-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
+}
+
+.wippix-bar-util-btn {
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+}
+
+.wippix-bar-util-btn svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wippix-bar-stats {
+  font-variant-numeric: tabular-nums;
+  gap: 8px;
+}
+
+.wippix-stat-sep {
+  opacity: 0.42;
+}
+
+.wippix-bar-media {
+  max-width: 250px;
+  padding: 0 6px 0 10px;
+  gap: 6px;
+  cursor: default;
+}
+
+.wippix-media-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--wippix-accent, #0a84ff);
+  box-shadow: 0 0 8px var(--wippix-accent, #0a84ff);
+  flex-shrink: 0;
+}
+
+.wippix-media-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 120px;
+  font-size: 11.5px;
+}
+
+.wippix-media-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.wippix-media-btn {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-size: 11px;
+  transition: background 0.14s ease, transform 0.14s ease;
+}
+
+.wippix-media-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: scale(1.08);
+}
+
+/* Menu bar popover (Clipboard / Screenshot) */
+.wippix-bar-popover {
+  position: fixed;
+  top: 44px;
+  right: 16px;
+  z-index: 12200;
+  width: min(320px, 92vw);
+  padding: 12px;
+  border-radius: 18px;
+  background: rgba(18, 24, 36, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(30px) saturate(185%);
+  -webkit-backdrop-filter: blur(30px) saturate(185%);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.46);
+  color: #f4f8ff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: wippixMenuPop 0.18s var(--wippix-spring, cubic-bezier(0.22, 1.32, 0.36, 1));
+}
+
+body.theme-light .wippix-bar-popover {
+  background: rgba(248, 250, 255, 0.94);
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+.wippix-bar-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.wippix-popover-item {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 11px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  transition: background 0.14s ease, transform 0.14s ease;
+}
+
+.wippix-popover-item:hover {
+  background: rgba(var(--wippix-accent-rgb, 10, 132, 255), 0.24);
+  transform: translateY(-1px);
+}
+
+.wippix-popover-clip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+/* =========================================================================
+ * Spotlight Search Overlay (Alt+Space)
+ * ========================================================================= */
+.wippix-spotlight-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 13000;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: min(16vh, 140px);
+  background: rgba(6, 10, 20, 0.36);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: wippixFadeIn 0.14s ease;
+}
+
+.wippix-spotlight-panel {
+  width: min(640px, 92vw);
+  border-radius: 22px;
+  background: rgba(18, 24, 36, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(36px) saturate(190%);
+  -webkit-backdrop-filter: blur(36px) saturate(190%);
+  box-shadow: 0 32px 84px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  color: #f4f8ff;
+  overflow: hidden;
+  animation: wippixSpotlightIn 0.2s var(--wippix-spring, cubic-bezier(0.22, 1.32, 0.36, 1));
+}
+
+body.theme-light .wippix-spotlight-panel {
+  background: rgba(248, 250, 255, 0.92);
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+@keyframes wippixSpotlightIn {
+  from { opacity: 0; transform: translateY(-14px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.wippix-spotlight-input-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.wippix-spotlight-input-row svg {
+  width: 20px;
+  height: 20px;
+  opacity: 0.72;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  flex-shrink: 0;
+}
+
+.wippix-spotlight-input {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.wippix-spotlight-kbd {
+  font-size: 11px;
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.12);
+  opacity: 0.72;
+}
+
+.wippix-spotlight-results {
+  max-height: min(52vh, 420px);
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.wippix-spotlight-row {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 9px 12px;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.wippix-spotlight-row.is-active,
+.wippix-spotlight-row:hover {
+  background: rgba(var(--wippix-accent-rgb, 10, 132, 255), 0.28);
+}
+
+.wippix-spotlight-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.1);
+  flex-shrink: 0;
+  font-size: 15px;
+  overflow: hidden;
+}
+
+.wippix-spotlight-icon img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.wippix-spotlight-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.wippix-spotlight-text strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wippix-spotlight-text small {
+  font-size: 11.5px;
+  opacity: 0.7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wippix-spotlight-badge {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  opacity: 0.8;
+}
+
+/* =========================================================================
+ * Mission Control / App Exposé Overlay
+ * ========================================================================= */
+.wippix-mc-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 12900;
+  padding: 56px 36px 40px;
+  background: rgba(6, 10, 22, 0.56);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  color: #f4f8ff;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: wippixFadeIn 0.16s ease;
+}
+
+.wippix-mc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wippix-mc-header h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.wippix-mc-grid {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  align-content: start;
+  gap: 16px;
+}
+
+.wippix-mc-card {
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  cursor: pointer;
+  transition: transform 0.22s var(--wippix-spring, cubic-bezier(0.22, 1.32, 0.36, 1)), background 0.16s ease, border-color 0.16s ease;
+}
+
+.wippix-mc-card:hover {
+  transform: translateY(-4px) scale(1.02);
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(var(--wippix-accent-rgb, 10, 132, 255), 0.7);
+}
+
+.wippix-mc-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wippix-mc-card-top img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.wippix-mc-card-title {
+  min-width: 0;
+  flex: 1;
+}
+
+.wippix-mc-card-title strong {
+  display: block;
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wippix-mc-card-title small {
+  font-size: 11.5px;
+  opacity: 0.72;
+}
+
+.wippix-mc-card-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.wippix-mc-mini-btn {
+  flex: 1;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.wippix-mc-mini-btn:hover {
+  background: rgba(var(--wippix-accent-rgb, 10, 132, 255), 0.34);
+}
+
+.wippix-mc-mini-btn.danger:hover {
+  background: rgba(255, 69, 58, 0.36);
+}
+
+/* Smart Hot Corners */
+.wippix-hot-corner {
+  position: fixed;
+  width: 10px;
+  height: 10px;
+  z-index: 11500;
+  pointer-events: auto;
+}
+.wippix-hot-corner[data-corner="tl"] { top: 0; left: 0; }
+.wippix-hot-corner[data-corner="tr"] { top: 0; right: 0; }
+.wippix-hot-corner[data-corner="bl"] { bottom: 0; left: 0; }
+.wippix-hot-corner[data-corner="br"] { bottom: 0; right: 0; }
+
+.wippix-hot-corner.is-primed::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--wippix-accent-rgb, 10, 132, 255), 0.65), transparent 70%);
+  pointer-events: none;
+}

@@ -59,6 +59,7 @@
       </span>
       <input id="dockMagnificationRange" type="range" min="80" max="220" step="10">
     </label>
+    <button type="button" id="dockResyncTaskbarBtn" class="wippix-win11-sync-btn" style="width:100%;margin-top:6px;">Re-sync Windows 11 Taskbar</button>
     <p class="dock-settings-hint">Right-click the dock again or press Escape to close</p>
   `;
   dockArea.appendChild(panel);
@@ -212,6 +213,10 @@
   });
 
   panel.querySelector(".dock-settings-close").addEventListener("click", closePanel);
+  panel.querySelector("#dockResyncTaskbarBtn")?.addEventListener("click", () => {
+    closePanel();
+    window.WippixWindowsSync?.resyncAll?.();
+  });
 
   document.addEventListener("pointerdown", event => {
     if (panel.hidden) return;

@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "check": "node --check server.js && node --check app.js && node --check glass.js && node --check dock.js && node --check menubar.js && node --check mobile.js",
+    "check": "node --check server.js && node --check app.js && node --check glass.js && node --check dock.js && node --check menubar.js && node --check mobile.js && node --check windows-app-dock.js && node --check welcome.js && node --check windows-desktop-sync.js && node --check spotlight-utilities.js",
     "lint": "npm run check",
     "tauri:info": "cargo tauri info",
     "tauri:dev": "cargo tauri dev",

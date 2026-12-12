@@ -55,6 +55,20 @@ public sealed class WindowsSystemBridge
     private string _backgroundAppsJsonCache = "[]";
     private DateTime _backgroundAppsUpdatedUtc = DateTime.MinValue;
     private bool _backgroundAppsRefreshInProgress;
+    private readonly object _desktopItemsCacheLock = new();
+    private string _desktopItemsJsonCache = "[]";
+    private bool _desktopItemsReady;
+    private bool _desktopItemsRefreshInProgress;
+    private int _desktopItemsCount;
+    private int _taskbarPinnedCount;
+    private string? _cachedUserAvatarDataUri;
+    private bool _userAvatarChecked;
+    private readonly object _perfLock = new();
+    private ulong _lastIdleTime;
+    private ulong _lastKernelTime;
+    private ulong _lastUserTime;
+    private long _lastNetBytes;
+    private DateTime _lastNetSampleUtc = DateTime.MinValue;
     private readonly object _brightnessLock = new();
     private int? _brightnessPercent;
     private bool _brightnessSupported;
@@ -66,6 +80,7 @@ public sealed class WindowsSystemBridge
     public void WarmUpCaches()
     {
         QueueInstalledAppsRefresh();
+        QueueDesktopItemsRefresh();
         QueueRunningAppsRefresh(force: true);
         QueueSystemStatusRefresh(force: true);
         QueueBrightnessRefresh();
@@ -463,57 +478,92 @@ public sealed class WindowsSystemBridge
         }.Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         var taskbarFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "Microsoft", "Internet Explorer", "Quick Launch", "User Pinned", "TaskBar");
+        var implicitTaskbarFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "Microsoft", "Internet Explorer", "Quick Launch", "User Pinned", "ImplicitAppShortcuts");
+        var taskbarOrderMap = ReadWindowsTaskbarPinOrder();
         var shellType = Type.GetTypeFromProgID("WScript.Shell");
         if (shellType is null) return "[]";
         dynamic shell = Activator.CreateInstance(shellType)!;
-        var entries = new Dictionary<string, (string Name, string? Icon, bool TaskbarPinned)>(StringComparer.OrdinalIgnoreCase);
+        var entries = new Dictionary<string, (string Name, string? Icon, bool TaskbarPinned, int TaskbarOrder)>(StringComparer.OrdinalIgnoreCase);
         var identityToId = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var launchTargets = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var processNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        int ResolveTaskbarOrder(string shortcutPath)
+        {
+            var fileName = Path.GetFileName(shortcutPath);
+            if (!string.IsNullOrWhiteSpace(fileName) && taskbarOrderMap.TryGetValue(fileName, out var idx))
+                return idx;
+            return 10000;
+        }
 
         void AddShortcut(string shortcut, bool taskbarPinned)
         {
             try
             {
+                string name = Path.GetFileNameWithoutExtension(shortcut).Trim();
+                if (string.IsNullOrWhiteSpace(name)) return;
+
                 dynamic link = shell.CreateShortcut(shortcut);
                 string target = Convert.ToString(link.TargetPath) ?? string.Empty;
-                if (string.IsNullOrWhiteSpace(target) || !Path.IsPathRooted(target)) return;
-                target = Path.GetFullPath(target);
-                if (!File.Exists(target) || !Path.GetExtension(target).Equals(".exe", StringComparison.OrdinalIgnoreCase)) return;
-                string processName = Path.GetFileNameWithoutExtension(target);
-                if (IsHiddenLauncher(processName) || IsWindowsSystemExecutable(target)) return;
+                int order = taskbarPinned ? ResolveTaskbarOrder(shortcut) : int.MaxValue;
 
-                string name = Path.GetFileNameWithoutExtension(shortcut).Trim();
-                if (string.IsNullOrWhiteSpace(name) ||
-                    name.StartsWith("Uninstall", StringComparison.OrdinalIgnoreCase) ||
-                    name.StartsWith("Update", StringComparison.OrdinalIgnoreCase) ||
-                    name.StartsWith("Setup", StringComparison.OrdinalIgnoreCase) ||
-                    name.Contains("Readme", StringComparison.OrdinalIgnoreCase) ||
-                    name.Contains("Documentation", StringComparison.OrdinalIgnoreCase) ||
-                    name.Contains("Manual", StringComparison.OrdinalIgnoreCase) ||
-                    name.Contains("Website", StringComparison.OrdinalIgnoreCase) ||
-                    name.Contains("License", StringComparison.OrdinalIgnoreCase) ||
-                    IsHiddenLauncher(name)) return;
+                bool hasExeTarget = !string.IsNullOrWhiteSpace(target) &&
+                    Path.IsPathRooted(target) &&
+                    File.Exists(target) &&
+                    Path.GetExtension(target).Equals(".exe", StringComparison.OrdinalIgnoreCase);
 
-                // Collapse shortcuts to the same executable, even when their arguments differ.
-                string identity = target.ToLowerInvariant();
-                if (identityToId.TryGetValue(identity, out string? existingId))
+                if (hasExeTarget)
                 {
-                    if (taskbarPinned)
+                    target = Path.GetFullPath(target);
+                    string processName = Path.GetFileNameWithoutExtension(target);
+                    if (!taskbarPinned && (IsHiddenLauncher(processName) || IsWindowsSystemExecutable(target))) return;
+
+                    if (!taskbarPinned && (
+                        name.StartsWith("Uninstall", StringComparison.OrdinalIgnoreCase) ||
+                        name.StartsWith("Update", StringComparison.OrdinalIgnoreCase) ||
+                        name.StartsWith("Setup", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("Readme", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("Documentation", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("Manual", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("Website", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("License", StringComparison.OrdinalIgnoreCase) ||
+                        IsHiddenLauncher(name))) return;
+
+                    string identity = target.ToLowerInvariant();
+                    if (identityToId.TryGetValue(identity, out string? existingId))
                     {
-                        var existing = entries[existingId];
-                        entries[existingId] = (name, existing.Icon, true);
+                        if (taskbarPinned)
+                        {
+                            var existing = entries[existingId];
+                            entries[existingId] = (name, existing.Icon ?? ExtractShortcutIcon(Convert.ToString(link.IconLocation), target), true, Math.Min(existing.TaskbarOrder, order));
+                            launchTargets[existingId] = shortcut;
+                        }
+                        return;
                     }
+
+                    string id = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(identity)))[..20].ToLowerInvariant();
+                    string? icon = ExtractShortcutIcon(Convert.ToString(link.IconLocation), target)
+                        ?? ExtractShellItemIconUrl(shortcut, "lnk:" + shortcut);
+
+                    identityToId[identity] = id;
+                    entries[id] = (name, icon, taskbarPinned, order);
+                    launchTargets[id] = shortcut;
+                    processNames[id] = processName;
                     return;
                 }
 
-                string id = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(identity)))[..20].ToLowerInvariant();
-                string? icon = ExtractShortcutIcon(Convert.ToString(link.IconLocation), target);
+                // Windows 11 taskbar pins for Store/UWP/MSIX apps (Terminal, Store, WhatsApp, Spotify, Settings, etc.)
+                // have an empty TargetPath and launch via the .lnk shell item directly.
+                if (!taskbarPinned) return;
+                string lnkIdentity = "taskbar-lnk:" + Path.GetFullPath(shortcut).ToLowerInvariant();
+                if (identityToId.ContainsKey(lnkIdentity)) return;
 
-                identityToId[identity] = id;
-                entries[id] = (name, icon, taskbarPinned);
-                launchTargets[id] = shortcut;
-                processNames[id] = processName;
+                string lnkId = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(lnkIdentity)))[..20].ToLowerInvariant();
+                string? lnkIcon = ExtractShellItemIconUrl(shortcut, "lnk:" + shortcut);
+                identityToId[lnkIdentity] = lnkId;
+                entries[lnkId] = (name, lnkIcon, true, order);
+                launchTargets[lnkId] = shortcut;
             }
             catch { }
         }
@@ -528,12 +578,21 @@ public sealed class WindowsSystemBridge
             catch { }
         }
 
-        // Import only the user's real taskbar pins; never change the Windows pins.
+        // Import the user's real Windows 11 taskbar pins (preserving order); never modify Windows pins.
         if (Directory.Exists(taskbarFolder))
         {
             try
             {
                 foreach (var shortcut in Directory.EnumerateFiles(taskbarFolder, "*.lnk", SearchOption.TopDirectoryOnly))
+                    AddShortcut(shortcut, true);
+            }
+            catch { }
+        }
+        if (Directory.Exists(implicitTaskbarFolder))
+        {
+            try
+            {
+                foreach (var shortcut in Directory.EnumerateFiles(implicitTaskbarFolder, "*.lnk", SearchOption.AllDirectories))
                     AddShortcut(shortcut, true);
             }
             catch { }
@@ -579,7 +638,7 @@ public sealed class WindowsSystemBridge
 
                         string id = "uwp-" + Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(appId.ToLowerInvariant())))[..20].ToLowerInvariant();
                         string? uwpIcon = ExtractShellItemIconUrl("shell:AppsFolder\\" + appId, "uwp:" + appId);
-                        entries[id] = (name, uwpIcon, false);
+                        entries[id] = (name, uwpIcon, false, int.MaxValue);
                         launchTargets[id] = "uwp:" + appId;
                     }
                 }
@@ -588,12 +647,14 @@ public sealed class WindowsSystemBridge
         }
         catch { }
 
-        // A single visible app entry per display name; prefer a taskbar-pinned shortcut.
+        // A single visible app entry per display name; prefer a taskbar-pinned shortcut in real Windows order.
         var selected = entries.OrderByDescending(pair => pair.Value.TaskbarPinned)
+            .ThenBy(pair => pair.Value.TaskbarOrder)
             .ThenBy(pair => pair.Value.Name, StringComparer.CurrentCultureIgnoreCase)
             .GroupBy(pair => pair.Value.Name.Trim(), StringComparer.OrdinalIgnoreCase)
             .Select(group => group.First())
             .ToArray();
+        _taskbarPinnedCount = selected.Count(pair => pair.Value.TaskbarPinned);
 
         lock (_appCatalogLock)
         {
@@ -627,7 +688,8 @@ public sealed class WindowsSystemBridge
             id = item.Key,
             name = item.Value.Name,
             icon = item.Value.Icon,
-            taskbarPinned = item.Value.TaskbarPinned
+            taskbarPinned = item.Value.TaskbarPinned,
+            taskbarOrder = item.Value.TaskbarPinned ? item.Value.TaskbarOrder : (int?)null
         }));
     }
 
@@ -790,11 +852,18 @@ public sealed class WindowsSystemBridge
             osBuild = build,
             displayVersion,
             theme,
+            accentHex = ReadWindowsAccentColorHex(),
+            clock24h = ReadWindowsClock24h(),
+            transparencyEnabled = ReadWindowsTransparencyEnabled(),
+            animationsEnabled = SystemInformation.UIEffectsEnabled,
+            userAvatarDataUri = GetWindowsUserAvatarDataUri(),
             hasBattery,
             screenWidth = bounds.Width,
             screenHeight = bounds.Height,
             openAppsCount = openAppNames.Length,
             openAppNames,
+            desktopShortcutCount = _desktopItemsCount,
+            taskbarPinnedCount = _taskbarPinnedCount,
             hasWindowsWallpaper = ResolveCurrentWindowsWallpaperPath() is not null
         });
     }
@@ -2248,4 +2317,833 @@ internal static class DisplayBrightnessHelper
     [DllImport("dxva2.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetMonitorBrightness(IntPtr hMonitor, uint newBrightness);
+
+    // =========================================================================
+    // Windows 11 Migration: Taskbar Order, Preferences, Avatar & Desktop Items
+    // =========================================================================
+
+    private static Dictionary<string, int> ReadWindowsTaskbarPinOrder()
+    {
+        var order = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband");
+            if (key?.GetValue("Favorites") is not byte[] bytes || bytes.Length < 16)
+                return order;
+
+            // The Taskband Favorites blob embeds UTF-16LE shortcut filenames (*.lnk) in pin order.
+            var text = Encoding.Unicode.GetString(bytes);
+            int index = 0;
+            foreach (Match match in Regex.Matches(text, @"[^\\/:*?""<>|\x00-\x1F]+\.lnk", RegexOptions.IgnoreCase))
+            {
+                var fileName = match.Value.Trim();
+                if (!string.IsNullOrWhiteSpace(fileName) && !order.ContainsKey(fileName))
+                    order[fileName] = index++;
+            }
+        }
+        catch { }
+        return order;
+    }
+
+    private static string ReadWindowsAccentColorHex()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\DWM");
+            if (key?.GetValue("AccentColor") is int abgr)
+            {
+                int r = abgr & 0xFF;
+                int g = (abgr >> 8) & 0xFF;
+                int b = (abgr >> 16) & 0xFF;
+                return $"#{r:X2}{g:X2}{b:X2}";
+            }
+            if (key?.GetValue("ColorizationColor") is int argb)
+            {
+                int r = (argb >> 16) & 0xFF;
+                int g = (argb >> 8) & 0xFF;
+                int b = argb & 0xFF;
+                return $"#{r:X2}{g:X2}{b:X2}";
+            }
+        }
+        catch { }
+        return "#0A84FF";
+    }
+
+    private static bool ReadWindowsClock24h()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Control Panel\International");
+            var shortTime = Convert.ToString(key?.GetValue("sShortTime")) ?? string.Empty;
+            if (!string.IsNullOrWhiteSpace(shortTime))
+                return shortTime.Contains('H');
+            var iTime = Convert.ToString(key?.GetValue("iTime")) ?? string.Empty;
+            if (iTime == "1") return true;
+        }
+        catch { }
+        return CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains('H');
+    }
+
+    private static bool ReadWindowsTransparencyEnabled()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            if (key?.GetValue("EnableTransparency") is int val)
+                return val != 0;
+        }
+        catch { }
+        return true;
+    }
+
+    private string GetWindowsUserAvatarDataUri()
+    {
+        if (_userAvatarChecked)
+            return _cachedUserAvatarDataUri ?? string.Empty;
+        _userAvatarChecked = true;
+
+        try
+        {
+            string? imagePath = null;
+            var sid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value;
+            if (!string.IsNullOrWhiteSpace(sid))
+            {
+                using var key = Registry.LocalMachine.OpenSubKey($@"SOFTWARE\Microsoft\Windows\CurrentVersion\AccountPicture\Users\{sid}");
+                if (key is not null)
+                {
+                    foreach (var valueName in new[] { "Image192", "Image200", "Image240", "Image96", "Image448", "Image40" })
+                    {
+                        var candidate = Convert.ToString(key.GetValue(valueName));
+                        if (!string.IsNullOrWhiteSpace(candidate) && File.Exists(candidate))
+                        {
+                            imagePath = candidate;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (imagePath is null)
+            {
+                var picDir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                    "Microsoft", "Windows", "AccountPictures");
+                if (Directory.Exists(picDir))
+                {
+                    imagePath = Directory.EnumerateFiles(picDir)
+                        .Where(f => Path.GetExtension(f).ToLowerInvariant() is ".jpg" or ".jpeg" or ".png" or ".bmp")
+                        .OrderByDescending(File.GetLastWriteTimeUtc)
+                        .FirstOrDefault();
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(imagePath) && File.Exists(imagePath))
+            {
+                using var source = Image.FromFile(imagePath);
+                using var resized = new Bitmap(128, 128);
+                using (var g = Graphics.FromImage(resized))
+                {
+                    g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                    g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+                    g.DrawImage(source, 0, 0, 128, 128);
+                }
+                using var ms = new MemoryStream();
+                resized.Save(ms, ImageFormat.Jpeg);
+                _cachedUserAvatarDataUri = "data:image/jpeg;base64," + Convert.ToBase64String(ms.ToArray());
+                return _cachedUserAvatarDataUri;
+            }
+        }
+        catch { }
+
+        _cachedUserAvatarDataUri = string.Empty;
+        return string.Empty;
+    }
+
+    public string GetWindowsDesktopItemsJson()
+    {
+        QueueDesktopItemsRefresh();
+        lock (_desktopItemsCacheLock)
+            return _desktopItemsJsonCache;
+    }
+
+    public string GetWindowsDesktopItemsStateJson()
+    {
+        QueueDesktopItemsRefresh();
+        lock (_desktopItemsCacheLock)
+            return $"{{\"ready\":{(_desktopItemsReady ? "true" : "false")},\"items\":{_desktopItemsJsonCache}}}";
+    }
+
+    public void RefreshWindowsDesktopItems() => QueueDesktopItemsRefresh(force: true);
+
+    private void QueueDesktopItemsRefresh(bool force = false)
+    {
+        lock (_desktopItemsCacheLock)
+        {
+            if (_desktopItemsRefreshInProgress || (_desktopItemsReady && !force))
+                return;
+            _desktopItemsRefreshInProgress = true;
+        }
+
+        var worker = new Thread(() =>
+        {
+            try
+            {
+                var (json, count) = BuildWindowsDesktopItemsJson();
+                lock (_desktopItemsCacheLock)
+                {
+                    _desktopItemsJsonCache = json;
+                    _desktopItemsCount = count;
+                    _desktopItemsReady = true;
+                }
+            }
+            catch
+            {
+                lock (_desktopItemsCacheLock)
+                    _desktopItemsReady = true;
+            }
+            finally
+            {
+                lock (_desktopItemsCacheLock)
+                    _desktopItemsRefreshInProgress = false;
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "WippixDesktopItemsScan"
+        };
+        worker.SetApartmentState(ApartmentState.STA);
+        worker.Start();
+    }
+
+    private static (string Json, int Count) BuildWindowsDesktopItemsJson()
+    {
+        var userDesktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        var publicDesktop = Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory);
+        var folders = new List<(string Dir, bool IsPublic)>();
+        if (!string.IsNullOrWhiteSpace(userDesktop) && Directory.Exists(userDesktop))
+            folders.Add((userDesktop, false));
+        if (!string.IsNullOrWhiteSpace(publicDesktop) && Directory.Exists(publicDesktop) &&
+            !string.Equals(publicDesktop, userDesktop, StringComparison.OrdinalIgnoreCase))
+            folders.Add((publicDesktop, true));
+
+        dynamic? shell = null;
+        try
+        {
+            var shellType = Type.GetTypeFromProgID("WScript.Shell");
+            if (shellType is not null)
+                shell = Activator.CreateInstance(shellType);
+        }
+        catch { }
+
+        var items = new List<object>();
+        var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var (dir, isPublic) in folders)
+        {
+            // Directories on Desktop
+            try
+            {
+                foreach (var subDir in Directory.EnumerateDirectories(dir).Take(80))
+                {
+                    try
+                    {
+                        var info = new DirectoryInfo(subDir);
+                        if ((info.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
+                        if (!seenNames.Add("dir:" + info.Name)) continue;
+
+                        string id = "desk-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(info.FullName.ToLowerInvariant())))[..16].ToLowerInvariant();
+                        string? icon = ExtractShellItemIconUrl(info.FullName, "deskdir:" + info.FullName);
+                        items.Add(new
+                        {
+                            id,
+                            name = info.Name,
+                            fileName = info.Name,
+                            path = info.FullName,
+                            kind = "folder",
+                            extension = "",
+                            icon,
+                            targetPath = info.FullName,
+                            size = (long?)null,
+                            modifiedUtc = info.LastWriteTimeUtc.ToString("O"),
+                            isPublic
+                        });
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+
+            // Files & Shortcuts on Desktop
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(dir).Take(160))
+                {
+                    try
+                    {
+                        var info = new FileInfo(file);
+                        if ((info.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
+                        if (info.Name.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)) continue;
+
+                        var ext = info.Extension.ToLowerInvariant();
+                        var displayName = ext is ".lnk" or ".url"
+                            ? Path.GetFileNameWithoutExtension(info.Name)
+                            : info.Name;
+                        if (string.IsNullOrWhiteSpace(displayName)) continue;
+                        if (!seenNames.Add("file:" + displayName)) continue;
+
+                        string kind = ext == ".lnk" ? "shortcut" : ext == ".url" ? "url" : "file";
+                        string? targetPath = info.FullName;
+                        string? icon = null;
+
+                        if (ext == ".lnk" && shell is not null)
+                        {
+                            try
+                            {
+                                dynamic link = shell.CreateShortcut(info.FullName);
+                                string target = Convert.ToString(link.TargetPath) ?? string.Empty;
+                                string iconLoc = Convert.ToString(link.IconLocation) ?? string.Empty;
+                                if (!string.IsNullOrWhiteSpace(target))
+                                    targetPath = target;
+                                icon = ExtractShortcutIcon(iconLoc, target);
+                            }
+                            catch { }
+                            icon ??= ExtractShellItemIconUrl(info.FullName, "desklnk:" + info.FullName);
+                        }
+                        else if (ext == ".url")
+                        {
+                            try
+                            {
+                                var lines = File.ReadAllLines(info.FullName);
+                                string? iconFile = null;
+                                int iconIndex = 0;
+                                foreach (var line in lines)
+                                {
+                                    if (line.StartsWith("URL=", StringComparison.OrdinalIgnoreCase))
+                                        targetPath = line[4..].Trim();
+                                    else if (line.StartsWith("IconFile=", StringComparison.OrdinalIgnoreCase))
+                                        iconFile = line[9..].Trim();
+                                    else if (line.StartsWith("IconIndex=", StringComparison.OrdinalIgnoreCase))
+                                        int.TryParse(line[10..].Trim(), out iconIndex);
+                                }
+                                if (!string.IsNullOrWhiteSpace(iconFile) && File.Exists(iconFile))
+                                    icon = ExtractIconDataUri(iconFile, iconIndex);
+                            }
+                            catch { }
+                            icon ??= ExtractShellItemIconUrl(info.FullName, "deskurl:" + info.FullName);
+                        }
+                        else
+                        {
+                            icon = ExtractShellItemIconUrl(info.FullName, "deskfile:" + info.FullName)
+                                ?? ExtractIconDataUri(info.FullName);
+                        }
+
+                        string id = "desk-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(info.FullName.ToLowerInvariant())))[..16].ToLowerInvariant();
+                        items.Add(new
+                        {
+                            id,
+                            name = displayName,
+                            fileName = info.Name,
+                            path = info.FullName,
+                            kind,
+                            extension = ext,
+                            icon,
+                            targetPath,
+                            size = info.Length,
+                            modifiedUtc = info.LastWriteTimeUtc.ToString("O"),
+                            isPublic
+                        });
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+        }
+
+        return (JsonSerializer.Serialize(items), items.Count);
+    }
+
+    public void OpenDesktopItemLocation(string path)
+    {
+        var fullPath = Path.GetFullPath(path ?? string.Empty);
+        if (!File.Exists(fullPath) && !Directory.Exists(fullPath))
+            throw new FileNotFoundException("This item is no longer available.", fullPath);
+        Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{fullPath}\"") { UseShellExecute = true });
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct ShFileOpStruct
+    {
+        public IntPtr hwnd;
+        public uint wFunc;
+        [MarshalAs(UnmanagedType.LPWStr)]
+        public string pFrom;
+        [MarshalAs(UnmanagedType.LPWStr)]
+        public string? pTo;
+        public ushort fFlags;
+        public bool fAnyOperationsAborted;
+        public IntPtr hNameMappings;
+        [MarshalAs(UnmanagedType.LPWStr)]
+        public string? lpszProgressTitle;
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SHFileOperation(ref ShFileOpStruct fileOp);
+
+    public bool DeleteDesktopItemToRecycleBin(string path)
+    {
+        var fullPath = Path.GetFullPath(path ?? string.Empty);
+        if (!File.Exists(fullPath) && !Directory.Exists(fullPath))
+            return false;
+
+        var op = new ShFileOpStruct
+        {
+            wFunc = 0x0003, // FO_DELETE
+            pFrom = fullPath + "\0\0",
+            fFlags = 0x0040 | 0x0010 | 0x0004 // FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT
+        };
+        var ok = SHFileOperation(ref op) == 0 && !op.fAnyOperationsAborted;
+        if (ok) QueueDesktopItemsRefresh(force: true);
+        return ok;
+    }
+
+    public string GetQuickLookPreviewJson(string path)
+    {
+        var fullPath = Path.GetFullPath(path ?? string.Empty);
+        if (Directory.Exists(fullPath))
+        {
+            var dirInfo = new DirectoryInfo(fullPath);
+            var entries = Directory.EnumerateFileSystemEntries(fullPath)
+                .Take(20)
+                .Select(p => new { name = Path.GetFileName(p), isDir = Directory.Exists(p) })
+                .ToArray();
+            return JsonSerializer.Serialize(new
+            {
+                kind = "folder",
+                name = dirInfo.Name,
+                path = fullPath,
+                modified = dirInfo.LastWriteTime.ToString("g"),
+                itemCount = entries.Length,
+                entries
+            });
+        }
+
+        if (!File.Exists(fullPath))
+            throw new FileNotFoundException("File not found.", fullPath);
+
+        var fileInfo = new FileInfo(fullPath);
+        var ext = fileInfo.Extension.ToLowerInvariant();
+        if (ext is ".png" or ".jpg" or ".jpeg" or ".bmp" or ".gif" or ".webp")
+        {
+            string? dataUri = null;
+            try
+            {
+                using var source = Image.FromFile(fullPath);
+                var scale = Math.Min(1.0, Math.Min(720.0 / source.Width, 480.0 / source.Height));
+                var w = Math.Max(1, (int)Math.Round(source.Width * scale));
+                var h = Math.Max(1, (int)Math.Round(source.Height * scale));
+                using var resized = new Bitmap(w, h);
+                using (var g = Graphics.FromImage(resized))
+                {
+                    g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                    g.DrawImage(source, 0, 0, w, h);
+                }
+                using var ms = new MemoryStream();
+                resized.Save(ms, ImageFormat.Jpeg);
+                dataUri = "data:image/jpeg;base64," + Convert.ToBase64String(ms.ToArray());
+            }
+            catch { }
+            return JsonSerializer.Serialize(new
+            {
+                kind = "image",
+                name = fileInfo.Name,
+                path = fullPath,
+                size = fileInfo.Length,
+                modified = fileInfo.LastWriteTime.ToString("g"),
+                imageDataUri = dataUri
+            });
+        }
+
+        if (ext is ".txt" or ".md" or ".json" or ".js" or ".ts" or ".css" or ".html" or ".xml" or ".csv" or ".log" or ".ini" or ".ps1" or ".py" or ".cs" or ".url")
+        {
+            string snippet = string.Empty;
+            try
+            {
+                using var reader = new StreamReader(fullPath, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+                var buffer = new char[4096];
+                int read = reader.ReadBlock(buffer, 0, buffer.Length);
+                snippet = new string(buffer, 0, read);
+            }
+            catch { }
+            return JsonSerializer.Serialize(new
+            {
+                kind = "text",
+                name = fileInfo.Name,
+                path = fullPath,
+                size = fileInfo.Length,
+                modified = fileInfo.LastWriteTime.ToString("g"),
+                text = snippet
+            });
+        }
+
+        return JsonSerializer.Serialize(new
+        {
+            kind = ext == ".lnk" ? "shortcut" : "file",
+            name = ext == ".lnk" ? Path.GetFileNameWithoutExtension(fileInfo.Name) : fileInfo.Name,
+            path = fullPath,
+            extension = ext,
+            size = fileInfo.Length,
+            modified = fileInfo.LastWriteTime.ToString("g"),
+            icon = ExtractShellItemIconUrl(fullPath, "ql:" + fullPath)
+        });
+    }
+
+    // =========================================================================
+    // Live System Stats, Media Controls, Mission Control & Utilities
+    // =========================================================================
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FileTimeStruct
+    {
+        public uint dwLowDateTime;
+        public uint dwHighDateTime;
+        public ulong ToUInt64() => ((ulong)dwHighDateTime << 32) | dwLowDateTime;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetSystemTimes(out FileTimeStruct lpIdleTime, out FileTimeStruct lpKernelTime, out FileTimeStruct lpUserTime);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+    private struct MemoryStatusEx
+    {
+        public uint dwLength;
+        public uint dwMemoryLoad;
+        public ulong ullTotalPhys;
+        public ulong ullAvailPhys;
+        public ulong ullTotalPageFile;
+        public ulong ullAvailPageFile;
+        public ulong ullTotalVirtual;
+        public ulong ullAvailVirtual;
+        public ulong ullAvailExtendedVirtual;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GlobalMemoryStatusEx(ref MemoryStatusEx lpBuffer);
+
+    public string GetLiveSystemStatsJson()
+    {
+        int cpuPercent = 0;
+        int ramPercent = 0;
+        double ramUsedGb = 0;
+        double ramTotalGb = 0;
+        double netKbps = 0;
+
+        lock (_perfLock)
+        {
+            if (GetSystemTimes(out var idle, out var kernel, out var user))
+            {
+                var idleNow = idle.ToUInt64();
+                var kernelNow = kernel.ToUInt64();
+                var userNow = user.ToUInt64();
+                if (_lastKernelTime != 0)
+                {
+                    var idleDelta = idleNow - _lastIdleTime;
+                    var totalDelta = (kernelNow - _lastKernelTime) + (userNow - _lastUserTime);
+                    if (totalDelta > 0)
+                        cpuPercent = (int)Math.Clamp(Math.Round((1.0 - (double)idleDelta / totalDelta) * 100.0), 0, 100);
+                }
+                _lastIdleTime = idleNow;
+                _lastKernelTime = kernelNow;
+                _lastUserTime = userNow;
+            }
+
+            try
+            {
+                long totalBytes = 0;
+                foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    if (ni.OperationalStatus != OperationalStatus.Up) continue;
+                    if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                    var stats = ni.GetIPv4Statistics();
+                    totalBytes += stats.BytesReceived + stats.BytesSent;
+                }
+                var now = DateTime.UtcNow;
+                if (_lastNetSampleUtc != DateTime.MinValue)
+                {
+                    var seconds = (now - _lastNetSampleUtc).TotalSeconds;
+                    if (seconds > 0.2 && totalBytes >= _lastNetBytes)
+                        netKbps = Math.Round(((totalBytes - _lastNetBytes) / 1024.0) / seconds, 1);
+                }
+                _lastNetBytes = totalBytes;
+                _lastNetSampleUtc = now;
+            }
+            catch { }
+        }
+
+        try
+        {
+            var mem = new MemoryStatusEx { dwLength = (uint)Marshal.SizeOf<MemoryStatusEx>() };
+            if (GlobalMemoryStatusEx(ref mem))
+            {
+                ramPercent = (int)Math.Clamp(mem.dwMemoryLoad, 0, 100);
+                ramTotalGb = Math.Round(mem.ullTotalPhys / (1024.0 * 1024.0 * 1024.0), 1);
+                ramUsedGb = Math.Round((mem.ullTotalPhys - mem.ullAvailPhys) / (1024.0 * 1024.0 * 1024.0), 1);
+            }
+        }
+        catch { }
+
+        return JsonSerializer.Serialize(new
+        {
+            cpuPercent,
+            ramPercent,
+            ramUsedGb,
+            ramTotalGb,
+            netKbps
+        });
+    }
+
+    [DllImport("user32.dll")]
+    private static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
+
+    public bool SendMediaKey(string action)
+    {
+        byte vk = (action ?? string.Empty).Trim().ToLowerInvariant() switch
+        {
+            "playpause" or "play" or "pause" => 0xB3, // VK_MEDIA_PLAY_PAUSE
+            "next" => 0xB0,                           // VK_MEDIA_NEXT_TRACK
+            "prev" or "previous" => 0xB1,             // VK_MEDIA_PREV_TRACK
+            "stop" => 0xB2,                           // VK_MEDIA_STOP
+            _ => 0
+        };
+        if (vk == 0) return false;
+        keybd_event(vk, 0, 0, UIntPtr.Zero);
+        keybd_event(vk, 0, 0x0002 /* KEYEVENTF_KEYUP */, UIntPtr.Zero);
+        return true;
+    }
+
+    public string GetNowPlayingHintJson()
+    {
+        try
+        {
+            var windows = EnumerateUserOpenWindows(includeMinimized: true);
+            foreach (var w in windows)
+            {
+                var proc = (w.ProcessName ?? string.Empty).ToLowerInvariant();
+                var title = (w.Title ?? string.Empty).Trim();
+                if (string.IsNullOrWhiteSpace(title)) continue;
+
+                if (proc == "spotify")
+                {
+                    var isPlaying = !title.Equals("Spotify", StringComparison.OrdinalIgnoreCase) &&
+                                    !title.Equals("Spotify Free", StringComparison.OrdinalIgnoreCase) &&
+                                    !title.Equals("Spotify Premium", StringComparison.OrdinalIgnoreCase);
+                    return JsonSerializer.Serialize(new { active = true, playing = isPlaying, app = "Spotify", title });
+                }
+                if (proc is "applemusic" or "itunes" or "musicbee" or "foobar2000" or "vlc" or "tidal")
+                {
+                    return JsonSerializer.Serialize(new { active = true, playing = true, app = w.ProcessName, title });
+                }
+                if (proc is "chrome" or "msedge" or "firefox" or "brave" or "opera" &&
+                    (title.Contains("YouTube", StringComparison.OrdinalIgnoreCase) ||
+                     title.Contains("Spotify", StringComparison.OrdinalIgnoreCase) ||
+                     title.Contains("SoundCloud", StringComparison.OrdinalIgnoreCase) ||
+                     title.Contains("Twitch", StringComparison.OrdinalIgnoreCase)))
+                {
+                    var clean = Regex.Replace(title, @"\s*[-–—]\s*(Google Chrome|Microsoft Edge|Mozilla Firefox|Brave|Opera).*$", "", RegexOptions.IgnoreCase).Trim();
+                    return JsonSerializer.Serialize(new { active = true, playing = true, app = "Browser Media", title = clean });
+                }
+            }
+        }
+        catch { }
+
+        return JsonSerializer.Serialize(new { active = false, playing = false, app = "", title = "" });
+    }
+
+    public string GetOpenWindowsJson()
+    {
+        var list = new List<object>();
+        try
+        {
+            foreach (var w in EnumerateUserOpenWindows(includeMinimized: true))
+            {
+                if (string.IsNullOrWhiteSpace(w.Title)) continue;
+                string? icon = null;
+                if (!string.IsNullOrWhiteSpace(w.ExecutablePath) && File.Exists(w.ExecutablePath))
+                    icon = ExtractIconDataUri(w.ExecutablePath);
+                list.Add(new
+                {
+                    handle = w.Handle.ToInt64().ToString(CultureInfo.InvariantCulture),
+                    title = w.Title,
+                    processName = w.ProcessName,
+                    minimized = IsIconic(w.Handle),
+                    icon
+                });
+            }
+        }
+        catch { }
+        return JsonSerializer.Serialize(list);
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool MoveWindow(IntPtr hWnd, int X, int Y, int nWidth, int nHeight, bool bRepaint);
+
+    [DllImport("user32.dll")]
+    private static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+
+    public bool FocusWindowByHandle(string handleDecimal)
+    {
+        if (!long.TryParse(handleDecimal, NumberStyles.Integer, CultureInfo.InvariantCulture, out var raw))
+            return false;
+        var hwnd = new IntPtr(raw);
+        if (hwnd == IntPtr.Zero) return false;
+        if (IsIconic(hwnd))
+            ShowWindowAsync(hwnd, SwRestore);
+        return SetForegroundWindow(hwnd);
+    }
+
+    public bool CloseWindowByHandle(string handleDecimal)
+    {
+        if (!long.TryParse(handleDecimal, NumberStyles.Integer, CultureInfo.InvariantCulture, out var raw))
+            return false;
+        var hwnd = new IntPtr(raw);
+        if (hwnd == IntPtr.Zero) return false;
+        return PostMessage(hwnd, 0x0010 /* WM_CLOSE */, IntPtr.Zero, IntPtr.Zero);
+    }
+
+    public bool TileWindowByHandle(string handleDecimal, string layout)
+    {
+        if (!long.TryParse(handleDecimal, NumberStyles.Integer, CultureInfo.InvariantCulture, out var raw))
+            return false;
+        var hwnd = new IntPtr(raw);
+        if (hwnd == IntPtr.Zero) return false;
+
+        var screen = Screen.FromHandle(hwnd) ?? Screen.PrimaryScreen;
+        if (screen is null) return false;
+        var wa = screen.WorkingArea;
+        int pad = 10;
+        int topInset = 44; // Leave room for Wippix top Menu Bar
+        int bottomInset = 92; // Leave room for Wippix Dock
+        int usableTop = Math.Max(wa.Top, screen.Bounds.Top + topInset);
+        int usableHeight = Math.Max(320, screen.Bounds.Bottom - bottomInset - usableTop);
+        int usableLeft = wa.Left + pad;
+        int usableWidth = Math.Max(400, wa.Width - pad * 2);
+
+        ShowWindowAsync(hwnd, SwRestore);
+        SetForegroundWindow(hwnd);
+
+        var mode = (layout ?? "center").Trim().ToLowerInvariant();
+        if (mode == "left")
+            return MoveWindow(hwnd, usableLeft, usableTop, usableWidth / 2 - 5, usableHeight, true);
+        if (mode == "right")
+            return MoveWindow(hwnd, usableLeft + usableWidth / 2 + 5, usableTop, usableWidth / 2 - 5, usableHeight, true);
+        if (mode == "center")
+        {
+            int cw = (int)Math.Round(usableWidth * 0.72);
+            int ch = (int)Math.Round(usableHeight * 0.84);
+            return MoveWindow(hwnd, usableLeft + (usableWidth - cw) / 2, usableTop + (usableHeight - ch) / 2, cw, ch, true);
+        }
+        return MoveWindow(hwnd, usableLeft, usableTop, usableWidth, usableHeight, true);
+    }
+
+    public int RestoreMinimizedWindows()
+    {
+        int restored = 0;
+        foreach (var w in EnumerateUserOpenWindows(includeMinimized: true))
+        {
+            if (IsIconic(w.Handle) && ShowWindowAsync(w.Handle, SwRestore))
+                restored++;
+        }
+        return restored;
+    }
+
+    public string TriggerWindowsScreenshot(string mode)
+    {
+        var m = (mode ?? "snip").Trim().ToLowerInvariant();
+        if (m == "fullscreen")
+        {
+            try
+            {
+                var bounds = Screen.PrimaryScreen?.Bounds ?? new Rectangle(0, 0, 1920, 1080);
+                using var bmp = new Bitmap(bounds.Width, bounds.Height);
+                using (var g = Graphics.FromImage(bmp))
+                    g.CopyFromScreen(bounds.Location, Point.Empty, bounds.Size);
+
+                var screenshotsDir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
+                    "Screenshots");
+                Directory.CreateDirectory(screenshotsDir);
+                var filePath = Path.Combine(screenshotsDir, $"Wippix-{DateTime.Now:yyyyMMdd-HHmmss}.png");
+                bmp.Save(filePath, ImageFormat.Png);
+                return filePath;
+            }
+            catch
+            {
+                return string.Empty;
+            }
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo("ms-screenclip:") { UseShellExecute = true });
+            return "snip";
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
+    public string GetClipboardText()
+    {
+        string result = string.Empty;
+        try
+        {
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    if (Clipboard.ContainsText())
+                        result = Clipboard.GetText();
+                }
+                catch { }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join(400);
+        }
+        catch { }
+        return result ?? string.Empty;
+    }
+
+    public bool SetClipboardText(string text)
+    {
+        if (text is null) return false;
+        bool ok = false;
+        try
+        {
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    Clipboard.SetText(text);
+                    ok = true;
+                }
+                catch { }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join(400);
+        }
+        catch { }
+        return ok;
+    }
+
+    public void OpenWebUrl(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+            return;
+        Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+    }
 }

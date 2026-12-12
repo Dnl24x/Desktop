@@ -24,8 +24,16 @@ internal sealed class DesktopLayerForm : Form
     private const int WsExToolWindow = 0x00000080;
     private const uint GwHwndPrev = 3;
     private const int WmWtsSessionChange = 0x02B1;
+    private const int WmHotkey = 0x0312;
     private const int WtsSessionUnlock = 0x8;
     private const uint NotifyForThisSession = 0;
+    private const int HotkeySpotlightId = 0x5701;
+    private const int HotkeyMissionControlId = 0x5702;
+    private const uint ModAlt = 0x0001;
+    private const uint ModControl = 0x0002;
+    private const uint ModNoRepeat = 0x4000;
+    private const uint VkSpace = 0x20;
+    private const uint VkUp = 0x26;
     private const uint EventSystemForeground = 0x0003;
     private const uint EventSystemMinimizeEnd = 0x0017;
     private const uint EventObjectLocationChange = 0x800B;
@@ -39,6 +47,9 @@ internal sealed class DesktopLayerForm : Form
     private bool _sessionNotificationRegistered;
     private bool _alwaysOnLockEnabled;
     private bool _lockOverlayActive;
+    private bool _spotlightOverlayActive;
+    private bool _hotkeysRegistered;
+    private bool IsTopOverlayActive => _lockOverlayActive || _spotlightOverlayActive;
 
     private readonly WebView2 _webView;
     private readonly WindowsSystemBridge _systemBridge = new();
@@ -104,6 +115,7 @@ internal sealed class DesktopLayerForm : Form
             PositionPrimaryDesktopForm();
             SyncSecondaryBackdrops();
             _sessionNotificationRegistered = WTSRegisterSessionNotification(Handle, NotifyForThisSession);
+            RegisterGlobalHotkeys();
             _windowControlsOverlay = new WindowControlsOverlayManager(
                 GetOwnWindowHandles,
                 hwnd =>
@@ -205,6 +217,12 @@ internal sealed class DesktopLayerForm : Form
                                alwaysProp.ValueKind == JsonValueKind.True;
                 BeginInvoke(new Action(() => ApplyLockOverlayState(isOpen, alwaysOn)));
             }
+            else if (messageType == "wippix-overlay-state" && !IsDisposed)
+            {
+                var isOpen = message.RootElement.TryGetProperty("open", out var openProp) &&
+                             openProp.ValueKind == JsonValueKind.True;
+                BeginInvoke(new Action(() => ApplySpotlightOverlayState(isOpen)));
+            }
         }
         catch
         {
@@ -244,6 +262,45 @@ internal sealed class DesktopLayerForm : Form
 
         if (isOpen)
             _windowControlsOverlay?.Refresh();
+    }
+
+    private void ApplySpotlightOverlayState(bool isOpen)
+    {
+        if (_spotlightOverlayActive == isOpen || IsDisposed || !IsHandleCreated)
+            return;
+
+        _spotlightOverlayActive = isOpen;
+        if (_lockOverlayActive)
+            return;
+
+        _allowZOrderAdjustment = true;
+        try
+        {
+            if (isOpen)
+            {
+                SetWindowPos(Handle, HwndTopMost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpShowWindow);
+                Activate();
+                _webView.Focus();
+            }
+            else
+            {
+                SetWindowPos(Handle, HwndNoTopMost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
+                SetWindowPos(Handle, HwndBottom, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
+            }
+        }
+        finally
+        {
+            _allowZOrderAdjustment = false;
+        }
+    }
+
+    private void RegisterGlobalHotkeys()
+    {
+        if (_hotkeysRegistered || IsDisposed || !IsHandleCreated)
+            return;
+        var spotOk = RegisterHotKey(Handle, HotkeySpotlightId, ModAlt | ModNoRepeat, VkSpace);
+        var mcOk = RegisterHotKey(Handle, HotkeyMissionControlId, ModControl | ModAlt | ModNoRepeat, VkUp);
+        _hotkeysRegistered = spotOk || mcOk;
     }
 
     private async Task HideTaskbarAfterReadyAsync()
@@ -433,7 +490,7 @@ internal sealed class DesktopLayerForm : Form
         {
             SetWindowPos(
                 Handle,
-                _lockOverlayActive ? HwndTopMost : HwndBottom,
+                IsTopOverlayActive ? HwndTopMost : HwndBottom,
                 bounds.Left,
                 bounds.Top,
                 bounds.Width,
@@ -478,7 +535,7 @@ internal sealed class DesktopLayerForm : Form
 
     private void EnsureDesktopLayerZOrder()
     {
-        if (!IsHandleCreated || _lockOverlayActive)
+        if (!IsHandleCreated || IsTopOverlayActive)
             return;
 
         var desktopHost = FindNativeDesktopWindow();
@@ -543,6 +600,13 @@ internal sealed class DesktopLayerForm : Form
         {
             WTSUnRegisterSessionNotification(Handle);
             _sessionNotificationRegistered = false;
+        }
+
+        if (_hotkeysRegistered)
+        {
+            try { UnregisterHotKey(Handle, HotkeySpotlightId); } catch { }
+            try { UnregisterHotKey(Handle, HotkeyMissionControlId); } catch { }
+            _hotkeysRegistered = false;
         }
 
         if (_foregroundEventHook != IntPtr.Zero)
@@ -633,7 +697,7 @@ internal sealed class DesktopLayerForm : Form
 
         if (message.Msg == WmWindowPosChanging &&
             !_allowZOrderAdjustment &&
-            !_lockOverlayActive &&
+            !IsTopOverlayActive &&
             message.LParam != IntPtr.Zero)
         {
             var wp = Marshal.PtrToStructure<WindowPos>(message.LParam);
@@ -646,6 +710,24 @@ internal sealed class DesktopLayerForm : Form
         }
 
         base.WndProc(ref message);
+
+        if (message.Msg == WmHotkey && !IsDisposed)
+        {
+            var id = message.WParam.ToInt32();
+            var action = id == HotkeySpotlightId ? "spotlight"
+                : id == HotkeyMissionControlId ? "mission-control"
+                : null;
+            if (action is not null)
+            {
+                BeginInvoke(new Action(() =>
+                {
+                    if (IsDisposed || _webView.CoreWebView2 is null || _lockOverlayActive)
+                        return;
+                    ApplySpotlightOverlayState(isOpen: true);
+                    _webView.CoreWebView2.PostWebMessageAsJson($"{{\"type\":\"wippix-hotkey\",\"action\":\"{action}\"}}");
+                }));
+            }
+        }
 
         // Second lock layer: after the user unlocks Windows 10/11, raise the Wippix lock screen.
         if (message.Msg == WmWtsSessionChange &&
@@ -799,6 +881,14 @@ internal sealed class DesktopLayerForm : Form
     [DllImport("wtsapi32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool WTSUnRegisterSessionNotification(IntPtr hWnd);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
