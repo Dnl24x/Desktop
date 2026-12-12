@@ -261,6 +261,48 @@ public sealed class WindowsSystemBridge
             full.StartsWith(sysWow, StringComparison.OrdinalIgnoreCase);
     }
 
+    private static bool IsWindowsInternalBackgroundProcess(string processName, string exePath)
+    {
+        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        var full = Path.GetFullPath(exePath);
+        if (!string.IsNullOrWhiteSpace(windows) &&
+            full.StartsWith(windows.TrimEnd('\\') + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (full.Contains("\\WindowsApps\\Microsoft.", StringComparison.OrdinalIgnoreCase) ||
+            full.Contains("\\WindowsApps\\MicrosoftWindows.", StringComparison.OrdinalIgnoreCase) ||
+            full.Contains("\\ProgramData\\Microsoft\\Windows Defender\\", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var p = (processName ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(p)) return true;
+        if (p.EndsWith("Host", StringComparison.OrdinalIgnoreCase) ||
+            p.EndsWith("Broker", StringComparison.OrdinalIgnoreCase) ||
+            p.EndsWith("Service", StringComparison.OrdinalIgnoreCase) ||
+            p.EndsWith(".Root", StringComparison.OrdinalIgnoreCase) ||
+            p.StartsWith("language_server", StringComparison.OrdinalIgnoreCase) ||
+            p.StartsWith("crashpad", StringComparison.OrdinalIgnoreCase) ||
+            p.StartsWith("Search", StringComparison.OrdinalIgnoreCase) ||
+            p.StartsWith("StartMenu", StringComparison.OrdinalIgnoreCase) ||
+            p.StartsWith("ShellExperience", StringComparison.OrdinalIgnoreCase) ||
+            p.StartsWith("TextInput", StringComparison.OrdinalIgnoreCase) ||
+            p.StartsWith("Widget", StringComparison.OrdinalIgnoreCase) ||
+            p.StartsWith("PhoneExperience", StringComparison.OrdinalIgnoreCase) ||
+            p.StartsWith("CrossDevice", StringComparison.OrdinalIgnoreCase) ||
+            p.StartsWith("SecurityHealth", StringComparison.OrdinalIgnoreCase) ||
+            p.StartsWith("LockApp", StringComparison.OrdinalIgnoreCase) ||
+            p.StartsWith("MsEdgeWebView", StringComparison.OrdinalIgnoreCase) ||
+            p.StartsWith("WebView", StringComparison.OrdinalIgnoreCase) ||
+            p.Equals("RuntimeBroker", StringComparison.OrdinalIgnoreCase) ||
+            p.Equals("ApplicationFrameHost", StringComparison.OrdinalIgnoreCase) ||
+            p.Equals("ctfmon", StringComparison.OrdinalIgnoreCase) ||
+            p.Equals("WmiPrvSE", StringComparison.OrdinalIgnoreCase) ||
+            p.Equals("svchost", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        return false;
+    }
+
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint PrivateExtractIcons(string fileName, int iconIndex, int iconWidth, int iconHeight, [Out] IntPtr[] icons, [Out] uint[] iconIds, uint iconCount, uint flags);
 
@@ -1066,7 +1108,7 @@ public sealed class WindowsSystemBridge
                                 continue;
 
                             var exePath = TryGetProcessExecutablePath((uint)proc.Id);
-                            if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath) || IsWindowsSystemExecutable(exePath))
+                            if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath) || IsWindowsInternalBackgroundProcess(proc.ProcessName, exePath))
                                 continue;
 
                             var memMb = Math.Round(proc.WorkingSet64 / 1024d / 1024d, 1);

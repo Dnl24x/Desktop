@@ -11,9 +11,20 @@
   const PREFS_SYNCED_KEY = "desktop.win11-migrated.v1";
   const POSITIONS_KEY = "desktop.win11-desktop-positions.v1";
   const PLACEMENT_KEY = "desktop.icon-placement.v1";
+  const ECO_KEY = "desktop.eco-mode.v1";
   const TOD_KEY = "desktop.tod-tint.v1";
   const PHOTO_KEY = "desktop.wallpaper-photo.v1";
   const SETUP_KEY = "desktop.setup.v1";
+
+  function applyEcoMode() {
+    const saved = localStorage.getItem(ECO_KEY);
+    const isLowEndHardware = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+                             (navigator.deviceMemory && navigator.deviceMemory <= 4);
+    const eco = saved === "on" || (saved !== "off" && isLowEndHardware);
+    document.body.classList.toggle("wippix-eco-mode", eco);
+    return eco;
+  }
+  applyEcoMode();
 
   function getIconPlacement() {
     const val = localStorage.getItem(PLACEMENT_KEY);
@@ -596,6 +607,10 @@
         <input type="checkbox" id="wippixTodToggle" ${todChecked}>
         <span>Dynamic Time-of-Day wallpaper tinting</span>
       </label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;margin-top:2px;">
+        <input type="checkbox" id="wippixEcoToggle" ${document.body.classList.contains("wippix-eco-mode") ? "checked" : ""}>
+        <span>Low-End / Eco performance mode (lighter blur &amp; lower GPU use)</span>
+      </label>
     `;
 
     card.querySelectorAll("[data-icon-place]").forEach(btn => {
@@ -613,6 +628,11 @@
     card.querySelector("#wippixTodToggle")?.addEventListener("change", e => {
       try { localStorage.setItem(TOD_KEY, e.target.checked ? "on" : "off"); } catch {}
       applyTimeOfDayTint();
+    });
+    card.querySelector("#wippixEcoToggle")?.addEventListener("change", e => {
+      try { localStorage.setItem(ECO_KEY, e.target.checked ? "on" : "off"); } catch {}
+      applyEcoMode();
+      toast(e.target.checked ? "Eco performance mode enabled." : "Full Liquid Glass effects enabled.");
     });
 
     container.prepend(card);
@@ -668,6 +688,12 @@
     if (savedAccent) applyWindowsAccent(savedAccent);
     const savedAvatar = localStorage.getItem("desktop.win11-avatar.v1");
     if (savedAvatar) applyUserAvatar(savedAvatar);
+
+    // Always restore the user's previous saved wallpaper immediately so updates never wipe it
+    const savedPhoto = localStorage.getItem(PHOTO_KEY);
+    if (savedPhoto) {
+      window.setDesktopWallpaperImage?.(savedPhoto);
+    }
 
     // Wait briefly for WebView2 bridge to be ready
     for (let i = 0; i < 20; i++) {

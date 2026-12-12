@@ -586,6 +586,7 @@
     rightCluster.prepend(mediaPill, statsPill, clipBtn, shotBtn, spotBtn);
 
     async function refreshStatsAndMedia() {
+      if (document.hidden) return;
       const host = bridge();
       if (!host) return;
       try {

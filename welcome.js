@@ -58,16 +58,13 @@
   window.playWippixDesktopEntrance = playWippixDesktopEntrance;
 
   const boot = document.createElement("div");
-  boot.className = "comet-boot-screen";
+  boot.className = "comet-boot-screen apple-boot-screen";
   boot.setAttribute("aria-label", "Wippix Desktop startup");
   boot.innerHTML =
-    '<div class="boot-aurora" aria-hidden="true"></div>' +
-    '<div class="boot-brand">' +
-      '<span class="boot-symbol" aria-hidden="true"><img src="Icon%20(1)-Photoroom.png" alt=""></span>' +
-      '<span class="boot-title-stack"><span class="boot-wordmark">Wippix Desktop</span><span class="boot-beta-tag">Liquid Glass · Beta 0.6</span></span>' +
-      '<div class="boot-progress-track" aria-hidden="true"><span class="boot-progress-fill"></span></div>' +
-    '</div>' +
-    '<div class="boot-credit"><span>Created by</span><strong>Dnl24x</strong></div>';
+    '<div class="boot-brand apple-boot-stage">' +
+      '<span class="apple-boot-logo" aria-hidden="true"><img src="Icon%20(1)-Photoroom.png" alt=""></span>' +
+      '<div class="apple-boot-bar" aria-hidden="true"><span class="apple-boot-bar-fill"></span></div>' +
+    '</div>';
   document.body.appendChild(boot);
 
   const bootBrand = $(".boot-brand", boot);
@@ -380,13 +377,10 @@
       sessionStorage.setItem("wippix.booted", "1");
 
       if (!alreadyBooted) {
-        window.setTimeout(() => { window.playWippixSound?.("startup"); }, 180);
-        await wait(setup?.complete ? 1150 : 1650);
-        bootBrand.classList.add("boot-brand-away");
-        boot.classList.add("show-credits");
-        await wait(setup?.complete ? 750 : 1150);
+        window.setTimeout(() => { window.playWippixSound?.("startup"); }, 220);
+        await wait(setup?.complete ? 1650 : 1950);
         boot.classList.add("boot-fade-out");
-        await wait(420);
+        await wait(440);
       }
       boot.remove();
 

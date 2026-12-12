@@ -50,10 +50,21 @@ jobs:
           } elseif ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -and '${{ inputs.publish_release }}' -eq 'true') {
             $version = '${{ inputs.release_version }}'
           } else {
-            $version = '0.6.0'
+            $version = "0.6.${{ github.run_number }}"
           }
           if ($version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') { throw "Invalid Wippix version: $version" }
           "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Stamp release version into updater and desktop cache
+        shell: pwsh
+        run: |
+          $version = '${{ steps.version.outputs.version }}'
+          $updater = Get-Content -LiteralPath 'update-system.js' -Raw
+          $updater = $updater -replace 'const CURRENT_VERSION = "[^"]+";', "const CURRENT_VERSION = `"$version`";"
+          Set-Content -LiteralPath 'update-system.js' -Value $updater -Encoding utf8 -NoNewline
+          $index = Get-Content -LiteralPath 'index.html' -Raw
+          $index = $index -replace '\?v=[^"'']+', "?v=$version"
+          Set-Content -LiteralPath 'index.html' -Value $index -Encoding utf8 -NoNewline
 
       - name: Validate JavaScript
         shell: pwsh
@@ -185,4 +196,5 @@ jobs:
             installer/Output/Wippix-Update.json
           draft: false
           prerelease: false
+          make_latest: true
           overwrite_files: true

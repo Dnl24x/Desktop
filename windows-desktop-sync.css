@@ -444,7 +444,48 @@ body.wippix-night-shift::after {
   transform: translateY(-1px);
 }
 
+/* High-legibility frosted Liquid Glass for Background Apps panel (prevents Widgets bleed-through) */
+#backgroundAppsPanel.background-apps-panel {
+  z-index: 12050 !important;
+  background:
+    radial-gradient(120% 150% at 14% -20%, rgba(255, 255, 255, 0.18), transparent 54%),
+    rgba(10, 16, 28, 0.88) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: 0 28px 68px rgba(0, 0, 0, 0.56), inset 0 1.2px 0 rgba(255, 255, 255, 0.42) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(185%) !important;
+  backdrop-filter: blur(34px) saturate(185%) !important;
+}
+
+body.theme-light #backgroundAppsPanel.background-apps-panel {
+  background: rgba(246, 249, 255, 0.92) !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
+}
+
+/* Always hide demo Lock Screen notification clutter cleanly */
+#lockScreen #lockNotifications,
+#lockScreen #lockWidgets {
+  display: none !important;
+}
+
 @keyframes wippixFadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+
+/* Low-End / Eco Performance Mode (auto-enabled on <=4-core or <=4GB RAM devices) */
+body.wippix-eco-mode .liquid-surface,
+body.wippix-eco-mode .desktop-shell .dock,
+body.wippix-eco-mode .widget-sidebar,
+body.wippix-eco-mode .wippix-bar-stats,
+body.wippix-eco-mode .wippix-bar-media,
+body.wippix-eco-mode .wippix-bar-util-btn,
+body.wippix-eco-mode .wippix-spotlight-panel,
+body.wippix-eco-mode #backgroundAppsPanel {
+  -webkit-backdrop-filter: blur(10px) saturate(135%) !important;
+  backdrop-filter: blur(10px) saturate(135%) !important;
+}
+
+body.wippix-eco-mode .dock > canvas.comet-optical-glass {
+  display: none !important;
 }
