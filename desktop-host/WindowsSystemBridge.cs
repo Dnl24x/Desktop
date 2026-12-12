@@ -536,14 +536,17 @@ public sealed class WindowsSystemBridge
                         if (taskbarPinned)
                         {
                             var existing = entries[existingId];
-                            entries[existingId] = (name, existing.Icon ?? ExtractShortcutIcon(Convert.ToString(link.IconLocation), target), true, Math.Min(existing.TaskbarOrder, order));
+                            string iconLoc = Convert.ToString(link.IconLocation) ?? string.Empty;
+                            string? resolvedIcon = existing.Icon ?? ExtractShortcutIcon(iconLoc, target);
+                            entries[existingId] = (name, resolvedIcon, true, Math.Min(existing.TaskbarOrder, order));
                             launchTargets[existingId] = shortcut;
                         }
                         return;
                     }
 
                     string id = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(identity)))[..20].ToLowerInvariant();
-                    string? icon = ExtractShortcutIcon(Convert.ToString(link.IconLocation), target)
+                    string linkIconLoc = Convert.ToString(link.IconLocation) ?? string.Empty;
+                    string? icon = ExtractShortcutIcon(linkIconLoc, target)
                         ?? ExtractShellItemIconUrl(shortcut, "lnk:" + shortcut);
 
                     identityToId[identity] = id;
@@ -2851,7 +2854,7 @@ internal static class DisplayBrightnessHelper
                     var idleDelta = idleNow - _lastIdleTime;
                     var totalDelta = (kernelNow - _lastKernelTime) + (userNow - _lastUserTime);
                     if (totalDelta > 0)
-                        cpuPercent = (int)Math.Clamp(Math.Round((1.0 - (double)idleDelta / totalDelta) * 100.0), 0, 100);
+                        cpuPercent = (int)Math.Clamp(Math.Round((1.0 - (double)idleDelta / totalDelta) * 100.0), 0.0, 100.0);
                 }
                 _lastIdleTime = idleNow;
                 _lastKernelTime = kernelNow;
@@ -2886,7 +2889,7 @@ internal static class DisplayBrightnessHelper
             var mem = new MemoryStatusEx { dwLength = (uint)Marshal.SizeOf<MemoryStatusEx>() };
             if (GlobalMemoryStatusEx(ref mem))
             {
-                ramPercent = (int)Math.Clamp(mem.dwMemoryLoad, 0, 100);
+                ramPercent = (int)Math.Clamp(mem.dwMemoryLoad, 0u, 100u);
                 ramTotalGb = Math.Round(mem.ullTotalPhys / (1024.0 * 1024.0 * 1024.0), 1);
                 ramUsedGb = Math.Round((mem.ullTotalPhys - mem.ullAvailPhys) / (1024.0 * 1024.0 * 1024.0), 1);
             }
