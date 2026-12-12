@@ -858,7 +858,7 @@ public sealed class WindowsSystemBridge
             accentHex = ReadWindowsAccentColorHex(),
             clock24h = ReadWindowsClock24h(),
             transparencyEnabled = ReadWindowsTransparencyEnabled(),
-            animationsEnabled = SystemInformation.UIEffectsEnabled,
+            animationsEnabled = SystemInformation.IsMenuAnimationEnabled,
             userAvatarDataUri = GetWindowsUserAvatarDataUri(),
             hasBattery,
             screenWidth = bounds.Width,
