@@ -12,7 +12,125 @@
   const POSITIONS_KEY = "desktop.win11-desktop-positions.v1";
   const PLACEMENT_KEY = "desktop.icon-placement.v1";
   const ECO_KEY = "desktop.eco-mode.v1";
+  const HERO_TEXT_KEY = "desktop.show-hero-text.v1";
+  const HERO_TITLE_KEY = "desktop.hero-headline.v1";
+  const LOCK_CLOCK_KEY = "desktop.lock-clock-custom.v1";
   const TOD_KEY = "desktop.tod-tint.v1";
+
+  function applyHeroTextPref() {
+    const show = localStorage.getItem(HERO_TEXT_KEY) === "on";
+    document.body.classList.toggle("wippix-show-hero-text", show);
+    const customTitle = localStorage.getItem(HERO_TITLE_KEY);
+    const h1 = $(".welcome-block h1");
+    if (h1 && customTitle) h1.textContent = customTitle;
+  }
+  applyHeroTextPref();
+
+  function loadLockClockPrefs() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LOCK_CLOCK_KEY) || "null");
+      return {
+        look: saved?.look || "liquid-glass",
+        font: saved?.font || "outfit",
+        size: saved?.size || "large"
+      };
+    } catch {
+      return { look: "liquid-glass", font: "outfit", size: "large" };
+    }
+  }
+
+  function applyLockClockPrefs(prefs) {
+    const lock = $("#lockScreen");
+    if (!lock) return;
+    lock.dataset.clockLook = prefs.look || "liquid-glass";
+    const fontMap = {
+      outfit: '"Outfit", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif',
+      serif: '"Playfair Display", Georgia, serif',
+      condensed: '"Barlow Condensed", "Outfit", sans-serif',
+      mono: '"JetBrains Mono", monospace'
+    };
+    const sizeMap = {
+      small: "clamp(72px, 10vw, 120px)",
+      medium: "clamp(88px, 12.5vw, 148px)",
+      large: "clamp(104px, 15vw, 178px)"
+    };
+    lock.style.setProperty("--wippix-lock-font", fontMap[prefs.font] || fontMap.outfit);
+    lock.style.setProperty("--wippix-lock-size", sizeMap[prefs.size] || sizeMap.large);
+  }
+
+  function mountLockClockCustomizer() {
+    const lock = $("#lockScreen");
+    if (!lock || $("#wippixLockCustomizeBtn")) return;
+    const prefs = loadLockClockPrefs();
+    applyLockClockPrefs(prefs);
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "wippixLockCustomizeBtn";
+    btn.className = "wippix-lock-customize-btn";
+    btn.textContent = "Customize Clock";
+
+    const pop = document.createElement("section");
+    pop.id = "wippixLockCustomizer";
+    pop.className = "wippix-lock-customizer";
+    pop.hidden = true;
+    pop.innerHTML = `
+      <div class="wippix-lock-customizer-row">
+        <span>Clock Style</span>
+        <div class="wippix-lock-customizer-chips">
+          <button type="button" data-cl-look="liquid-glass">Liquid Glass</button>
+          <button type="button" data-cl-look="serif">Editorial Serif</button>
+          <button type="button" data-cl-look="frosted">Frosted</button>
+          <button type="button" data-cl-look="solid">Solid White</button>
+        </div>
+      </div>
+      <div class="wippix-lock-customizer-row">
+        <span>Font</span>
+        <div class="wippix-lock-customizer-chips">
+          <button type="button" data-cl-font="outfit">Display</button>
+          <button type="button" data-cl-font="serif">Serif</button>
+          <button type="button" data-cl-font="condensed">Condensed</button>
+          <button type="button" data-cl-font="mono">Mono</button>
+        </div>
+      </div>
+      <div class="wippix-lock-customizer-row">
+        <span>Size</span>
+        <div class="wippix-lock-customizer-chips" style="grid-template-columns:repeat(3,1fr);">
+          <button type="button" data-cl-size="small">S</button>
+          <button type="button" data-cl-size="medium">M</button>
+          <button type="button" data-cl-size="large">L</button>
+        </div>
+      </div>
+    `;
+
+    function syncChips() {
+      pop.querySelectorAll("[data-cl-look]").forEach(b => b.classList.toggle("is-active", b.dataset.clLook === prefs.look));
+      pop.querySelectorAll("[data-cl-font]").forEach(b => b.classList.toggle("is-active", b.dataset.clFont === prefs.font));
+      pop.querySelectorAll("[data-cl-size]").forEach(b => b.classList.toggle("is-active", b.dataset.clSize === prefs.size));
+    }
+    syncChips();
+
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      pop.hidden = !pop.hidden;
+    });
+    pop.addEventListener("click", e => {
+      e.stopPropagation();
+      const look = e.target.closest("[data-cl-look]")?.dataset.clLook;
+      const font = e.target.closest("[data-cl-font]")?.dataset.clFont;
+      const size = e.target.closest("[data-cl-size]")?.dataset.clSize;
+      if (look) prefs.look = look;
+      if (font) prefs.font = font;
+      if (size) prefs.size = size;
+      if (look || font || size) {
+        try { localStorage.setItem(LOCK_CLOCK_KEY, JSON.stringify(prefs)); } catch {}
+        applyLockClockPrefs(prefs);
+        syncChips();
+      }
+    });
+    lock.addEventListener("click", () => { pop.hidden = true; });
+    lock.append(btn, pop);
+  }
   const PHOTO_KEY = "desktop.wallpaper-photo.v1";
   const SETUP_KEY = "desktop.setup.v1";
 
@@ -608,6 +726,11 @@
         <span>Dynamic Time-of-Day wallpaper tinting</span>
       </label>
       <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;margin-top:2px;">
+        <input type="checkbox" id="wippixHeroTextToggle" ${localStorage.getItem(HERO_TEXT_KEY) === "on" ? "checked" : ""}>
+        <span>Show home screen text (off by default)</span>
+      </label>
+      <input type="text" id="wippixHeroTextInput" maxlength="32" placeholder="Home screen text (e.g. Welcome)" value="${escapeHtml(localStorage.getItem(HERO_TITLE_KEY) || "Welcome")}" style="padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.25);color:inherit;font:inherit;font-size:12px;" ${localStorage.getItem(HERO_TEXT_KEY) === "on" ? "" : "hidden"}>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;margin-top:2px;">
         <input type="checkbox" id="wippixEcoToggle" ${document.body.classList.contains("wippix-eco-mode") ? "checked" : ""}>
         <span>Low-End / Eco performance mode (lighter blur &amp; lower GPU use)</span>
       </label>
@@ -628,6 +751,17 @@
     card.querySelector("#wippixTodToggle")?.addEventListener("change", e => {
       try { localStorage.setItem(TOD_KEY, e.target.checked ? "on" : "off"); } catch {}
       applyTimeOfDayTint();
+    });
+    const heroInput = card.querySelector("#wippixHeroTextInput");
+    card.querySelector("#wippixHeroTextToggle")?.addEventListener("change", e => {
+      const on = e.target.checked;
+      try { localStorage.setItem(HERO_TEXT_KEY, on ? "on" : "off"); } catch {}
+      if (heroInput) heroInput.hidden = !on;
+      applyHeroTextPref();
+    });
+    heroInput?.addEventListener("input", e => {
+      try { localStorage.setItem(HERO_TITLE_KEY, e.target.value); } catch {}
+      applyHeroTextPref();
     });
     card.querySelector("#wippixEcoToggle")?.addEventListener("change", e => {
       try { localStorage.setItem(ECO_KEY, e.target.checked ? "on" : "off"); } catch {}
@@ -707,6 +841,7 @@
     ]);
 
     injectMigrationSettingsCard();
+    mountLockClockCustomizer();
     window.setTimeout(injectMigrationSettingsCard, 1500);
     window.addEventListener("resize", () => renderDesktopItems());
   }
