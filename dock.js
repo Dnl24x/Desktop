@@ -4,8 +4,8 @@
   const dockArea = dock?.closest(".dock-area");
   if (!dock || !dockArea) return;
 
-  const icons = Array.from(dock.querySelectorAll(".dock-app"));
-  if (!icons.length) return;
+  const icons = () => Array.from(dock.querySelectorAll(".dock-app"));
+  if (!icons().length) return;
 
   const STORAGE_KEY = "desktop.dock.preferences.v1";
   const DEFAULTS = { enabled: true, strength: 60, range: 150 };
@@ -99,7 +99,7 @@
   };
 
   const clearMagnification = () => {
-    for (const icon of icons) {
+    for (const icon of icons()) {
       icon.style.setProperty("--dock-scale", "1");
       icon.style.setProperty("--dock-lift", "0px");
       icon.style.zIndex = "";
@@ -151,7 +151,7 @@
     const radius = preferences.range;
     const maximumScale = 1 + preferences.strength / 100;
 
-    icons.forEach(icon => {
+    icons().forEach(icon => {
       // getBoundingClientRect's centre is unchanged by centre-origin scaling.
       const rect = icon.getBoundingClientRect();
       const centreX = rect.left + rect.width / 2;

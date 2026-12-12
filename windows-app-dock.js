@@ -107,11 +107,13 @@
     const host = bridge();
     if (!host) return;
     try {
-      if (typeof host.GetDockSnapshotJson === "function") {
-        const snap = JSON.parse(await host.GetDockSnapshotJson()) || {};
-        mergeCatalog(snap.apps, snap.dynamicApps);
-        running = new Set(Array.isArray(snap.runningIds) ? snap.runningIds : []);
-        if (initialPinSyncPending && snap.ready) {
+      if (typeof host.GetRunningAppsDeltaJson === "function") {
+        const delta = JSON.parse(await host.GetRunningAppsDeltaJson()) || {};
+        if (Array.isArray(delta.dynamicApps) && delta.dynamicApps.length) {
+          mergeCatalog(catalog, delta.dynamicApps);
+        }
+        running = new Set(Array.isArray(delta.runningIds) ? delta.runningIds : []);
+        if (initialPinSyncPending && catalog.length) {
           initialPinSyncPending = false;
           autoPinOpenAndTaskbarApps();
         } else {
@@ -190,7 +192,7 @@
       };
       window.dispatchEvent(new CustomEvent("wippix:apps-ready", { detail: { count: catalog.length } }));
       await refreshRunning();
-      window.setInterval(refreshRunning, 2500);
+      window.setInterval(refreshRunning, 3000);
     } catch (error) {
       console.warn("Windows app discovery unavailable.", error);
       window.dispatchEvent(new CustomEvent("wippix:toast", { detail: { message: "Windows apps could not be loaded into the dock." } }));

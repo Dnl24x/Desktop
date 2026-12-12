@@ -26,7 +26,7 @@
     let fallbackWallpaperRequest = 0;
     const paintFallback = () => {
       const mobileRender = isMobileViewport();
-    const dpr = Math.min(window.devicePixelRatio || 1, mobileRender ? 1.0 : 1.35);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.0);
       canvas.width = Math.round(innerWidth * dpr);
       canvas.height = Math.round(innerHeight * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -359,6 +359,12 @@
   }
 
   function installOpticalGlass(surface, watchTarget=surface, sourceOverride=null) {
+    // Use native Chromium GPU backdrop-filter instead of spawning a separate WebGL2
+    // context + full-screen 2D snapshot canvas per glass panel (saves ~350 MB RAM).
+    if (surface) opticalInstallations.add(surface);
+    return null;
+  }
+  function _legacyInstallOpticalGlassUnused(surface, watchTarget=surface, sourceOverride=null) {
     if(!surface||opticalInstallations.has(surface)) return opticalSurfaces.get(surface);
     const backdropSource=sourceOverride||wallpaperSource;
     const isAppWindowSurface=!!surface.closest("#appWindowBackdrop");

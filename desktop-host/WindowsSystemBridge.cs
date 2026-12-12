@@ -51,6 +51,10 @@ public sealed class WindowsSystemBridge
     private string _defenderStatusJsonCache = JsonSerializer.Serialize(new { available = false, pending = true, message = "Checking Windows Defender…" });
     private bool _defenderReady;
     private bool _defenderRefreshInProgress;
+    private readonly object _backgroundAppsLock = new();
+    private string _backgroundAppsJsonCache = "[]";
+    private DateTime _backgroundAppsUpdatedUtc = DateTime.MinValue;
+    private bool _backgroundAppsRefreshInProgress;
     private readonly object _brightnessLock = new();
     private int? _brightnessPercent;
     private bool _brightnessSupported;
@@ -248,10 +252,104 @@ public sealed class WindowsSystemBridge
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool DestroyIcon(IntPtr icon);
 
+    [DllImport("gdi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DeleteObject(IntPtr hObject);
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = true)]
+    private static extern int SHCreateItemFromParsingName(
+        string pszPath,
+        IntPtr pbc,
+        ref Guid riid,
+        [MarshalAs(UnmanagedType.Interface)] out IShellItemImageFactory ppv);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeSize { public int Width; public int Height; }
+
+    [ComImport]
+    [Guid("BCC18B79-BA16-442F-80C4-8A59C30C463B")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IShellItemImageFactory
+    {
+        [PreserveSig]
+        int GetImage(NativeSize size, int flags, out IntPtr phbm);
+    }
+
+    private static readonly string IconCacheDir = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "WippixSkin",
+        "IconCache");
+
+    private static string? SaveBitmapToIconCache(Bitmap source, string cacheKey)
+    {
+        try
+        {
+            Directory.CreateDirectory(IconCacheDir);
+            var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(cacheKey.ToLowerInvariant())))[..20].ToLowerInvariant();
+            var fileName = hash + ".png";
+            var fullPath = Path.Combine(IconCacheDir, fileName);
+            if (!File.Exists(fullPath))
+            {
+                using var resized = new Bitmap(64, 64);
+                using (var g = Graphics.FromImage(resized))
+                {
+                    g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                    g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+                    g.Clear(Color.Transparent);
+                    g.DrawImage(source, 0, 0, 64, 64);
+                }
+                resized.Save(fullPath, ImageFormat.Png);
+            }
+            return "https://icons.wippix.local/" + fileName;
+        }
+        catch { return null; }
+    }
+
+    private static string? TryGetCachedIconUrl(string cacheKey)
+    {
+        try
+        {
+            var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(cacheKey.ToLowerInvariant())))[..20].ToLowerInvariant();
+            var fileName = hash + ".png";
+            var fullPath = Path.Combine(IconCacheDir, fileName);
+            return File.Exists(fullPath) ? "https://icons.wippix.local/" + fileName : null;
+        }
+        catch { return null; }
+    }
+
+    private static string? ExtractShellItemIconUrl(string parsingPath, string cacheKey)
+    {
+        var cached = TryGetCachedIconUrl(cacheKey);
+        if (cached is not null) return cached;
+        try
+        {
+            var iid = new Guid("BCC18B79-BA16-442F-80C4-8A59C30C463B");
+            if (SHCreateItemFromParsingName(parsingPath, IntPtr.Zero, ref iid, out var factory) != 0 || factory is null)
+                return null;
+            try
+            {
+                if (factory.GetImage(new NativeSize { Width = 64, Height = 64 }, 0x00000008 /* SIIGBF_BIGGERSIZEOK */, out var hbm) != 0 || hbm == IntPtr.Zero)
+                    return null;
+                try
+                {
+                    using var bmp = Image.FromHbitmap(hbm);
+                    return SaveBitmapToIconCache(bmp, cacheKey);
+                }
+                finally { DeleteObject(hbm); }
+            }
+            finally { Marshal.ReleaseComObject(factory); }
+        }
+        catch { return null; }
+    }
+
     private static string? ExtractIconDataUri(string path, int iconIndex = 0)
     {
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return null;
-        foreach (int size in new[] { 256, 128, 64, 32 })
+        var cacheKey = path + "#" + iconIndex;
+        var cached = TryGetCachedIconUrl(cacheKey);
+        if (cached is not null) return cached;
+
+        foreach (int size in new[] { 64, 48, 128, 32 })
         {
             IntPtr[] handles = { IntPtr.Zero };
             uint[] iconIds = { 0 };
@@ -264,9 +362,7 @@ public sealed class WindowsSystemBridge
                     using var icon = Icon.FromHandle(handles[0]);
                     using var bitmap = icon.ToBitmap();
                     if (bitmap.Width < 16 || bitmap.Height < 16) continue;
-                    using var stream = new MemoryStream();
-                    bitmap.Save(stream, ImageFormat.Png);
-                    return "data:image/png;base64," + Convert.ToBase64String(stream.ToArray());
+                    return SaveBitmapToIconCache(bitmap, cacheKey);
                 }
                 finally { DestroyIcon(handles[0]); }
             }
@@ -277,9 +373,7 @@ public sealed class WindowsSystemBridge
             using var extracted = Icon.ExtractAssociatedIcon(path);
             if (extracted is null) return null;
             using var bitmap = extracted.ToBitmap();
-            using var stream = new MemoryStream();
-            bitmap.Save(stream, ImageFormat.Png);
-            return "data:image/png;base64," + Convert.ToBase64String(stream.ToArray());
+            return SaveBitmapToIconCache(bitmap, cacheKey);
         }
         catch { return null; }
     }
@@ -394,6 +488,11 @@ public sealed class WindowsSystemBridge
                     name.StartsWith("Uninstall", StringComparison.OrdinalIgnoreCase) ||
                     name.StartsWith("Update", StringComparison.OrdinalIgnoreCase) ||
                     name.StartsWith("Setup", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("Readme", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("Documentation", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("Manual", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("Website", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("License", StringComparison.OrdinalIgnoreCase) ||
                     IsHiddenLauncher(name)) return;
 
                 // Collapse shortcuts to the same executable, even when their arguments differ.
@@ -479,7 +578,8 @@ public sealed class WindowsSystemBridge
                         if (entries.Values.Any(value => value.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) continue;
 
                         string id = "uwp-" + Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(appId.ToLowerInvariant())))[..20].ToLowerInvariant();
-                        entries[id] = (name, null, false);
+                        string? uwpIcon = ExtractShellItemIconUrl("shell:AppsFolder\\" + appId, "uwp:" + appId);
+                        entries[id] = (name, uwpIcon, false);
                         launchTargets[id] = "uwp:" + appId;
                     }
                 }
@@ -557,6 +657,8 @@ public sealed class WindowsSystemBridge
 
     [DllImport("user32.dll")]
     private static extern bool EnumWindows(EnumWindowsCallback callback, IntPtr lParam);
+    [DllImport("user32.dll")]
+    private static extern bool EnumChildWindows(IntPtr hWndParent, EnumWindowsCallback callback, IntPtr lParam);
     [DllImport("user32.dll")]
     private static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -784,6 +886,177 @@ public sealed class WindowsSystemBridge
         return true;
     }
 
+    public string GetRunningAppsDeltaJson()
+    {
+        QueueRunningAppsRefresh();
+
+        string dynamicJson;
+        lock (_appCatalogLock)
+        {
+            dynamicJson = JsonSerializer.Serialize(_dynamicRunningApps.Values.Select(d => new
+            {
+                id = d.Id,
+                name = d.Name,
+                icon = d.Icon,
+                taskbarPinned = false,
+                dynamicRunning = true
+            }));
+        }
+
+        string runningJson;
+        lock (_runningAppsCacheLock)
+            runningJson = _runningAppsJsonCache;
+
+        return $"{{\"dynamicApps\":{dynamicJson},\"runningIds\":{runningJson}}}";
+    }
+
+    public string GetLiveAudioBrightnessJson()
+    {
+        var volume = CoreAudioHelper.TryGetMasterVolume(out var vol, out var muted) ? vol : (int?)null;
+        int? brightness;
+        bool brightnessSupported;
+        lock (_brightnessLock)
+        {
+            brightness = _brightnessPercent;
+            brightnessSupported = _brightnessSupported;
+        }
+        return JsonSerializer.Serialize(new
+        {
+            masterVolumePercent = volume,
+            masterMuted = muted,
+            brightnessPercent = brightness,
+            brightnessSupported
+        });
+    }
+
+    public string GetBackgroundAppsJson()
+    {
+        QueueBackgroundAppsRefresh();
+        lock (_backgroundAppsLock)
+            return _backgroundAppsJsonCache;
+    }
+
+    public void RefreshBackgroundApps() => QueueBackgroundAppsRefresh(force: true);
+
+    public bool EndBackgroundProcess(int pid)
+    {
+        if (pid <= 4 || pid == Environment.ProcessId)
+            return false;
+        try
+        {
+            using var proc = Process.GetProcessById(pid);
+            if (IsHiddenLauncher(proc.ProcessName))
+                return false;
+            proc.Kill();
+            QueueBackgroundAppsRefresh(force: true);
+            return true;
+        }
+        catch { return false; }
+    }
+
+    private void QueueBackgroundAppsRefresh(bool force = false)
+    {
+        lock (_backgroundAppsLock)
+        {
+            if (_backgroundAppsRefreshInProgress)
+                return;
+            if (!force && DateTime.UtcNow - _backgroundAppsUpdatedUtc < TimeSpan.FromSeconds(5))
+                return;
+            _backgroundAppsRefreshInProgress = true;
+        }
+
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var currentSession = Process.GetCurrentProcess().SessionId;
+                var currentPid = Environment.ProcessId;
+                var visiblePids = new HashSet<uint>(EnumerateUserOpenWindows(includeMinimized: true).Select(w => w.ProcessId));
+                var byExe = new Dictionary<string, (int Pid, string Name, string? Icon, double MemoryMb)>(StringComparer.OrdinalIgnoreCase);
+
+                foreach (var proc in Process.GetProcesses())
+                {
+                    using (proc)
+                    {
+                        try
+                        {
+                            if (proc.SessionId != currentSession || proc.Id == currentPid || visiblePids.Contains((uint)proc.Id))
+                                continue;
+                            if (IsHiddenLauncher(proc.ProcessName) ||
+                                proc.ProcessName.Equals("WippixDesktopHost", StringComparison.OrdinalIgnoreCase) ||
+                                proc.ProcessName.Equals("msedgewebview2", StringComparison.OrdinalIgnoreCase) ||
+                                proc.ProcessName.Equals("svchost", StringComparison.OrdinalIgnoreCase))
+                                continue;
+
+                            var exePath = TryGetProcessExecutablePath((uint)proc.Id);
+                            if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath) || IsWindowsSystemExecutable(exePath))
+                                continue;
+
+                            var memMb = Math.Round(proc.WorkingSet64 / 1024d / 1024d, 1);
+                            if (byExe.TryGetValue(exePath, out var existing))
+                            {
+                                byExe[exePath] = (existing.Pid, existing.Name, existing.Icon, Math.Round(existing.MemoryMb + memMb, 1));
+                                continue;
+                            }
+
+                            var name = proc.ProcessName;
+                            try
+                            {
+                                var desc = FileVersionInfo.GetVersionInfo(exePath).FileDescription;
+                                if (!string.IsNullOrWhiteSpace(desc)) name = desc.Trim();
+                            }
+                            catch { }
+                            var icon = ExtractIconDataUri(exePath);
+                            byExe[exePath] = (proc.Id, name, icon, memMb);
+                        }
+                        catch { }
+                    }
+                }
+
+                var list = byExe.Values
+                    .OrderByDescending(item => item.MemoryMb)
+                    .Take(32)
+                    .Select(item => new { pid = item.Pid, name = item.Name, icon = item.Icon, memoryMb = item.MemoryMb })
+                    .ToArray();
+
+                lock (_backgroundAppsLock)
+                {
+                    _backgroundAppsJsonCache = JsonSerializer.Serialize(list);
+                    _backgroundAppsUpdatedUtc = DateTime.UtcNow;
+                }
+            }
+            catch { }
+            finally
+            {
+                lock (_backgroundAppsLock)
+                    _backgroundAppsRefreshInProgress = false;
+            }
+        });
+    }
+
+    private static uint ResolveEffectiveWindowProcessId(IntPtr window, uint topPid)
+    {
+        var clsBuilder = new StringBuilder(64);
+        if (GetClassName(window, clsBuilder, clsBuilder.Capacity) > 0 &&
+            clsBuilder.ToString().Equals("ApplicationFrameWindow", StringComparison.Ordinal))
+        {
+            uint childPid = 0;
+            EnumChildWindows(window, (child, _) =>
+            {
+                GetWindowThreadProcessId(child, out uint pid);
+                if (pid != 0 && pid != topPid)
+                {
+                    childPid = pid;
+                    return false;
+                }
+                return true;
+            }, IntPtr.Zero);
+            if (childPid != 0)
+                return childPid;
+        }
+        return topPid;
+    }
+
     private List<(IntPtr Handle, uint ProcessId, string ProcessName, string Title)> EnumerateUserOpenWindows(bool includeMinimized)
     {
         var currentPid = (uint)Environment.ProcessId;
@@ -798,7 +1071,11 @@ public sealed class WindowsSystemBridge
             if (string.IsNullOrWhiteSpace(title))
                 return true;
 
-            GetWindowThreadProcessId(window, out uint processId);
+            GetWindowThreadProcessId(window, out uint topPid);
+            if (topPid == 0 || topPid == currentPid)
+                return true;
+
+            var processId = ResolveEffectiveWindowProcessId(window, topPid);
             if (processId == 0 || processId == currentPid)
                 return true;
 
@@ -812,7 +1089,8 @@ public sealed class WindowsSystemBridge
                     procName.Equals("SearchHost", StringComparison.OrdinalIgnoreCase) ||
                     procName.Equals("StartMenuExperienceHost", StringComparison.OrdinalIgnoreCase) ||
                     procName.Equals("ShellExperienceHost", StringComparison.OrdinalIgnoreCase) ||
-                    procName.Equals("LockApp", StringComparison.OrdinalIgnoreCase))
+                    procName.Equals("LockApp", StringComparison.OrdinalIgnoreCase) ||
+                    procName.Equals("ApplicationFrameHost", StringComparison.OrdinalIgnoreCase))
                     return true;
 
                 results.Add((window, processId, procName, title));

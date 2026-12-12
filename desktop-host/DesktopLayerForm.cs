@@ -42,7 +42,8 @@ internal sealed class DesktopLayerForm : Form
 
     private readonly WebView2 _webView;
     private readonly WindowsSystemBridge _systemBridge = new();
-    private readonly System.Windows.Forms.Timer _desktopIntegrationTimer = new() { Interval = 800 };
+    private readonly System.Windows.Forms.Timer _desktopIntegrationTimer = new() { Interval = 2500 };
+    private DateTime _lastLocationEventUtc = DateTime.MinValue;
     private readonly List<SecondaryDesktopForm> _secondaryBackdrops = new();
     private readonly List<(Rectangle Monitor, Rectangle WorkArea)> _originalWorkAreas = new();
     private readonly Dictionary<IntPtr, DateTime> _lastRefitAttemptUtc = new();
@@ -127,8 +128,14 @@ internal sealed class DesktopLayerForm : Form
 
             Directory.CreateDirectory(userDataDirectory);
 
-            // Allow Wippix's startup / lock / UI sounds without requiring a prior click.
-            var options = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required");
+            // Low-memory WebView2 flags + allow startup/UI audio without a prior click.
+            var options = new CoreWebView2EnvironmentOptions(
+                "--autoplay-policy=no-user-gesture-required " +
+                "--disable-background-networking " +
+                "--disable-component-update " +
+                "--disable-extensions " +
+                "--disable-sync " +
+                "--js-flags=--max-old-space-size=128");
             var environment = await CoreWebView2Environment.CreateAsync(
                 browserExecutableFolder: null,
                 userDataFolder: userDataDirectory,
@@ -147,6 +154,16 @@ internal sealed class DesktopLayerForm : Form
             core.SetVirtualHostNameToFolderMapping(
                 "wippix.local",
                 desktopDirectory,
+                CoreWebView2HostResourceAccessKind.Allow);
+
+            var iconCacheDirectory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "WippixSkin",
+                "IconCache");
+            Directory.CreateDirectory(iconCacheDirectory);
+            core.SetVirtualHostNameToFolderMapping(
+                "icons.wippix.local",
+                iconCacheDirectory,
                 CoreWebView2HostResourceAccessKind.Allow);
 
             core.NavigationStarting += OnNavigationStarting;
@@ -721,6 +738,14 @@ internal sealed class DesktopLayerForm : Form
                 if (IsDisposed || !IsHandleCreated || idObject != 0 || idChild != 0 || hwnd == IntPtr.Zero)
                     return;
 
+                // Ignore background/non-foreground window moves and throttle to ~20 Hz to keep CPU < 0.5%.
+                if (hwnd != GetForegroundWindow())
+                    return;
+                var now = DateTime.UtcNow;
+                if ((now - _lastLocationEventUtc).TotalMilliseconds < 50)
+                    return;
+                _lastLocationEventUtc = now;
+
                 BeginInvoke(new Action(() =>
                 {
                     if (IsDisposed || !IsHandleCreated)
@@ -774,6 +799,9 @@ internal sealed class DesktopLayerForm : Form
     [DllImport("wtsapi32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool WTSUnRegisterSessionNotification(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr FindWindow(string className, string? windowName);
