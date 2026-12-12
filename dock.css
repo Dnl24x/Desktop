@@ -12,26 +12,25 @@
   gap: 8px;
   width: max-content;
   max-width: calc(100vw - 24px);
-  min-height: 76px;
-  padding: 10px 16px;
+  min-height: 74px;
+  padding: 9px 15px;
   overflow: visible !important;
   isolation: isolate;
-  border: 1px solid rgba(255, 255, 255, .44) !important;
-  border-radius: 30px;
+  border: 1px solid rgba(255, 255, 255, .42) !important;
+  border-radius: 28px;
   background:
-    radial-gradient(120% 180% at 16% -45%, rgba(255,255,255,.36), transparent 50%),
-    radial-gradient(100% 150% at 86% 140%, rgba(125,200,255,.18), transparent 58%),
-    linear-gradient(160deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,.04) 46%, rgba(160,210,255,.11) 100%),
-    rgba(14, 22, 38, .24) !important;
+    radial-gradient(120% 170% at 14% -40%, rgba(255,255,255,.22), transparent 52%),
+    linear-gradient(155deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,.02) 48%, rgba(145,205,255,.06) 100%),
+    rgba(14, 24, 42, .16) !important;
   box-shadow:
-    0 26px 64px rgba(0,0,0,.46),
-    0 6px 18px rgba(0,0,0,.22),
-    inset 0 1.6px 0 rgba(255,255,255,.76),
-    inset 0 -1.2px 0 rgba(255,255,255,.20),
-    inset 1.2px 0 0 rgba(255,255,255,.26),
-    inset -1.2px 0 0 rgba(180,224,255,.22) !important;
-  -webkit-backdrop-filter: blur(36px) saturate(230%) brightness(1.06) contrast(1.06) !important;
-  backdrop-filter: blur(36px) saturate(230%) brightness(1.06) contrast(1.06) !important;
+    0 24px 60px rgba(0,0,0,.38),
+    0 4px 14px rgba(0,0,0,.18),
+    inset 0 1.4px 0 rgba(255,255,255,.70),
+    inset 0 -1px 0 rgba(0,0,0,.18),
+    inset 1px 0 0 rgba(255,255,255,.20),
+    inset -1px 0 0 rgba(175,220,255,.18) !important;
+  -webkit-backdrop-filter: blur(4px) saturate(165%) contrast(1.06) !important;
+  backdrop-filter: blur(4px) saturate(165%) contrast(1.06) !important;
 }
 
 .desktop-shell .dock > canvas.comet-optical-glass {
@@ -676,26 +675,27 @@ body.reduce-motion .desktop-shell .dock .dock-app {
 .windows-app-library-label{font-size:10px}
 
 
-/* Clean floating macOS Liquid Glass dock icons (no harsh square outlines, crisp aspect ratio) */
+/* Clean floating macOS dock icons — ZERO double rings, crisp aspect ratio */
 .desktop-shell .dock .windows-app-art,
 .desktop-shell .dock .wippix-icon {
   width: 48px !important;
   height: 48px !important;
-  border-radius: 14px !important;
-  background: linear-gradient(155deg, rgba(255,255,255,.16), rgba(255,255,255,.04)) !important;
-  border: 1px solid rgba(255,255,255,.22) !important;
-  box-shadow: 0 8px 18px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.45) !important;
+  border-radius: 13px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
   display: grid !important;
   place-items: center !important;
-  overflow: hidden !important;
+  overflow: visible !important;
 }
 
 .desktop-shell .dock .dock-app-icon,
 .desktop-shell .dock .windows-app-art img {
-  width: 36px !important;
-  height: 36px !important;
-  max-width: 36px !important;
-  max-height: 36px !important;
+  width: 42px !important;
+  height: 42px !important;
+  max-width: 42px !important;
+  max-height: 42px !important;
   object-fit: contain !important;
-  filter: drop-shadow(0 3px 6px rgba(0,0,0,.32));
+  border-radius: 10px !important;
+  filter: drop-shadow(0 5px 10px rgba(0,0,0,.38));
 }

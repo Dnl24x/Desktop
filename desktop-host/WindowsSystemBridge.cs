@@ -261,7 +261,7 @@ public sealed class WindowsSystemBridge
             full.StartsWith(sysWow, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool IsWindowsInternalBackgroundProcess(string processName, string exePath)
+    private static bool IsWindowsInternalBackgroundProcess(string processName, string exePath, string? description = null)
     {
         var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         var full = Path.GetFullPath(exePath);
@@ -269,35 +269,60 @@ public sealed class WindowsSystemBridge
             full.StartsWith(windows.TrimEnd('\\') + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             return true;
 
-        if (full.Contains("\\WindowsApps\\Microsoft.", StringComparison.OrdinalIgnoreCase) ||
-            full.Contains("\\WindowsApps\\MicrosoftWindows.", StringComparison.OrdinalIgnoreCase) ||
-            full.Contains("\\ProgramData\\Microsoft\\Windows Defender\\", StringComparison.OrdinalIgnoreCase))
-            return true;
+        // Exclude Windows Store system packages, shared OS tools, and hardware/GPU driver suites (AMD/Radeon, NVIDIA, Intel, Realtek, peripherals)
+        string[] blockedPathFragments =
+        {
+            "\\WindowsApps\\Microsoft.",
+            "\\WindowsApps\\MicrosoftWindows.",
+            "\\ProgramData\\Microsoft\\Windows Defender\\",
+            "\\Common Files\\microsoft shared\\",
+            "\\Common Files\\Microsoft Shared\\",
+            "\\Program Files\\AMD\\",
+            "\\Program Files (x86)\\AMD\\",
+            "\\Program Files\\ATI Technologies\\",
+            "\\Program Files\\NVIDIA Corporation\\",
+            "\\Program Files (x86)\\NVIDIA Corporation\\",
+            "\\Program Files\\Intel\\",
+            "\\Program Files\\Realtek\\",
+            "\\Program Files\\WindowsApps\\AdvancedMicroDevices",
+            "\\AMD\\CNext\\",
+            "\\RadeonSoftware\\"
+        };
+        foreach (var frag in blockedPathFragments)
+        {
+            if (full.Contains(frag, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
 
         var p = (processName ?? string.Empty).Trim();
+        var d = (description ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(p)) return true;
+
+        string[] blockedKeywords =
+        {
+            "Radeon", "AMD Software", "AMDRSServ", "RadeonSoftware", "cncmd", "atiesrxx", "atieclxx",
+            "GraphicsCardEngine", "GameInput", "PushNotification", "Touch Keyboard", "TabTip",
+            "crash-reporter", "crashreporter", "crashpad", "CrashHandler",
+            "language_server", "RuntimeBroker", "ApplicationFrameHost",
+            "StartMenu", "ShellExperience", "TextInput", "SearchHost", "SearchApp", "SearchIndexer",
+            "WidgetService", "Widgets", "PhoneExperience", "CrossDevice", "SecurityHealth", "LockApp",
+            "MsEdgeWebView", "WebView2", "ctfmon", "WmiPrvSE", "svchost", "NVDisplay", "nvcontainer",
+            "igfx", "IntelGraphics", "Realtek", "Nahimic", "AudioService", "UpdateHelper"
+        };
+        foreach (var kw in blockedKeywords)
+        {
+            if (p.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrWhiteSpace(d) && d.Contains(kw, StringComparison.OrdinalIgnoreCase)))
+                return true;
+        }
+
         if (p.EndsWith("Host", StringComparison.OrdinalIgnoreCase) ||
             p.EndsWith("Broker", StringComparison.OrdinalIgnoreCase) ||
             p.EndsWith("Service", StringComparison.OrdinalIgnoreCase) ||
+            p.EndsWith("Proxy", StringComparison.OrdinalIgnoreCase) ||
             p.EndsWith(".Root", StringComparison.OrdinalIgnoreCase) ||
-            p.StartsWith("language_server", StringComparison.OrdinalIgnoreCase) ||
-            p.StartsWith("crashpad", StringComparison.OrdinalIgnoreCase) ||
-            p.StartsWith("Search", StringComparison.OrdinalIgnoreCase) ||
-            p.StartsWith("StartMenu", StringComparison.OrdinalIgnoreCase) ||
-            p.StartsWith("ShellExperience", StringComparison.OrdinalIgnoreCase) ||
-            p.StartsWith("TextInput", StringComparison.OrdinalIgnoreCase) ||
-            p.StartsWith("Widget", StringComparison.OrdinalIgnoreCase) ||
-            p.StartsWith("PhoneExperience", StringComparison.OrdinalIgnoreCase) ||
-            p.StartsWith("CrossDevice", StringComparison.OrdinalIgnoreCase) ||
-            p.StartsWith("SecurityHealth", StringComparison.OrdinalIgnoreCase) ||
-            p.StartsWith("LockApp", StringComparison.OrdinalIgnoreCase) ||
-            p.StartsWith("MsEdgeWebView", StringComparison.OrdinalIgnoreCase) ||
-            p.StartsWith("WebView", StringComparison.OrdinalIgnoreCase) ||
-            p.Equals("RuntimeBroker", StringComparison.OrdinalIgnoreCase) ||
-            p.Equals("ApplicationFrameHost", StringComparison.OrdinalIgnoreCase) ||
-            p.Equals("ctfmon", StringComparison.OrdinalIgnoreCase) ||
-            p.Equals("WmiPrvSE", StringComparison.OrdinalIgnoreCase) ||
-            p.Equals("svchost", StringComparison.OrdinalIgnoreCase))
+            d.Contains("Host Service", StringComparison.OrdinalIgnoreCase) ||
+            d.Contains("Host Application", StringComparison.OrdinalIgnoreCase))
             return true;
 
         return false;
@@ -1125,6 +1150,8 @@ public sealed class WindowsSystemBridge
                                 if (!string.IsNullOrWhiteSpace(desc)) name = desc.Trim();
                             }
                             catch { }
+                            if (IsWindowsInternalBackgroundProcess(proc.ProcessName, exePath, name))
+                                continue;
                             var icon = ExtractIconDataUri(exePath);
                             byExe[exePath] = (proc.Id, name, icon, memMb);
                         }

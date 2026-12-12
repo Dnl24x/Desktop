@@ -584,6 +584,11 @@
     spotBtn.addEventListener("click", e => { e.stopPropagation(); openSpotlight(); });
 
     rightCluster.prepend(mediaPill, statsPill, clipBtn, shotBtn, spotBtn);
+    if (typeof window.installWippixOpticalGlass === "function") {
+      [mediaPill, statsPill, clipBtn, shotBtn, spotBtn].forEach(el => {
+        try { window.installWippixOpticalGlass(el); } catch {}
+      });
+    }
 
     async function refreshStatsAndMedia() {
       if (document.hidden) return;

@@ -539,6 +539,9 @@
 
   const dockSurface=document.querySelector(".dock");
   if(dockSurface) installOpticalGlass(dockSurface);
+  const bgAppsSurface=document.getElementById("backgroundAppsPanel");
+  if(bgAppsSurface) installOpticalGlass(bgAppsSurface);
+  window.installWippixOpticalGlass = installOpticalGlass;
   // Desktop icons use CSS glass styling; per-icon WebGL contexts exhausted
   // WebView2's graphics resources on icon-heavy desktops.
   const installWindowMaterials=()=>{

@@ -444,27 +444,136 @@ body.wippix-night-shift::after {
   transform: translateY(-1px);
 }
 
-/* High-legibility frosted Liquid Glass for Background Apps panel (prevents Widgets bleed-through) */
+/* Optical Liquid Glass for Background Apps panel (refraction + crisp legibility) */
 #backgroundAppsPanel.background-apps-panel {
+  position: fixed !important;
+  isolation: isolate !important;
+  overflow: hidden !important;
   z-index: 12050 !important;
   background:
-    radial-gradient(120% 150% at 14% -20%, rgba(255, 255, 255, 0.18), transparent 54%),
-    rgba(10, 16, 28, 0.88) !important;
-  border: 1px solid rgba(255, 255, 255, 0.24) !important;
-  box-shadow: 0 28px 68px rgba(0, 0, 0, 0.56), inset 0 1.2px 0 rgba(255, 255, 255, 0.42) !important;
-  -webkit-backdrop-filter: blur(34px) saturate(185%) !important;
-  backdrop-filter: blur(34px) saturate(185%) !important;
+    radial-gradient(120% 150% at 14% -20%, rgba(255, 255, 255, 0.20), transparent 52%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.02) 48%, rgba(145, 205, 255, 0.06)),
+    rgba(10, 16, 28, 0.68) !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  box-shadow: 0 28px 68px rgba(0, 0, 0, 0.54), inset 0 1.4px 0 rgba(255, 255, 255, 0.56), inset 0 -1px 0 rgba(0, 0, 0, 0.22) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(185%) contrast(1.06) !important;
+  backdrop-filter: blur(14px) saturate(185%) contrast(1.06) !important;
+}
+
+#backgroundAppsPanel > canvas.comet-optical-glass {
+  position: absolute !important;
+  inset: 0;
+  z-index: 0 !important;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+#backgroundAppsPanel > :not(canvas.comet-optical-glass) {
+  position: relative;
+  z-index: 1;
 }
 
 body.theme-light #backgroundAppsPanel.background-apps-panel {
-  background: rgba(246, 249, 255, 0.92) !important;
+  background: rgba(246, 249, 255, 0.88) !important;
   border-color: rgba(15, 23, 42, 0.16) !important;
 }
 
-/* Always hide demo Lock Screen notification clutter cleanly */
+/* Lock Screen: clean solid Apple macOS 27 clock, un-squished profile pill, no demo notification stack */
 #lockScreen #lockNotifications,
-#lockScreen #lockWidgets {
+#lockScreen .lock-notifications,
+#lockScreen #lockWidgets,
+#lockScreen .lock-widgets {
   display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+#lockScreen .lock-time {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  -webkit-text-stroke: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Manrope", sans-serif !important;
+  font-size: clamp(78px, 12vw, 132px) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.04em !important;
+  line-height: 1 !important;
+  text-shadow: 0 10px 38px rgba(0, 0, 0, 0.36) !important;
+}
+
+#lockScreen .lock-account-area {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+#lockScreen #lockAccountButton.lock-account {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 12px !important;
+  width: auto !important;
+  min-width: 196px !important;
+  max-width: none !important;
+  height: 58px !important;
+  padding: 6px 22px 6px 7px !important;
+  border-radius: 999px !important;
+  background:
+    radial-gradient(120% 170% at 14% -35%, rgba(255, 255, 255, 0.24), transparent 54%),
+    rgba(12, 20, 36, 0.26) !important;
+  border: 1px solid rgba(255, 255, 255, 0.42) !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.40), inset 0 1.4px 0 rgba(255, 255, 255, 0.68) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(175%) contrast(1.06) !important;
+  backdrop-filter: blur(8px) saturate(175%) contrast(1.06) !important;
+}
+
+#lockScreen #lockAvatar.lock-avatar {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  flex: 0 0 44px !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.6) !important;
+  overflow: hidden !important;
+}
+
+#lockScreen .lock-account-copy {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  text-align: left !important;
+  gap: 2px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
+
+#lockScreen .lock-account-copy strong {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: #ffffff !important;
+}
+
+#lockScreen .lock-account-copy small {
+  font-size: 11.5px !important;
+  color: rgba(235, 244, 255, 0.78) !important;
+}
+
+#lockScreen #lockAccountMenuToggle.lock-account-switch {
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 50% !important;
+  border: 1px solid rgba(255, 255, 255, 0.4) !important;
+  background: rgba(12, 20, 36, 0.26) !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32), inset 0 1.3px 0 rgba(255, 255, 255, 0.62) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(175%) !important;
+  backdrop-filter: blur(8px) saturate(175%) !important;
 }
 
 @keyframes wippixFadeIn {
