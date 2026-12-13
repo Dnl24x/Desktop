@@ -978,3 +978,182 @@ body.wippix-eco-mode .dock > canvas.comet-optical-glass {
   -webkit-backdrop-filter: blur(14px) saturate(190%) contrast(1.04) !important;
   backdrop-filter: blur(14px) saturate(190%) contrast(1.04) !important;
 }
+
+
+/* =========================================================================
+ * Authentic macOS 27 UI Kit Refinements (ported from Figma Examples 4440:8155 & 4440:8157)
+ * ========================================================================= */
+
+/* 1. macOS 27 Borderless Transparent Top Menu Bar (34px tall, crisp SF Pro 13px) */
+.topbar {
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 36px !important;
+  padding: 4px 14px !important;
+  gap: 8px !important;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0.04) 100%) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.topbar .top-cluster {
+  gap: 4px !important;
+  align-items: center !important;
+}
+
+/* Strip chunky pill boxes off native menu bar items so they sit cleanly on the bar like macOS 27 */
+.topbar .top-island,
+.topbar .brand-island,
+.topbar .date-island,
+.topbar .network-status-island,
+.topbar .control-trigger,
+.topbar .settings-island,
+.topbar .wippix-ai-trigger,
+.topbar .wippix-shell-controls {
+  min-height: 26px !important;
+  height: 26px !important;
+  padding: 0 9px !important;
+  border-radius: 6px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: rgba(255, 255, 255, 0.96) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Manrope", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 590 !important;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.42) !important;
+}
+
+.topbar .top-island:hover,
+.topbar .brand-island:hover,
+.topbar .control-trigger:hover,
+.topbar .settings-island:hover,
+.topbar .wippix-ai-trigger:hover,
+.topbar .desktop-menu-trigger:hover,
+.topbar .desktop-menu-trigger[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.18) !important;
+  border-radius: 6px !important;
+}
+
+.topbar .brand-island {
+  font-weight: 800 !important;
+  gap: 6px !important;
+}
+
+.topbar .desktop-menu-bar {
+  gap: 2px !important;
+}
+
+.topbar .desktop-menu-trigger {
+  height: 26px !important;
+  padding: 0 9px !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Manrope", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 590 !important;
+  color: rgba(255, 255, 255, 0.96) !important;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.42) !important;
+  border-radius: 6px !important;
+}
+
+/* Keep the desktop utility controls (Now Playing, Stats, Clipboard, Screenshot, Spotlight) sleek on the bar */
+.topbar .wippix-bar-stats,
+.topbar .wippix-bar-media,
+.topbar .wippix-bar-util-btn {
+  height: 26px !important;
+  padding: 0 8px !important;
+  border-radius: 6px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: rgba(255, 255, 255, 0.96) !important;
+  font-size: 12.5px !important;
+  font-weight: 590 !important;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.42) !important;
+}
+
+.topbar .wippix-bar-util-btn {
+  width: 26px !important;
+  padding: 0 !important;
+}
+
+.topbar .wippix-bar-stats:hover,
+.topbar .wippix-bar-media:hover,
+.topbar .wippix-bar-util-btn:hover {
+  background: rgba(255, 255, 255, 0.18) !important;
+  transform: none !important;
+}
+
+.topbar .wippix-bar-stats > canvas.comet-optical-glass,
+.topbar .wippix-bar-media > canvas.comet-optical-glass,
+.topbar .wippix-bar-util-btn > canvas.comet-optical-glass {
+  display: none !important;
+}
+
+/* Adjust desktop-shell top padding to match sleek 36px macOS 27 Menu Bar */
+.desktop-shell {
+  padding-top: 46px !important;
+}
+
+/* 2. macOS 27 Menus & Context Menus (12px radius, 24px rows, #0A84FF Apple Blue hover) */
+#cometSystemMenu.comet-system-menu,
+.desktop-menu-dropdown,
+.wippix-item-menu {
+  border-radius: 14px !important;
+  padding: 6px !important;
+  min-width: 226px !important;
+}
+
+#cometSystemMenu button[role="menuitem"],
+.desktop-menu-dropdown button,
+.wippix-item-menu button {
+  min-height: 26px !important;
+  padding: 4px 10px !important;
+  border-radius: 7px !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Manrope", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+
+#cometSystemMenu button[role="menuitem"]:hover,
+.desktop-menu-dropdown button:hover,
+.wippix-item-menu button:hover {
+  background: #0a84ff !important;
+  color: #ffffff !important;
+}
+
+/* 3. macOS 27 Notification Cards (exact 344px width, 20px radius, 32px icon, 13px SF Pro) */
+#lockScreen #lockNotifications,
+#lockScreen .lock-notifications {
+  width: min(356px, 90vw) !important;
+  max-width: 356px !important;
+}
+
+#lockScreen .lock-notification {
+  border-radius: 20px !important;
+  padding: 12px 14px 12px 10px !important;
+  gap: 10px !important;
+}
+
+#lockScreen .notification-app-icon {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  border-radius: 8px !important;
+}
+
+#lockScreen .lock-notification-meta strong {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+}
+
+#lockScreen .lock-notification-content p {
+  font-size: 13px !important;
+  line-height: 16px !important;
+  letter-spacing: -0.008em !important;
+}
