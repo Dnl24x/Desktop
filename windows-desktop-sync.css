@@ -685,20 +685,25 @@ body.wippix-eco-mode .dock > canvas.comet-optical-glass {
   align-items: center !important;
 }
 
-/* Strip chunky pill boxes off native menu bar items so they sit cleanly on the bar like macOS 27 */
+/* Strip ALL chunky square/pill boxes off top menu bar items so it sits completely seamless like macOS 27 */
 .topbar .top-island,
+.topbar .liquid-surface,
 .topbar .brand-island,
 .topbar .date-island,
 .topbar .network-status-island,
 .topbar .control-trigger,
 .topbar .settings-island,
 .topbar .wippix-ai-trigger,
-.topbar .wippix-shell-controls {
+.topbar .wippix-shell-controls,
+.topbar .notification-centre-trigger,
+.topbar .evolution-workspace-trigger,
+.topbar button {
   min-height: 26px !important;
   height: 26px !important;
-  padding: 0 9px !important;
-  border-radius: 6px !important;
+  padding: 0 8px !important;
+  border-radius: 999px !important;
   border: 0 !important;
+  outline: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
   -webkit-backdrop-filter: none !important;
@@ -710,15 +715,24 @@ body.wippix-eco-mode .dock > canvas.comet-optical-glass {
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.42) !important;
 }
 
+.topbar .top-island::before,
+.topbar .top-island::after,
+.topbar .liquid-surface::before,
+.topbar .liquid-surface::after {
+  display: none !important;
+  content: none !important;
+}
+
 .topbar .top-island:hover,
 .topbar .brand-island:hover,
 .topbar .control-trigger:hover,
 .topbar .settings-island:hover,
 .topbar .wippix-ai-trigger:hover,
 .topbar .desktop-menu-trigger:hover,
-.topbar .desktop-menu-trigger[aria-expanded="true"] {
-  background: rgba(255, 255, 255, 0.18) !important;
-  border-radius: 6px !important;
+.topbar .desktop-menu-trigger[aria-expanded="true"],
+.topbar .notification-centre-trigger:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border-radius: 999px !important;
 }
 
 .topbar .brand-island {
