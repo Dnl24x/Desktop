@@ -790,42 +790,155 @@
    * Settings -> Desktop & Dock: 1-Click "Re-sync from Windows 11" + Time-of-Day
    * ========================================================================= */
   function injectMigrationSettingsCard() {
-    const container = $("#settingsPersonalisation, #settingsDesktopPanel, .settings-panel, #systemPreferencesBody");
+    // 1. Appearance tab: visual Dark Glass / Light Glass mini-desktop preview cards
+    const appearancePanel = $('[data-settings-panel="appearance"]');
+    if (appearancePanel && !$("#wippixThemePreviewCard")) {
+      const themeCard = document.createElement("section");
+      themeCard.id = "wippixThemePreviewCard";
+      themeCard.className = "wippix-settings-visual-card";
+      const isLight = document.body.classList.contains("theme-light");
+      themeCard.innerHTML = `
+        <div class="wippix-sv-head"><strong>Appearance</strong><small>Choose how Wippix Liquid Glass looks across your desktop</small></div>
+        <div class="wippix-sv-grid is-two">
+          <button type="button" class="wippix-sv-option${!isLight ? " is-active" : ""}" data-sv-theme="dark">
+            <span class="wippix-sv-thumb is-dark"><i></i><b></b><em></em></span>
+            <strong>Dark Glass</strong>
+            <small>Deep obsidian refraction</small>
+          </button>
+          <button type="button" class="wippix-sv-option${isLight ? " is-active" : ""}" data-sv-theme="light">
+            <span class="wippix-sv-thumb is-light"><i></i><b></b><em></em></span>
+            <strong>Light Glass</strong>
+            <small>Bright frosted clarity</small>
+          </button>
+        </div>
+      `;
+      themeCard.addEventListener("click", e => {
+        const next = e.target.closest("[data-sv-theme]")?.dataset.svTheme;
+        if (!next) return;
+        document.body.classList.toggle("theme-light", next === "light");
+        try {
+          const s = JSON.parse(localStorage.getItem(SETUP_KEY) || "{}");
+          s.theme = next;
+          localStorage.setItem(SETUP_KEY, JSON.stringify(s));
+        } catch {}
+        themeCard.querySelectorAll("[data-sv-theme]").forEach(b => b.classList.toggle("is-active", b.dataset.svTheme === next));
+      });
+      appearancePanel.prepend(themeCard);
+    }
+
+    // 2. Lock Screen tab: embedded live Lock Screen preview + Clock Style / Font / Size chips
+    const lockPanel = $('[data-settings-panel="lock"]');
+    if (lockPanel && !$("#wippixInlineLockStudio")) {
+      ensureLiquidGlassTextFilters();
+      const prefs = loadLockClockPrefs();
+      const lockCard = document.createElement("section");
+      lockCard.id = "wippixInlineLockStudio";
+      lockCard.className = "wippix-settings-visual-card";
+      lockCard.innerHTML = `
+        <div class="wippix-sv-head"><strong>Lock Screen Preview</strong><small>Live macOS 27 Liquid Glass clock preview</small></div>
+        <div class="wippix-lock-studio-preview" id="wippixSettingsLockPreview">
+          <div class="wippix-lock-studio-date"></div>
+          <div class="wippix-lock-studio-time"></div>
+        </div>
+        <div class="wippix-lock-studio-row"><span>Clock Style</span>
+          <div class="wippix-lock-studio-chips">
+            <button type="button" data-cl-look="liquid-glass">Liquid Glass</button>
+            <button type="button" data-cl-look="frosted">Frosted</button>
+            <button type="button" data-cl-look="serif">Serif Glass</button>
+            <button type="button" data-cl-look="solid">Solid</button>
+          </div>
+        </div>
+        <div class="wippix-lock-studio-row"><span>Font</span>
+          <div class="wippix-lock-studio-chips">
+            <button type="button" data-cl-font="outfit">Display</button>
+            <button type="button" data-cl-font="serif">Serif</button>
+            <button type="button" data-cl-font="condensed">Condensed</button>
+            <button type="button" data-cl-font="mono">Mono</button>
+          </div>
+        </div>
+        <div class="wippix-lock-studio-row"><span>Size</span>
+          <div class="wippix-lock-studio-chips is-three">
+            <button type="button" data-cl-size="small">Small</button>
+            <button type="button" data-cl-size="medium">Medium</button>
+            <button type="button" data-cl-size="large">Large</button>
+          </div>
+        </div>
+      `;
+      const prev = lockCard.querySelector("#wippixSettingsLockPreview");
+      const wp = localStorage.getItem(PHOTO_KEY);
+      if (wp && prev) prev.style.backgroundImage = `url('${wp}')`;
+      const now = new Date();
+      lockCard.querySelector(".wippix-lock-studio-date").textContent = now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+      lockCard.querySelector(".wippix-lock-studio-time").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+
+      const syncInline = () => {
+        applyLockClockPrefs(prefs, prev);
+        lockCard.querySelectorAll("[data-cl-look]").forEach(b => b.classList.toggle("is-active", b.dataset.clLook === prefs.look));
+        lockCard.querySelectorAll("[data-cl-font]").forEach(b => b.classList.toggle("is-active", b.dataset.clFont === prefs.font));
+        lockCard.querySelectorAll("[data-cl-size]").forEach(b => b.classList.toggle("is-active", b.dataset.clSize === prefs.size));
+      };
+      syncInline();
+
+      lockCard.addEventListener("click", e => {
+        const look = e.target.closest("[data-cl-look]")?.dataset.clLook;
+        const font = e.target.closest("[data-cl-font]")?.dataset.clFont;
+        const size = e.target.closest("[data-cl-size]")?.dataset.clSize;
+        if (!look && !font && !size) return;
+        if (look) prefs.look = look;
+        if (font) prefs.font = font;
+        if (size) prefs.size = size;
+        try { localStorage.setItem(LOCK_CLOCK_KEY, JSON.stringify(prefs)); } catch {}
+        applyLockClockPrefs(prefs);
+        syncInline();
+      });
+      lockPanel.prepend(lockCard);
+    }
+
+    // 3. Desktop & Dock tab: visual Desktop Icon Placement cards + Windows 11 Migration
+    const container = $('[data-settings-panel="desktop"]') || $("#settingsPersonalisation, #settingsDesktopPanel, .settings-panel, #systemPreferencesBody");
     if (!container || $("#wippixWin11MigrationCard")) return;
 
     const card = document.createElement("section");
     card.id = "wippixWin11MigrationCard";
-    card.className = "wippix-win11-sync-card";
+    card.className = "wippix-settings-visual-card";
     const todChecked = localStorage.getItem(TOD_KEY) !== "off" ? "checked" : "";
     const curPlacement = getIconPlacement();
     card.innerHTML = `
-      <h4>Windows 11 Migration &amp; Desktop Icons</h4>
-      <p id="wippixWin11MigrationSummary">Mirrors your Windows 11 Desktop shortcuts, pinned Taskbar apps, wallpaper, accent colour, theme, and profile picture.</p>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-        <span style="font-size:12px;font-weight:600;">Desktop icon placement</span>
-        <div class="wippix-placement-group" role="group" aria-label="Desktop icon placement" style="display:inline-flex;gap:4px;">
-          <button type="button" class="wippix-win11-sync-btn${curPlacement === "left" ? "" : " secondary"}" data-icon-place="left">Left</button>
-          <button type="button" class="wippix-win11-sync-btn${curPlacement === "right" ? "" : " secondary"}" data-icon-place="right">Right</button>
-          <button type="button" class="wippix-win11-sync-btn${curPlacement === "hidden" ? "" : " secondary"}" data-icon-place="hidden">Hidden</button>
-        </div>
+      <div class="wippix-sv-head"><strong>Desktop Icons &amp; Windows 11 Sync</strong><small>Choose where your Windows Desktop shortcuts appear and keep them in sync</small></div>
+      <div class="wippix-sv-grid is-three" role="group" aria-label="Desktop icon placement">
+        <button type="button" class="wippix-sv-option${curPlacement === "left" ? " is-active" : ""}" data-icon-place="left">
+          <span class="wippix-sv-thumb is-icons-left"><i></i><b></b><em></em></span>
+          <strong>Left Side</strong>
+          <small>Windows style</small>
+        </button>
+        <button type="button" class="wippix-sv-option${curPlacement === "right" ? " is-active" : ""}" data-icon-place="right">
+          <span class="wippix-sv-thumb is-icons-right"><i></i><b></b><em></em></span>
+          <strong>Right Side</strong>
+          <small>macOS style</small>
+        </button>
+        <button type="button" class="wippix-sv-option${curPlacement === "hidden" ? " is-active" : ""}" data-icon-place="hidden">
+          <span class="wippix-sv-thumb is-icons-hidden"><i></i><em></em></span>
+          <strong>Hidden</strong>
+          <small>Clean wallpaper</small>
+        </button>
       </div>
       <div class="wippix-win11-sync-actions">
         <button type="button" class="wippix-win11-sync-btn" id="wippixResyncWin11Btn">Re-sync from Windows 11</button>
-        <button type="button" class="wippix-win11-sync-btn secondary" id="wippixLockCustomizeOpen">Customize Lock Screen…</button>
         <button type="button" class="wippix-win11-sync-btn secondary" id="wippixResetIconPosBtn">Auto-arrange icons</button>
+        <button type="button" class="wippix-win11-sync-btn secondary" id="wippixLockCustomizeOpen">Lock Screen Studio…</button>
       </div>
-      <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;margin-top:2px;">
+      <label class="wippix-sv-toggle-row">
+        <span><strong>Dynamic Time-of-Day tinting</strong><small>Subtle atmospheric wallpaper lighting from dawn to night</small></span>
         <input type="checkbox" id="wippixTodToggle" ${todChecked}>
-        <span>Dynamic Time-of-Day wallpaper tinting</span>
       </label>
-      <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;margin-top:2px;">
+      <label class="wippix-sv-toggle-row">
+        <span><strong>Show home screen text</strong><small>Display custom headline text over your wallpaper (off by default)</small></span>
         <input type="checkbox" id="wippixHeroTextToggle" ${localStorage.getItem(HERO_TEXT_KEY) === "on" ? "checked" : ""}>
-        <span>Show home screen text (off by default)</span>
       </label>
-      <input type="text" id="wippixHeroTextInput" maxlength="32" placeholder="Home screen text (e.g. Welcome)" value="${escapeHtml(localStorage.getItem(HERO_TITLE_KEY) || "Welcome")}" style="padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.25);color:inherit;font:inherit;font-size:12px;" ${localStorage.getItem(HERO_TEXT_KEY) === "on" ? "" : "hidden"}>
-      <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;margin-top:2px;">
+      <input type="text" id="wippixHeroTextInput" maxlength="32" placeholder="Home screen text (e.g. Welcome)" value="${escapeHtml(localStorage.getItem(HERO_TITLE_KEY) || "Welcome")}" style="padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.25);color:inherit;font:inherit;font-size:12.5px;" ${localStorage.getItem(HERO_TEXT_KEY) === "on" ? "" : "hidden"}>
+      <label class="wippix-sv-toggle-row">
+        <span><strong>Low-End / Eco performance mode</strong><small>Lighter blur and lower GPU usage for laptops and older PCs</small></span>
         <input type="checkbox" id="wippixEcoToggle" ${document.body.classList.contains("wippix-eco-mode") ? "checked" : ""}>
-        <span>Low-End / Eco performance mode (lighter blur &amp; lower GPU use)</span>
       </label>
     `;
 
@@ -834,7 +947,7 @@
         const next = btn.dataset.iconPlace;
         setIconPlacement(next, true);
         card.querySelectorAll("[data-icon-place]").forEach(b => {
-          b.classList.toggle("secondary", b.dataset.iconPlace !== next);
+          b.classList.toggle("is-active", b.dataset.iconPlace === next);
         });
         toast(next === "hidden" ? "Desktop icons hidden." : `Desktop icons placed on the ${next}.`);
       });

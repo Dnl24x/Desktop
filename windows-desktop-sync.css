@@ -994,3 +994,307 @@ body.wippix-eco-mode .dock > canvas.comet-optical-glass {
   flex-shrink: 0 !important;
   accent-color: #0a84ff !important;
 }
+
+
+/* =========================================================================
+ * Reworked macOS 27 Liquid Glass Widgets Sidebar (#widgetSidebar)
+ * ========================================================================= */
+#widgetSidebar.widget-sidebar {
+  border-radius: 26px !important;
+  padding: 18px 16px 16px !important;
+  background: var(--lg27-bg-readable) !important;
+  border: 1px solid var(--lg27-border) !important;
+  box-shadow: var(--lg27-panel-shadow) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(190%) !important;
+  backdrop-filter: blur(26px) saturate(190%) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+}
+
+/* Replace cramped overlapping analog clock with a clean macOS 27 Digital Clock & Weather hero card */
+#widgetSidebar .analog-clock {
+  display: none !important;
+}
+
+#widgetSidebar .clock-widget {
+  padding: 16px 18px !important;
+  border-radius: 20px !important;
+  background:
+    radial-gradient(120% 160% at 15% -25%, rgba(255, 255, 255, 0.20), transparent 55%),
+    rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 6px !important;
+}
+
+#widgetSidebar .clock-meta {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: rgba(232, 242, 255, 0.80) !important;
+}
+
+#widgetSidebar .digital-time {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Outfit", sans-serif !important;
+  font-size: 42px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+  line-height: 1.05 !important;
+  font-variant-numeric: tabular-nums !important;
+  color: #ffffff !important;
+}
+
+/* Clean widget tray cards */
+#widgetSidebar .tray-card {
+  padding: 11px 13px !important;
+  border-radius: 16px !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+  transition: transform 0.2s var(--wippix-spring), background 0.16s ease, border-color 0.16s ease !important;
+}
+
+#widgetSidebar .tray-card:hover {
+  transform: translateY(-2px) !important;
+  background: rgba(var(--wippix-accent-rgb), 0.22) !important;
+  border-color: rgba(var(--wippix-accent-rgb), 0.45) !important;
+}
+
+#widgetSidebar .tray-icon {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 10px !important;
+  background: linear-gradient(145deg, rgba(10, 132, 255, 0.34), rgba(175, 82, 222, 0.26)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  display: grid !important;
+  place-items: center !important;
+  color: #ffffff !important;
+}
+
+/* Tidy widget layout toolbar buttons */
+#widgetSidebar .widget-studio-toolbar,
+#widgetSidebar .widget-studio-actions {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  align-items: center !important;
+}
+
+#widgetSidebar .widget-studio-toolbar button,
+#widgetSidebar .widget-studio-toolbar select {
+  height: 30px !important;
+  padding: 0 10px !important;
+  border-radius: 9px !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  background: rgba(255, 255, 255, 0.09) !important;
+  color: #ffffff !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+}
+
+
+/* =========================================================================
+ * Visual Preview Settings Cards & Light Mode (theme-light) Polish Pass
+ * ========================================================================= */
+.wippix-settings-visual-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.wippix-sv-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wippix-sv-head strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.wippix-sv-head small {
+  font-size: 12px;
+  opacity: 0.72;
+}
+
+.wippix-sv-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.wippix-sv-grid.is-two { grid-template-columns: repeat(2, 1fr); }
+.wippix-sv-grid.is-three { grid-template-columns: repeat(3, 1fr); }
+
+.wippix-sv-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 10px;
+  border-radius: 15px;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.18s var(--wippix-spring), border-color 0.16s ease, background 0.16s ease;
+}
+
+.wippix-sv-option:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.wippix-sv-option.is-active {
+  border-color: #0a84ff;
+  background: rgba(10, 132, 255, 0.16);
+  box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.22);
+}
+
+.wippix-sv-option strong { font-size: 12.5px; font-weight: 650; }
+.wippix-sv-option small { font-size: 11px; opacity: 0.7; }
+
+/* Miniature live desktop thumbnails inside Settings */
+.wippix-sv-thumb {
+  position: relative;
+  width: 100%;
+  height: 68px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: linear-gradient(135deg, #1b2d4e, #3f2b56 60%, #7d4a58);
+}
+
+.wippix-sv-thumb.is-light {
+  background: linear-gradient(135deg, #dbeafe, #e0e7ff 55%, #fce7f3);
+}
+
+/* Mini menu bar (i), mini icons/window (b), mini dock (em) */
+.wippix-sv-thumb i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 9px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.wippix-sv-thumb em {
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 44%;
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.wippix-sv-thumb.is-dark b {
+  position: absolute;
+  top: 16px;
+  left: 20%;
+  right: 20%;
+  bottom: 20px;
+  border-radius: 6px;
+  background: rgba(12, 18, 30, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.wippix-sv-thumb.is-light b {
+  position: absolute;
+  top: 16px;
+  left: 20%;
+  right: 20%;
+  bottom: 20px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+}
+
+.wippix-sv-thumb.is-icons-left b {
+  position: absolute;
+  top: 14px;
+  left: 8px;
+  width: 14px;
+  height: 36px;
+  background: repeating-linear-gradient(180deg, rgba(255,255,255,0.8) 0 8px, transparent 8px 12px);
+  border-radius: 3px;
+}
+
+.wippix-sv-thumb.is-icons-right b {
+  position: absolute;
+  top: 14px;
+  right: 8px;
+  width: 14px;
+  height: 36px;
+  background: repeating-linear-gradient(180deg, rgba(255,255,255,0.8) 0 8px, transparent 8px 12px);
+  border-radius: 3px;
+}
+
+.wippix-sv-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+}
+
+.wippix-sv-toggle-row > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wippix-sv-toggle-row strong { font-size: 13px; font-weight: 600; }
+.wippix-sv-toggle-row small { font-size: 11.5px; opacity: 0.7; }
+
+/* Light Mode (theme-light) Polish Pass */
+body.theme-light #settingsBackdrop .settings-modal,
+body.theme-light #widgetSidebar.widget-sidebar,
+body.theme-light #controlCentre.control-centre,
+body.theme-light #backgroundAppsPanel.background-apps-panel,
+body.theme-light #cometSystemMenu.comet-system-menu,
+body.theme-light .wippix-spotlight-panel,
+body.theme-light .wippix-bar-popover {
+  background: rgba(246, 249, 255, 0.84) !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
+}
+
+body.theme-light #widgetSidebar .digital-time,
+body.theme-light #widgetSidebar .clock-meta,
+body.theme-light #settingsBackdrop label strong,
+body.theme-light .wippix-sv-head strong,
+body.theme-light .wippix-sv-option strong {
+  color: #0f172a !important;
+}
+
+body.theme-light .wippix-settings-visual-card,
+body.theme-light #widgetSidebar .tray-card,
+body.theme-light #widgetSidebar .clock-widget {
+  background: rgba(255, 255, 255, 0.62) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+body.theme-light #settingsBackdrop select {
+  background: rgba(255, 255, 255, 0.88) !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.18) !important;
+}

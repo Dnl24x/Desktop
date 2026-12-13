@@ -524,9 +524,7 @@
     surface.classList.add("comet-lock-glass");
   };
   const lockGlassSelectors=[
-    "#lockAccountButton",
-    "#lockStatusBar .lock-status-toggle",
-    ".lock-screen-footer button"
+    "#lockAccountButton"
   ];
   lockGlassSelectors.forEach(selector=>{
     document.querySelectorAll(selector).forEach(installLockGlassSurface);
