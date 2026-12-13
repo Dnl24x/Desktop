@@ -30,12 +30,12 @@
     try {
       const saved = JSON.parse(localStorage.getItem(LOCK_CLOCK_KEY) || "null");
       return {
-        look: saved?.look || "liquid-glass",
+        look: saved?.look || "golden-gate",
         font: saved?.font || "outfit",
-        size: saved?.size || "large"
+        size: saved?.size || "medium"
       };
     } catch {
-      return { look: "liquid-glass", font: "outfit", size: "large" };
+      return { look: "golden-gate", font: "outfit", size: "medium" };
     }
   }
 
@@ -78,10 +78,10 @@
       <div class="wippix-lock-customizer-row">
         <span>Clock Style</span>
         <div class="wippix-lock-customizer-chips">
+          <button type="button" data-cl-look="golden-gate">Golden Gate</button>
           <button type="button" data-cl-look="liquid-glass">Liquid Glass</button>
           <button type="button" data-cl-look="serif">Editorial Serif</button>
           <button type="button" data-cl-look="frosted">Frosted</button>
-          <button type="button" data-cl-look="solid">Solid White</button>
         </div>
       </div>
       <div class="wippix-lock-customizer-row">
