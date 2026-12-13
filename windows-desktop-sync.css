@@ -889,3 +889,92 @@ body.wippix-eco-mode #backgroundAppsPanel {
 body.wippix-eco-mode .dock > canvas.comet-optical-glass {
   display: none !important;
 }
+
+
+/* =========================================================================
+ * Exact iOS/macOS 27 Liquid Glass Material (ported from Figma node 2:2)
+ * Unified across Dock, Menu Bar pills, Control Centre, Background Apps,
+ * System Menu, Spotlight & Lock Screen cards.
+ * ========================================================================= */
+:root {
+  --lg27-bg: rgba(248, 248, 248, 0.06);
+  --lg27-bg-readable: rgba(14, 20, 32, 0.52);
+  --lg27-border: rgba(0, 0, 0, 0.36);
+  --lg27-pill-shadow:
+    0px 10px 38px 0px rgba(0, 0, 0, 0.24),
+    inset 0px -3.5px 4px 0px rgba(255, 255, 255, 0.45),
+    inset 0px 3.5px 4px 0px rgba(255, 255, 255, 0.45),
+    inset 0px 6px 12px 0px rgba(255, 255, 255, 0.04),
+    inset 0px -14px 32px 0px rgba(255, 255, 255, 0.06),
+    inset -4px 0px 14px 0px rgba(0, 0, 0, 0.12),
+    inset 4px 0px 14px 0px rgba(0, 0, 0, 0.12),
+    inset 0px 1.6px 0px 0px rgba(255, 255, 255, 0.46),
+    inset 0px -1.6px 0px 0px rgba(255, 255, 255, 0.40);
+  --lg27-panel-shadow:
+    0px 24px 64px 0px rgba(0, 0, 0, 0.42),
+    inset 0px -4px 6px 0px rgba(255, 255, 255, 0.32),
+    inset 0px 4px 6px 0px rgba(255, 255, 255, 0.36),
+    inset 0px 8px 18px 0px rgba(255, 255, 255, 0.04),
+    inset 0px -18px 40px 0px rgba(255, 255, 255, 0.06),
+    inset -5px 0px 18px 0px rgba(0, 0, 0, 0.12),
+    inset 5px 0px 18px 0px rgba(0, 0, 0, 0.12),
+    inset 0px 1.6px 0px 0px rgba(255, 255, 255, 0.48),
+    inset 0px -1.6px 0px 0px rgba(255, 255, 255, 0.34);
+}
+
+/* 1. Dock — exact crystal Liquid Glass pill */
+.desktop-shell .dock {
+  background: var(--lg27-bg) !important;
+  border: 1px solid var(--lg27-border) !important;
+  border-radius: 30px !important;
+  box-shadow: var(--lg27-pill-shadow) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(185%) contrast(1.04) !important;
+  backdrop-filter: blur(8px) saturate(185%) contrast(1.04) !important;
+}
+.desktop-shell .dock::before,
+.desktop-shell .dock::after {
+  display: none !important;
+}
+
+/* 2. Top Menu Bar islands, Stats pill, Now Playing pill & Utility buttons */
+.topbar .top-island,
+.wippix-bar-stats,
+.wippix-bar-media,
+.wippix-bar-util-btn {
+  background: var(--lg27-bg) !important;
+  border: 1px solid var(--lg27-border) !important;
+  box-shadow: var(--lg27-pill-shadow) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(185%) contrast(1.04) !important;
+  backdrop-filter: blur(10px) saturate(185%) contrast(1.04) !important;
+}
+.topbar .top-island::before {
+  display: none !important;
+}
+
+/* 3. Floating Panels: Control Centre, Background Apps, System Menu, Spotlight */
+#controlCentre.control-centre,
+#backgroundAppsPanel.background-apps-panel,
+#cometSystemMenu.comet-system-menu,
+.wippix-spotlight-panel,
+.wippix-bar-popover {
+  background: var(--lg27-bg-readable) !important;
+  border: 1px solid var(--lg27-border) !important;
+  box-shadow: var(--lg27-panel-shadow) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(195%) contrast(1.05) !important;
+  backdrop-filter: blur(22px) saturate(195%) contrast(1.05) !important;
+}
+
+/* 4. Lock Screen: Account pill, switches, Customizer & Stacked Notification cards */
+#lockScreen #lockAccountButton.lock-account,
+#lockScreen #lockAccountMenuToggle.lock-account-switch,
+#lockScreen .lock-status-toggle,
+#lockScreen #lockPowerButton,
+#lockScreen .lock-notifications-heading,
+#lockScreen .lock-notification,
+.wippix-lock-customize-btn {
+  background: var(--lg27-bg) !important;
+  border: 1px solid var(--lg27-border) !important;
+  box-shadow: var(--lg27-pill-shadow) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(190%) contrast(1.04) !important;
+  backdrop-filter: blur(14px) saturate(190%) contrast(1.04) !important;
+}
