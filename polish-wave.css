@@ -80,10 +80,12 @@
 }
 
 /* Prevent the desktop from painting for even one frame before the boot screen. */
-html.wippix-booting body > :not(.comet-boot-screen) {
+html.wippix-booting body > :not(.comet-boot-screen):not(.wippix-updated-screen):not(.comet-onboarding) {
   visibility: hidden !important;
 }
-html.wippix-booting .comet-boot-screen {
+html.wippix-booting .comet-boot-screen,
+html.wippix-booting .wippix-updated-screen,
+html.wippix-booting .comet-onboarding {
   visibility: visible !important;
 }
 html.wippix-booting .widget-sidebar,

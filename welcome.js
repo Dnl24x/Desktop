@@ -446,6 +446,7 @@
         await wait(440);
       }
       boot.remove();
+      document.documentElement.classList.remove("wippix-booting");
 
       const currentVer = String(window.WIPPIX_VERSION || "0.7.0");
       const celebratedKey = "wippix.updates.celebrated-version.v1";
