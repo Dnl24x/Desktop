@@ -155,6 +155,7 @@
       { kind: "Action", title: "Screenshot — Area Snip", subtitle: "Open Windows Snipping Tool", icon: "✂", run: () => triggerScreenshot("snip") },
       { kind: "Action", title: "Screenshot — Full Screen", subtitle: "Save full screen capture to Pictures\\Screenshots", icon: "📷", run: () => triggerScreenshot("fullscreen") },
       { kind: "Action", title: "Clipboard History", subtitle: "View and paste recent copied items", icon: "📋", run: () => openClipboardPopover() },
+      { kind: "Settings", title: "Customize Lock Screen", subtitle: "Liquid Glass clock style, font & size", icon: "🔒", run: () => window.WippixWindowsSync?.openLockCustomizer?.() },
       { kind: "Settings", title: "Desktop & Dock Settings", subtitle: "Open Wippix Settings", icon: "⚙", run: () => $("#openSettings")?.click() },
       { kind: "Settings", title: "Toggle Dark / Light Appearance", subtitle: "Switch Wippix theme", icon: "◐", run: () => { document.body.classList.toggle("theme-light"); } },
       { kind: "System", title: "Lock Screen", subtitle: "Lock Wippix Desktop", icon: "🔒", run: () => window.openCometLockScreen?.() },

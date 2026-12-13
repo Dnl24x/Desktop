@@ -29,107 +29,187 @@
   function loadLockClockPrefs() {
     try {
       const saved = JSON.parse(localStorage.getItem(LOCK_CLOCK_KEY) || "null");
-      return {
-        look: saved?.look || "golden-gate",
-        font: saved?.font || "outfit",
-        size: saved?.size || "medium"
-      };
+      let look = saved?.look || "liquid-glass";
+      if (look === "golden-gate") look = "liquid-glass";
+      return { look, font: saved?.font || "outfit", size: saved?.size || "medium" };
     } catch {
-      return { look: "golden-gate", font: "outfit", size: "medium" };
+      return { look: "liquid-glass", font: "outfit", size: "medium" };
     }
   }
 
-  function applyLockClockPrefs(prefs) {
-    const lock = $("#lockScreen");
-    if (!lock) return;
-    lock.dataset.clockLook = prefs.look || "liquid-glass";
-    const fontMap = {
-      outfit: '"Outfit", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif',
-      serif: '"Playfair Display", Georgia, serif',
-      condensed: '"Barlow Condensed", "Outfit", sans-serif',
-      mono: '"JetBrains Mono", monospace'
-    };
-    const sizeMap = {
-      small: "clamp(72px, 10vw, 120px)",
-      medium: "clamp(88px, 12.5vw, 148px)",
-      large: "clamp(104px, 15vw, 178px)"
-    };
-    lock.style.setProperty("--wippix-lock-font", fontMap[prefs.font] || fontMap.outfit);
-    lock.style.setProperty("--wippix-lock-size", sizeMap[prefs.size] || sizeMap.large);
+  const LOCK_FONT_MAP = {
+    outfit: '"Outfit", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif',
+    serif: '"Playfair Display", Georgia, serif',
+    condensed: '"Barlow Condensed", "Outfit", sans-serif',
+    mono: '"JetBrains Mono", monospace'
+  };
+  const LOCK_SIZE_MAP = {
+    small: { lock: "clamp(80px, 10.5vw, 122px)", preview: "50px" },
+    medium: { lock: "clamp(96px, 13vw, 150px)", preview: "64px" },
+    large: { lock: "clamp(112px, 15.5vw, 182px)", preview: "80px" }
+  };
+
+  function applyLockClockPrefs(prefs, target) {
+    const el = target || $("#lockScreen");
+    if (!el) return;
+    const size = LOCK_SIZE_MAP[prefs.size] || LOCK_SIZE_MAP.medium;
+    el.dataset.clockLook = prefs.look || "liquid-glass";
+    el.style.setProperty("--wippix-lock-font", LOCK_FONT_MAP[prefs.font] || LOCK_FONT_MAP.outfit);
+    el.style.setProperty("--wippix-lock-size", size.lock);
+    el.style.setProperty("--wippix-lock-preview-size", size.preview);
   }
 
-  function mountLockClockCustomizer() {
-    const lock = $("#lockScreen");
-    if (!lock || $("#wippixLockCustomizeBtn")) return;
+  /* The exact iOS/macOS 27 Liquid Glass material from Figma (node 2:2), expressed as an SVG filter so it
+     can be applied to the clock numerals: crystal body, hairline dark rim, top/bottom specular inner
+     light, dark inner side depth and an outer-only soft drop shadow. */
+  function ensureLiquidGlassTextFilters() {
+    if ($("#wippixLg27Defs")) return;
+    const holder = document.createElement("div");
+    holder.id = "wippixLg27Defs";
+    holder.setAttribute("aria-hidden", "true");
+    holder.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;";
+    const innerLight = (id, dx, dy, blur, alpha, result) => `
+      <feOffset in="inv" dx="${dx}" dy="${dy}" result="${id}o"/>
+      <feGaussianBlur in="${id}o" stdDeviation="${blur}" result="${id}b"/>
+      <feComposite in="${id}b" in2="SourceAlpha" operator="in" result="${id}a"/>
+      <feColorMatrix in="${id}a" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 ${alpha} 0" result="${result}"/>`;
+    const innerDark = (id, dx, dy, blur, alpha, result) => `
+      <feOffset in="inv" dx="${dx}" dy="${dy}" result="${id}o"/>
+      <feGaussianBlur in="${id}o" stdDeviation="${blur}" result="${id}b"/>
+      <feComposite in="${id}b" in2="SourceAlpha" operator="in" result="${id}a"/>
+      <feColorMatrix in="${id}a" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 ${alpha} 0" result="${result}"/>`;
+    const makeFilter = (id, o) => `
+      <filter id="${id}" x="-14%" y="-34%" width="128%" height="180%" color-interpolation-filters="sRGB">
+        <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ${o.body} 0" result="body"/>
+        <feGaussianBlur in="SourceAlpha" stdDeviation="${o.shadowBlur}" result="sb"/>
+        <feOffset in="sb" dy="${o.shadowY}" result="so"/>
+        <feComposite in="so" in2="SourceAlpha" operator="out" result="soOut"/>
+        <feColorMatrix in="soOut" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 ${o.shadow} 0" result="dropShadow"/>
+        <feMorphology in="SourceAlpha" operator="dilate" radius="${o.rimRadius}" result="dil"/>
+        <feComposite in="dil" in2="SourceAlpha" operator="out" result="ring"/>
+        <feColorMatrix in="ring" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 ${o.rim} 0" result="rim"/>
+        <feComponentTransfer in="SourceAlpha" result="inv"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer>
+        ${innerLight("t", 0, o.edge, o.edgeBlur, o.edgeAlpha, "innerTop")}
+        ${innerLight("bt", 0, -o.edge, o.edgeBlur, o.edgeAlpha * 0.88, "innerBottom")}
+        ${innerDark("l", o.side, 0, o.sideBlur, o.sideAlpha, "innerLeft")}
+        ${innerDark("r", -o.side, 0, o.sideBlur, o.sideAlpha, "innerRight")}
+        <feMerge>
+          <feMergeNode in="dropShadow"/>
+          <feMergeNode in="body"/>
+          <feMergeNode in="rim"/>
+          <feMergeNode in="innerLeft"/>
+          <feMergeNode in="innerRight"/>
+          <feMergeNode in="innerTop"/>
+          <feMergeNode in="innerBottom"/>
+        </feMerge>
+      </filter>`;
+    holder.innerHTML = `<svg width="0" height="0" focusable="false"><defs>
+      ${makeFilter("wippixLg27Text", { body: 0.20, shadowBlur: 16, shadowY: 10, shadow: 0.26, rimRadius: 1.1, rim: 0.34, edge: 5, edgeBlur: 2.4, edgeAlpha: 0.95, side: 6, sideBlur: 8, sideAlpha: 0.30 })}
+      ${makeFilter("wippixLg27TextFrost", { body: 0.42, shadowBlur: 14, shadowY: 8, shadow: 0.20, rimRadius: 0.6, rim: 0.12, edge: 4, edgeBlur: 3, edgeAlpha: 0.65, side: 5, sideBlur: 7, sideAlpha: 0.16 })}
+    </defs></svg>`;
+    document.body.appendChild(holder);
+  }
+
+  /* Lock Screen studio: customization lives in Settings / desktop right-click / Spotlight (like macOS),
+     not as a button on the lock screen itself. */
+  function closeLockStudio() {
+    $("#wippixLockStudio")?.remove();
+  }
+
+  function openLockCustomizer() {
+    if ($("#wippixLockStudio")) { closeLockStudio(); return; }
+    ensureLiquidGlassTextFilters();
     const prefs = loadLockClockPrefs();
-    applyLockClockPrefs(prefs);
-
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.id = "wippixLockCustomizeBtn";
-    btn.className = "wippix-lock-customize-btn";
-    btn.textContent = "Customize Clock";
-
-    const pop = document.createElement("section");
-    pop.id = "wippixLockCustomizer";
-    pop.className = "wippix-lock-customizer";
-    pop.hidden = true;
-    pop.innerHTML = `
-      <div class="wippix-lock-customizer-row">
-        <span>Clock Style</span>
-        <div class="wippix-lock-customizer-chips">
-          <button type="button" data-cl-look="golden-gate">Golden Gate</button>
-          <button type="button" data-cl-look="liquid-glass">Liquid Glass</button>
-          <button type="button" data-cl-look="serif">Editorial Serif</button>
-          <button type="button" data-cl-look="frosted">Frosted</button>
+    const backdrop = document.createElement("div");
+    backdrop.id = "wippixLockStudio";
+    backdrop.className = "wippix-lock-studio-backdrop";
+    backdrop.innerHTML = `
+      <section class="wippix-lock-studio" role="dialog" aria-label="Lock Screen">
+        <header><strong>Lock Screen</strong><button type="button" data-ls-close>Done</button></header>
+        <div class="wippix-lock-studio-preview" id="wippixLockPreview">
+          <div class="wippix-lock-studio-date"></div>
+          <div class="wippix-lock-studio-time"></div>
         </div>
-      </div>
-      <div class="wippix-lock-customizer-row">
-        <span>Font</span>
-        <div class="wippix-lock-customizer-chips">
-          <button type="button" data-cl-font="outfit">Display</button>
-          <button type="button" data-cl-font="serif">Serif</button>
-          <button type="button" data-cl-font="condensed">Condensed</button>
-          <button type="button" data-cl-font="mono">Mono</button>
+        <div class="wippix-lock-studio-row"><span>Clock style</span>
+          <div class="wippix-lock-studio-chips">
+            <button type="button" data-cl-look="liquid-glass">Liquid Glass</button>
+            <button type="button" data-cl-look="frosted">Frosted</button>
+            <button type="button" data-cl-look="serif">Serif Glass</button>
+            <button type="button" data-cl-look="solid">Solid</button>
+          </div>
         </div>
-      </div>
-      <div class="wippix-lock-customizer-row">
-        <span>Size</span>
-        <div class="wippix-lock-customizer-chips" style="grid-template-columns:repeat(3,1fr);">
-          <button type="button" data-cl-size="small">S</button>
-          <button type="button" data-cl-size="medium">M</button>
-          <button type="button" data-cl-size="large">L</button>
+        <div class="wippix-lock-studio-row"><span>Font</span>
+          <div class="wippix-lock-studio-chips">
+            <button type="button" data-cl-font="outfit">Display</button>
+            <button type="button" data-cl-font="serif">Serif</button>
+            <button type="button" data-cl-font="condensed">Condensed</button>
+            <button type="button" data-cl-font="mono">Mono</button>
+          </div>
         </div>
-      </div>
-    `;
+        <div class="wippix-lock-studio-row"><span>Size</span>
+          <div class="wippix-lock-studio-chips is-three">
+            <button type="button" data-cl-size="small">Small</button>
+            <button type="button" data-cl-size="medium">Medium</button>
+            <button type="button" data-cl-size="large">Large</button>
+          </div>
+        </div>
+      </section>`;
 
-    function syncChips() {
-      pop.querySelectorAll("[data-cl-look]").forEach(b => b.classList.toggle("is-active", b.dataset.clLook === prefs.look));
-      pop.querySelectorAll("[data-cl-font]").forEach(b => b.classList.toggle("is-active", b.dataset.clFont === prefs.font));
-      pop.querySelectorAll("[data-cl-size]").forEach(b => b.classList.toggle("is-active", b.dataset.clSize === prefs.size));
+    const preview = backdrop.querySelector("#wippixLockPreview");
+    const dateEl = backdrop.querySelector(".wippix-lock-studio-date");
+    const timeEl = backdrop.querySelector(".wippix-lock-studio-time");
+    const wallpaper = localStorage.getItem(PHOTO_KEY)
+      || getComputedStyle($("#lockScreen .lock-screen-wallpaper") || document.body).backgroundImage;
+    if (wallpaper && wallpaper !== "none") {
+      preview.style.backgroundImage = wallpaper.startsWith("url(") || wallpaper.startsWith("linear") ? wallpaper : `url('${wallpaper}')`;
     }
-    syncChips();
 
-    btn.addEventListener("click", e => {
-      e.stopPropagation();
-      pop.hidden = !pop.hidden;
-    });
-    pop.addEventListener("click", e => {
-      e.stopPropagation();
+    const tick = () => {
+      const now = new Date();
+      dateEl.textContent = now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+      timeEl.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+    };
+    tick();
+    const timer = window.setInterval(() => {
+      if (!document.body.contains(backdrop)) { window.clearInterval(timer); return; }
+      tick();
+    }, 15000);
+
+    const sync = () => {
+      applyLockClockPrefs(prefs, preview);
+      backdrop.querySelectorAll("[data-cl-look]").forEach(b => b.classList.toggle("is-active", b.dataset.clLook === prefs.look));
+      backdrop.querySelectorAll("[data-cl-font]").forEach(b => b.classList.toggle("is-active", b.dataset.clFont === prefs.font));
+      backdrop.querySelectorAll("[data-cl-size]").forEach(b => b.classList.toggle("is-active", b.dataset.clSize === prefs.size));
+    };
+    sync();
+
+    backdrop.addEventListener("click", e => {
+      if (e.target === backdrop || e.target.closest("[data-ls-close]")) { closeLockStudio(); return; }
       const look = e.target.closest("[data-cl-look]")?.dataset.clLook;
       const font = e.target.closest("[data-cl-font]")?.dataset.clFont;
       const size = e.target.closest("[data-cl-size]")?.dataset.clSize;
+      if (!look && !font && !size) return;
       if (look) prefs.look = look;
       if (font) prefs.font = font;
       if (size) prefs.size = size;
-      if (look || font || size) {
-        try { localStorage.setItem(LOCK_CLOCK_KEY, JSON.stringify(prefs)); } catch {}
-        applyLockClockPrefs(prefs);
-        syncChips();
-      }
+      try { localStorage.setItem(LOCK_CLOCK_KEY, JSON.stringify(prefs)); } catch {}
+      applyLockClockPrefs(prefs);
+      sync();
     });
-    lock.addEventListener("click", () => { pop.hidden = true; });
-    lock.append(btn, pop);
+    document.body.appendChild(backdrop);
+  }
+
+  function arrangeLockStatusRow() {
+    const bar = $("#lockStatusBar");
+    const power = $("#lockPowerButton");
+    if (bar && power && power.parentElement !== bar) bar.appendChild(power);
+  }
+
+  function initLockScreenLook() {
+    ensureLiquidGlassTextFilters();
+    applyLockClockPrefs(loadLockClockPrefs());
+    arrangeLockStatusRow();
+    window.setTimeout(arrangeLockStatusRow, 1200);
   }
   const PHOTO_KEY = "desktop.wallpaper-photo.v1";
   const SETUP_KEY = "desktop.setup.v1";
@@ -719,6 +799,7 @@
       </div>
       <div class="wippix-win11-sync-actions">
         <button type="button" class="wippix-win11-sync-btn" id="wippixResyncWin11Btn">Re-sync from Windows 11</button>
+        <button type="button" class="wippix-win11-sync-btn secondary" id="wippixLockCustomizeOpen">Customize Lock Screen…</button>
         <button type="button" class="wippix-win11-sync-btn secondary" id="wippixResetIconPosBtn">Auto-arrange icons</button>
       </div>
       <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;margin-top:2px;">
@@ -747,6 +828,7 @@
       });
     });
     card.querySelector("#wippixResyncWin11Btn")?.addEventListener("click", () => resyncAll());
+    card.querySelector("#wippixLockCustomizeOpen")?.addEventListener("click", () => openLockCustomizer());
     card.querySelector("#wippixResetIconPosBtn")?.addEventListener("click", () => arrangeDesktopIcons());
     card.querySelector("#wippixTodToggle")?.addEventListener("change", e => {
       try { localStorage.setItem(TOD_KEY, e.target.checked ? "on" : "off"); } catch {}
@@ -802,6 +884,7 @@
 
   window.WippixWindowsSync = {
     resyncAll,
+    openLockCustomizer,
     refreshDesktopItems,
     syncWindowsPreferences,
     arrangeDesktopIcons,
@@ -841,7 +924,7 @@
     ]);
 
     injectMigrationSettingsCard();
-    mountLockClockCustomizer();
+    initLockScreenLook();
     window.setTimeout(injectMigrationSettingsCard, 1500);
     window.addEventListener("resize", () => renderDesktopItems());
   }

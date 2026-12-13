@@ -2313,6 +2313,7 @@ function showDesktopContextMenu(event) {
     iconContextMenu.appendChild(button);
   };
   addAction("New Folder", createDesktopFolder);
+  addAction("Customize Lock Screen…", () => window.WippixWindowsSync?.openLockCustomizer?.());
   addAction(localStorage.getItem("desktop.icon-snap") === "off" ? "Enable Icon Snapping" : "Disable Icon Snapping", () => { const enabled = localStorage.getItem("desktop.icon-snap") !== "off"; localStorage.setItem("desktop.icon-snap", enabled ? "off" : "on"); showToast(enabled ? "Icon snapping disabled." : "Icon snapping enabled."); });
   addAction("Arrange Icons", () => {
     if (window.WippixWindowsSync?.getDesktopItems?.().length) {

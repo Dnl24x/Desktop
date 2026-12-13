@@ -176,48 +176,76 @@
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.30) !important;
 }
 
-/* Default macOS 27 Golden Gate translucent frosted clock */
-#lockScreen .lock-time {
+/* Liquid Glass clock — the exact iOS/macOS 27 material from Figma (node 2:2) applied to the numerals
+   via the #wippixLg27Text SVG filter (injected by windows-desktop-sync.js). */
+#lockScreen#lockScreen .lock-clock-block,
+#lockScreen#lockScreen .lock-hero {
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+#lockScreen#lockScreen .lock-clock-block::before,
+#lockScreen#lockScreen .lock-clock-block::after,
+#lockScreen#lockScreen .lock-time::before,
+#lockScreen#lockScreen .lock-time::after {
+  content: none !important;
+  display: none !important;
+}
+
+#lockScreen#lockScreen .lock-time,
+.wippix-lock-studio-time {
   display: inline-block !important;
   margin: 0 !important;
-  padding: 0 !important;
+  padding: 0 0.05em !important;
   border: 0 !important;
+  border-radius: 0 !important;
   background: none !important;
   box-shadow: none !important;
-  font-family: var(--wippix-lock-font, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Outfit", sans-serif) !important;
-  font-size: var(--wippix-lock-size, clamp(86px, 12vw, 134px)) !important;
-  font-weight: 700 !important;
-  letter-spacing: -0.04em !important;
-  line-height: 0.98 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  font-family: var(--wippix-lock-font, "Outfit", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.035em !important;
+  line-height: 1 !important;
   font-variant-numeric: tabular-nums !important;
-  color: rgba(255, 255, 255, 0.86) !important;
-  -webkit-text-fill-color: rgba(255, 255, 255, 0.86) !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
   -webkit-text-stroke: 0 !important;
-  text-shadow: 0 8px 34px rgba(0, 0, 0, 0.24) !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  text-shadow: none !important;
+  filter: url(#wippixLg27Text) !important;
 }
 
-/* Optional Clock Look Presets from the bottom-left "Customize Clock" button */
-#lockScreen[data-clock-look="liquid-glass"] .lock-time {
-  background: linear-gradient(172deg, rgba(255,255,255,0.92) 0%, rgba(230,242,255,0.52) 45%, rgba(244,250,255,0.78) 100%) !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  color: transparent !important;
-  -webkit-text-fill-color: transparent !important;
-  -webkit-text-stroke: 1.2px rgba(255, 255, 255, 0.68) !important;
-  filter: drop-shadow(0 14px 36px rgba(0, 0, 0, 0.30)) !important;
+#lockScreen#lockScreen .lock-time {
+  font-size: var(--wippix-lock-size, clamp(96px, 13vw, 150px)) !important;
 }
 
-#lockScreen[data-clock-look="serif"] .lock-time {
+.wippix-lock-studio-time {
+  font-size: var(--wippix-lock-preview-size, 64px) !important;
+}
+
+#lockScreen#lockScreen[data-clock-look="frosted"] .lock-time,
+.wippix-lock-studio-preview[data-clock-look="frosted"] .wippix-lock-studio-time {
+  filter: url(#wippixLg27TextFrost) !important;
+}
+
+#lockScreen#lockScreen[data-clock-look="solid"] .lock-time,
+.wippix-lock-studio-preview[data-clock-look="solid"] .wippix-lock-studio-time {
+  filter: none !important;
+  text-shadow: 0 10px 34px rgba(0, 0, 0, 0.32) !important;
+}
+
+#lockScreen#lockScreen[data-clock-look="serif"] .lock-time,
+.wippix-lock-studio-preview[data-clock-look="serif"] .wippix-lock-studio-time {
   font-family: "Playfair Display", Georgia, serif !important;
   font-weight: 700 !important;
-  letter-spacing: -0.025em !important;
-  color: rgba(255, 255, 255, 0.88) !important;
-  -webkit-text-fill-color: rgba(255, 255, 255, 0.88) !important;
-}
-
-#lockScreen[data-clock-look="frosted"] .lock-time {
-  color: rgba(255, 255, 255, 0.72) !important;
-  -webkit-text-fill-color: rgba(255, 255, 255, 0.72) !important;
+  letter-spacing: -0.02em !important;
 }
 
 /* Notification Stack — clean macOS 27 Liquid Glass cards tucked cleanly in the middle */
@@ -569,4 +597,246 @@
   min-height: 14px;
   font-size: 11px;
   color: #ff9c9a;
+}
+
+
+/* =========================================================================
+ * Kill every legacy glass box/pseudo-layer on the lock screen
+ * (liquid-glass.css draws boxes on .lock-clock-block, .lock-account, footer buttons, status bar)
+ * ========================================================================= */
+#lockScreen#lockScreen .lock-account::before,
+#lockScreen#lockScreen .lock-account::after,
+#lockScreen#lockScreen .lock-account-area::before,
+#lockScreen#lockScreen .lock-account-area::after,
+#lockScreen#lockScreen .lock-status-bar::before,
+#lockScreen#lockScreen .lock-status-bar::after,
+#lockScreen#lockScreen .lock-screen-footer button::before,
+#lockScreen#lockScreen .lock-screen-footer button::after,
+#lockScreen#lockScreen .lock-status-toggle::before,
+#lockScreen#lockScreen .lock-status-toggle::after {
+  content: none !important;
+  display: none !important;
+}
+
+#lockScreen#lockScreen .lock-account-area,
+#lockScreen#lockScreen #lockAccountButton,
+#lockScreen#lockScreen .lock-account {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Top-right status row: Wi-Fi, Bluetooth and Power sit together in one clean line (power is moved here by JS) */
+#lockScreen#lockScreen .lock-status-bar {
+  position: fixed !important;
+  top: 10px !important;
+  right: 14px !important;
+  left: auto !important;
+  bottom: auto !important;
+  z-index: 30 !important;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+#lockScreen#lockScreen .lock-status-bar .lock-status-toggle,
+#lockScreen#lockScreen .lock-status-bar #lockPowerButton {
+  position: static !important;
+  inset: auto !important;
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: rgba(255, 255, 255, 0.94) !important;
+  display: grid !important;
+  place-items: center !important;
+  transform: none !important;
+}
+
+#lockScreen#lockScreen .lock-status-bar .lock-status-toggle:hover,
+#lockScreen#lockScreen .lock-status-bar #lockPowerButton:hover {
+  background: rgba(255, 255, 255, 0.20) !important;
+}
+
+#lockScreen#lockScreen .lock-screen-footer {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 14px !important;
+  top: auto !important;
+  display: flex !important;
+  justify-content: center !important;
+  pointer-events: none !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+#lockScreen#lockScreen .lock-screen-footer button:not(#lockPowerButton) {
+  display: none !important;
+}
+
+/* Notification Centre header stays on one clean line */
+#lockScreen .lock-notifications-title,
+#lockScreen .lock-notifications-title-copy,
+#lockScreen .lock-notifications-title-copy strong {
+  white-space: nowrap !important;
+}
+
+#lockScreen .lock-notifications-title-copy small {
+  display: none !important;
+}
+
+/* =========================================================================
+ * Lock Screen Studio — customize the lock clock from Settings / Desktop right-click / Spotlight
+ * (exactly like macOS: customization lives outside of the lock screen itself)
+ * ========================================================================= */
+.wippix-lock-studio-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 12600;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(6, 10, 20, 0.42);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  animation: wippixFadeIn 0.16s ease;
+}
+
+.wippix-lock-studio {
+  width: min(560px, 94vw);
+  padding: 18px;
+  border-radius: 28px;
+  color: #ffffff;
+  background: rgba(14, 20, 32, 0.62);
+  border: 1px solid rgba(0, 0, 0, 0.36);
+  box-shadow: var(--lg27-panel-shadow, 0 28px 70px rgba(0, 0, 0, 0.5));
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  backdrop-filter: blur(26px) saturate(190%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Manrope", sans-serif;
+}
+
+.wippix-lock-studio header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.wippix-lock-studio header strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.wippix-lock-studio header button {
+  border: 0;
+  background: #0a84ff;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.wippix-lock-studio-preview {
+  position: relative;
+  height: 214px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: linear-gradient(160deg, #2a3a63, #7a4b78 60%, #e08e5a) center / cover no-repeat;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.wippix-lock-studio-preview::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.22), transparent 40%, rgba(0, 0, 0, 0.26));
+  pointer-events: none;
+}
+
+.wippix-lock-studio-date {
+  position: relative;
+  z-index: 1;
+  font-size: 15px;
+  font-weight: 650;
+  color: rgba(255, 255, 255, 0.94);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.38);
+}
+
+.wippix-lock-studio-time {
+  position: relative;
+  z-index: 1;
+}
+
+.wippix-lock-studio-row {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.wippix-lock-studio-row > span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+.wippix-lock-studio-chips {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+
+.wippix-lock-studio-chips.is-three {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.wippix-lock-studio-chips button {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 10px 8px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.14s ease, transform 0.18s cubic-bezier(0.22, 1.32, 0.36, 1);
+}
+
+.wippix-lock-studio-chips button:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.wippix-lock-studio-chips button.is-active {
+  background: #0a84ff;
+  border-color: rgba(255, 255, 255, 0.42);
 }
