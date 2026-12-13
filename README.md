@@ -1,42 +1,23 @@
-# Desktop Environment
+# Wippix Desktop 0.7
 
-A web-based desktop environment with a custom interface, glass-inspired visuals, widgets, and a growing collection of desktop features. This repository contains an early concept and interactive prototype.
+A macOS 27 Liquid Glass desktop experience for **Windows 10 & Windows 11** — built to feel effortless, fast, and genuinely useful every day without replacing Windows Explorer or breaking your system.
 
-## Overview
+## Download
 
-The desktop environment is designed to feel like its own workspace while running as a website. It is actively being developed as a prototype, so some features are simulated and bugs may remain.
+- **Latest Installer:** [Download Wippix-Desktop-Setup.exe](https://github.com/Dnl24x/Desktop/releases/latest)
+- **Requirements:** Windows 10 (2004+) or Windows 11 (x64). WebView2 Runtime is installed automatically if missing.
 
-## Features
+> **Windows SmartScreen Note:** Because Wippix is an independent open-source release without a paid EV code-signing certificate, Windows SmartScreen may display *"Windows protected your PC"* on first run. Click **More info → Run anyway**. Every release includes a verified SHA-256 checksum in `Wippix-Update.json` and is built transparently via GitHub Actions.
 
-- Custom desktop interface with windows, dock, desktop icons, and a system menu
-- Liquid Glass-inspired surfaces and icon styling
-- Control Centre with appearance controls
-- Widgets and a customisable desktop experience
-- First-run welcome and personalisation flow
-- Optional PIN/password lock screen
-- Animated startup sequence and credits
+## What's Inside v0.7
 
-## Getting started
-
-Open the project's GitHub Pages deployment when it is enabled, or serve the repository files locally with a static web server.
-
-## Project status
-
-This project is a work in progress. Some controls use demo data and do not manage equivalent Windows system features.
-
-## Roadmap
-
-- More complete desktop and window management
-- A fuller application launcher and notification centre
-- A functional file manager
-- More complete Calendar and widget functionality
-- Native Windows integrations for system controls
-- Further visual polish, themes, and personalisation
+- **Instant Windows 11 Migration:** Automatically imports your real Desktop shortcuts, files, and folders (with live real-time sync), your pinned Windows 11 Taskbar apps in order into the Dock, plus your current Windows wallpaper, accent colour, dark/light theme, and profile picture.
+- **macOS 27 Liquid Glass UI:** Seamless borderless top Menu Bar, Liquid Glass Dock with drag-to-reorder and Pin-from-Desktop, live Control Centre sliders, and clean macOS 27 Golden Gate Lock Screen with Lock Screen Studio.
+- **Global Spotlight (`Alt+Space`) & Mission Control (`Ctrl+Alt+Up`):** Instantly search and launch installed Windows `.exe` / Store apps, desktop files, inline math/unit conversions, window tiling (Left / Right / Center), and smart Hot Corners.
+- **Live Menu Bar Daily Utilities:** Real-time CPU / RAM / Network stats, Now Playing media controls (Spotify, YouTube, VLC, Apple Music), inline Wi-Fi & Battery status popover, Clipboard history, and 1-click Screenshot tools.
+- **Safe & 100% Reversible:** Setup automatically creates a Windows System Restore point and backs up your Windows appearance settings before applying Wippix. You can return to stock Windows 11 anytime via **Start Menu → Wippix Desktop → Revert to Windows 11** or standard Windows Uninstall.
+- **Built-In Auto-Updater & Eco Mode:** Automatic versioned updates with a macOS-style *"Updated to Wippix"* screen, plus automatic Eco performance mode for low-end laptops and PCs.
 
 ## Credits
 
-- **Coder, developer, and maker:** Dnl24x
-
-## License
-
-There is currently no license file in this repository. Please contact the project owner before redistributing or reusing the code.
+- **Creator & Developer:** Dnl24x

@@ -455,6 +455,7 @@
     menu.innerHTML = `
       <button type="button" data-action="open"><span>Open</span><span>↵</span></button>
       <button type="button" data-action="quicklook"><span>Quick Look</span><span>Space</span></button>
+      ${item.kind !== "folder" ? `<button type="button" data-action="pin-dock"><span>Pin to Dock</span><span>＋</span></button>` : ""}
       <button type="button" data-action="reveal"><span>Open file location</span><span>↗</span></button>
       <hr>
       <button type="button" data-action="refresh"><span>Refresh Windows Desktop</span><span>↻</span></button>
@@ -473,6 +474,17 @@
         await launchDesktopItem(item, buttonEl);
       } else if (action === "quicklook") {
         await openQuickLook(item);
+      } else if (action === "pin-dock" && host?.PinDesktopShortcutToCatalog) {
+        try {
+          const raw = await host.PinDesktopShortcutToCatalog(item.path);
+          const appObj = raw ? JSON.parse(raw) : null;
+          if (appObj?.id) {
+            window.dispatchEvent(new CustomEvent("wippix:pin-desktop-app", { detail: appObj }));
+            toast(`Pinned "${item.name}" to Dock.`);
+          }
+        } catch {
+          toast("Could not pin item to Dock.");
+        }
       } else if (action === "reveal" && host?.OpenDesktopItemLocation) {
         try { await host.OpenDesktopItemLocation(item.path); } catch {}
       } else if (action === "refresh") {
@@ -927,6 +939,23 @@
     initLockScreenLook();
     window.setTimeout(injectMigrationSettingsCard, 1500);
     window.addEventListener("resize", () => renderDesktopItems());
+
+    // Real-time Desktop sync via FileSystemWatcher revision counter (zero idle overhead)
+    let lastRevision = -1;
+    window.setInterval(async () => {
+      if (document.hidden) return;
+      const host = bridge();
+      if (!host || typeof host.GetDesktopItemsRevision !== "function") return;
+      try {
+        const rev = Number(await host.GetDesktopItemsRevision());
+        if (lastRevision === -1) {
+          lastRevision = rev;
+        } else if (rev !== lastRevision) {
+          lastRevision = rev;
+          await refreshDesktopItems(false);
+        }
+      } catch {}
+    }, 2500);
   }
 
   if (document.readyState === "loading") {

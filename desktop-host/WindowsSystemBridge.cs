@@ -60,6 +60,10 @@ public sealed class WindowsSystemBridge
     private bool _desktopItemsReady;
     private bool _desktopItemsRefreshInProgress;
     private int _desktopItemsCount;
+    private int _desktopItemsRevision;
+    private FileSystemWatcher? _userDesktopWatcher;
+    private FileSystemWatcher? _publicDesktopWatcher;
+    private DateTime _lastDesktopWatchEventUtc = DateTime.MinValue;
     private int _taskbarPinnedCount;
     private string? _cachedUserAvatarDataUri;
     private bool _userAvatarChecked;
@@ -81,6 +85,7 @@ public sealed class WindowsSystemBridge
     {
         QueueInstalledAppsRefresh();
         QueueDesktopItemsRefresh();
+        StartDesktopWatchers();
         QueueRunningAppsRefresh(force: true);
         QueueSystemStatusRefresh(force: true);
         QueueBrightnessRefresh();
@@ -2218,6 +2223,7 @@ public sealed class WindowsSystemBridge
                 {
                     _desktopItemsJsonCache = json;
                     _desktopItemsCount = count;
+                    _desktopItemsRevision++;
                     _desktopItemsReady = true;
                 }
             }
@@ -2871,6 +2877,140 @@ public sealed class WindowsSystemBridge
             (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
             return;
         Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+    }
+
+    public int GetDesktopItemsRevision()
+    {
+        lock (_desktopItemsCacheLock)
+            return _desktopItemsRevision;
+    }
+
+    private void StartDesktopWatchers()
+    {
+        void Attach(string path, ref FileSystemWatcher? target)
+        {
+            if (target is not null || string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
+                return;
+            try
+            {
+                var watcher = new FileSystemWatcher(path)
+                {
+                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite,
+                    IncludeSubdirectories = false,
+                    EnableRaisingEvents = true
+                };
+                FileSystemEventHandler onChange = (_, _) =>
+                {
+                    var now = DateTime.UtcNow;
+                    if (now - _lastDesktopWatchEventUtc < TimeSpan.FromMilliseconds(450))
+                        return;
+                    _lastDesktopWatchEventUtc = now;
+                    _ = Task.Delay(450).ContinueWith(_ => QueueDesktopItemsRefresh(force: true));
+                };
+                RenamedEventHandler onRename = (_, _) =>
+                {
+                    _lastDesktopWatchEventUtc = DateTime.UtcNow;
+                    _ = Task.Delay(450).ContinueWith(_ => QueueDesktopItemsRefresh(force: true));
+                };
+                watcher.Created += onChange;
+                watcher.Deleted += onChange;
+                watcher.Renamed += onRename;
+                target = watcher;
+            }
+            catch { }
+        }
+
+        Attach(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), ref _userDesktopWatcher);
+        Attach(Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory), ref _publicDesktopWatcher);
+    }
+
+    public string PinDesktopShortcutToCatalog(string path)
+    {
+        var fullPath = Path.GetFullPath(path ?? string.Empty);
+        if (!File.Exists(fullPath))
+            return string.Empty;
+
+        var ext = Path.GetExtension(fullPath).ToLowerInvariant();
+        var name = ext is ".lnk" or ".url" ? Path.GetFileNameWithoutExtension(fullPath) : Path.GetFileName(fullPath);
+        string id = "deskpin-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fullPath.ToLowerInvariant())))[..16].ToLowerInvariant();
+        string? icon = ExtractShellItemIconUrl(fullPath, "deskpin:" + fullPath) ?? ExtractIconDataUri(fullPath);
+
+        lock (_appCatalogLock)
+        {
+            _installedAppShortcuts[id] = fullPath;
+            _installedAppNames[id] = name;
+        }
+
+        return JsonSerializer.Serialize(new { id, name, icon, taskbarPinned = true });
+    }
+
+    public string GetNetworkAndBatteryDetailsJson()
+    {
+        string connectionType = "Offline";
+        string ssid = string.Empty;
+        int signalPercent = 0;
+
+        try
+        {
+            var activeInterfaces = NetworkInterface.GetAllNetworkInterfaces()
+                .Where(ni => ni.OperationalStatus == OperationalStatus.Up &&
+                             ni.NetworkInterfaceType != NetworkInterfaceType.Loopback &&
+                             ni.NetworkInterfaceType != NetworkInterfaceType.Tunnel)
+                .ToArray();
+
+            var wifi = activeInterfaces.FirstOrDefault(ni => ni.NetworkInterfaceType == NetworkInterfaceType.Wireless80211);
+            var eth = activeInterfaces.FirstOrDefault(ni => ni.NetworkInterfaceType == NetworkInterfaceType.Ethernet);
+            if (wifi is not null)
+            {
+                connectionType = "Wi-Fi";
+                try
+                {
+                    using var p = new Process
+                    {
+                        StartInfo = new ProcessStartInfo
+                        {
+                            FileName = "netsh.exe",
+                            Arguments = "wlan show interfaces",
+                            UseShellExecute = false,
+                            CreateNoWindow = true,
+                            RedirectStandardOutput = true
+                        }
+                    };
+                    p.Start();
+                    var output = p.StandardOutput.ReadToEnd();
+                    p.WaitForExit(1500);
+                    var ssidMatch = Regex.Match(output, @"^\s*SSID\s*:\s*(.+)$", RegexOptions.Multiline);
+                    if (ssidMatch.Success) ssid = ssidMatch.Groups[1].Value.Trim();
+                    var sigMatch = Regex.Match(output, @"^\s*Signal\s*:\s*(\d+)%", RegexOptions.Multiline);
+                    if (sigMatch.Success) int.TryParse(sigMatch.Groups[1].Value, out signalPercent);
+                }
+                catch { }
+            }
+            else if (eth is not null)
+            {
+                connectionType = "Ethernet";
+                ssid = eth.Name;
+                signalPercent = 100;
+            }
+        }
+        catch { }
+
+        var power = SystemInformation.PowerStatus;
+        bool hasBattery = power.BatteryChargeStatus != BatteryChargeStatus.NoSystemBattery;
+        int batteryPercent = hasBattery ? (int)Math.Clamp(Math.Round(power.BatteryLifePercent * 100f), 0.0, 100.0) : 100;
+        bool isCharging = power.PowerLineStatus == PowerLineStatus.Online;
+        int minutesLeft = power.BatteryLifeRemaining > 0 ? power.BatteryLifeRemaining / 60 : -1;
+
+        return JsonSerializer.Serialize(new
+        {
+            connectionType,
+            ssid = string.IsNullOrWhiteSpace(ssid) ? connectionType : ssid,
+            signalPercent,
+            hasBattery,
+            batteryPercent,
+            isCharging,
+            minutesLeft
+        });
     }
 }
 

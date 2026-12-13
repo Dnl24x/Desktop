@@ -1,6 +1,7 @@
 (() => {
   "use strict";
-  const CURRENT_VERSION = "0.6.0";
+  const CURRENT_VERSION = "0.7.0";
+  window.WIPPIX_VERSION = CURRENT_VERSION;
   const RELEASE_API = "https://api.github.com/repos/Dnl24x/Desktop/releases/latest";
   const RAW = "https://raw.githubusercontent.com/Dnl24x/Desktop/main/updates";
   const K = {
@@ -55,7 +56,11 @@
         '<button type="button" class="experience-action-button" id="wippixCheckUpdates">Check for updates</button>' +
         '<button type="button" class="experience-action-button" id="wippixInstallUpdate" hidden>Download update</button>' +
         '<button type="button" class="experience-action-button" data-wippix-update-action="whats-new">What’s New ↗</button>' +
+        '<button type="button" class="experience-action-button" id="wippixReplayUpdated">Preview v0.7 Splash</button>' +
       '</div>';
+    card.querySelector("#wippixReplayUpdated")?.addEventListener("click", () => {
+      window.showWippixUpdatedSplash?.(CURRENT_VERSION);
+    });
     aboutPanel.append(card);
   }
 

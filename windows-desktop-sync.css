@@ -822,3 +822,10 @@ body.wippix-eco-mode .dock > canvas.comet-optical-glass {
   background: #0a84ff !important;
   color: #ffffff !important;
 }
+
+
+/* Clean up duplicate legacy lock-clock settings rows (replaced by Lock Screen Studio) */
+#lockScreenClockStyle,
+#lockScreenClockSize {
+  opacity: 0.72;
+}

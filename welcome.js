@@ -370,6 +370,69 @@
     return true;
   }
 
+  async function showUpdatedSplash(versionLabel) {
+    const cleanVer = String(versionLabel || window.WIPPIX_VERSION || "0.7").replace(/^v/i, "");
+    const shortVer = cleanVer.split(".").slice(0, 2).join(".") || "0.7";
+    const photo = localStorage.getItem(PHOTO_KEY) || "";
+    const screen = document.createElement("section");
+    screen.className = "wippix-updated-screen";
+    screen.setAttribute("role", "dialog");
+    screen.setAttribute("aria-label", `Updated to Wippix ${shortVer}`);
+    if (photo) {
+      screen.style.backgroundImage = `linear-gradient(180deg, rgba(6,10,20,0.52), rgba(6,10,20,0.72)), url('${photo}')`;
+      screen.style.backgroundSize = "cover";
+      screen.style.backgroundPosition = "center";
+    }
+    screen.innerHTML = `
+      <div class="wippix-updated-aurora" aria-hidden="true"></div>
+      <div class="wippix-updated-card">
+        <div class="wippix-updated-emblem"><img src="Icon%20(1)-Photoroom.png" alt=""></div>
+        <span class="wippix-updated-eyebrow">WIPPIX DESKTOP · VERSION ${escapeHtml(cleanVer)}</span>
+        <h1>Updated to Wippix ${escapeHtml(shortVer)}</h1>
+        <p class="wippix-updated-sub">Your desktop is up to date with macOS 27 Liquid Glass, real-time Windows 11 sync, and daily utilities.</p>
+        <div class="wippix-updated-grid">
+          <article class="wippix-updated-tile">
+            <strong>Liquid Glass Material</strong>
+            <small>Unified crystal glass across your Dock, Menu Bar, Panels, and Lock Screen clock.</small>
+          </article>
+          <article class="wippix-updated-tile">
+            <strong>Real-Time Windows 11 Sync</strong>
+            <small>Live Desktop watcher, Pin-to-Dock from desktop, and drag-to-reorder Dock icons.</small>
+          </article>
+          <article class="wippix-updated-tile">
+            <strong>Spotlight &amp; Menu Bar</strong>
+            <small>Global Alt+Space search, Mission Control, live CPU/RAM/Media, and inline Wi-Fi &amp; Battery.</small>
+          </article>
+          <article class="wippix-updated-tile">
+            <strong>Lock Screen Studio</strong>
+            <small>Clean macOS 27 layout with customizable Liquid Glass clock right from Settings.</small>
+          </article>
+        </div>
+        <button type="button" class="wippix-updated-continue" id="wippixUpdatedContinue">Continue</button>
+      </div>
+    `;
+    document.body.appendChild(screen);
+    window.playWippixSound?.("startup");
+
+    await new Promise(resolve => {
+      const done = async () => {
+        screen.classList.add("is-leaving");
+        await wait(420);
+        screen.remove();
+        resolve();
+      };
+      screen.querySelector("#wippixUpdatedContinue")?.addEventListener("click", done, { once: true });
+      const onKey = e => {
+        if (e.key === "Enter" || e.key === "Escape") {
+          document.removeEventListener("keydown", onKey);
+          done();
+        }
+      };
+      document.addEventListener("keydown", onKey);
+    });
+  }
+  window.showWippixUpdatedSplash = showUpdatedSplash;
+
   async function runStartup() {
     try {
       if (setup?.name) syncAccountName(setup.name);
@@ -384,20 +447,31 @@
       }
       boot.remove();
 
+      const currentVer = String(window.WIPPIX_VERSION || "0.7.0");
+      const celebratedKey = "wippix.updates.celebrated-version.v1";
+      const lastCelebrated = localStorage.getItem(celebratedKey) || "";
+
       if (!setup?.complete) {
+        try { localStorage.setItem(celebratedKey, currentVer); } catch {}
         await showWizard();
-      } else if (setup.lockScreen !== false) {
-        if (typeof window.openCometLockScreen === "function") {
-          try { window.openCometLockScreen(); }
-          catch (error) {
-            console.error("Wippix lock screen failed to initialise; using startup recovery.", error);
+      } else {
+        if (lastCelebrated !== currentVer) {
+          try { localStorage.setItem(celebratedKey, currentVer); } catch {}
+          await showUpdatedSplash(currentVer);
+        }
+        if (setup.lockScreen !== false) {
+          if (typeof window.openCometLockScreen === "function") {
+            try { window.openCometLockScreen(); }
+            catch (error) {
+              console.error("Wippix lock screen failed to initialise; using startup recovery.", error);
+              revealLockScreenFallback();
+            }
+          } else {
             revealLockScreenFallback();
           }
         } else {
-          revealLockScreenFallback();
+          playWippixDesktopEntrance(false);
         }
-      } else {
-        playWippixDesktopEntrance(false);
       }
     } catch (error) {
       console.error("Wippix startup failed; recovering the desktop.", error);

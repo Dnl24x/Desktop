@@ -963,7 +963,14 @@ async function refreshWindowsSystemStatus() {
   }
 }
 
-wifiButton.addEventListener("click", () => openWindowsSettingsPage("network"));
+wifiButton.addEventListener("click", event => {
+  if (window.WippixSpotlight?.openNetworkPopover) {
+    event.stopPropagation();
+    window.WippixSpotlight.openNetworkPopover();
+    return;
+  }
+  openWindowsSettingsPage("network");
+});
 $("#dockWifiButton")?.addEventListener("click", () => openWindowsSettingsPage("network"));
 $("#dockBluetoothButton")?.addEventListener("click", () => openWindowsSettingsPage("bluetooth"));
 $("#dockPowerButton")?.addEventListener("click", () => $("#brandButton").click());

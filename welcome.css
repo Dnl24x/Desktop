@@ -470,3 +470,160 @@ body.wippix-desktop-entering .dock-area{animation:desktop-front-dock .74s .16s c
   padding: 0 18px !important;
   margin-right: auto;
 }
+
+
+/* =========================================================================
+ * macOS-Style Post-Update Splash ("Updated to Wippix 0.7")
+ * ========================================================================= */
+.wippix-updated-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100050;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: #ffffff;
+  background: radial-gradient(circle at 50% 25%, rgba(36, 98, 210, 0.36), rgba(6, 10, 20, 0.96) 66%, #03060d 100%);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Manrope", sans-serif;
+  animation: wippixUpdatedFadeIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition: opacity 0.42s ease, transform 0.42s ease, filter 0.42s ease;
+}
+
+.wippix-updated-screen.is-leaving {
+  opacity: 0;
+  transform: scale(1.03);
+  filter: blur(12px);
+}
+
+@keyframes wippixUpdatedFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.wippix-updated-aurora {
+  position: absolute;
+  width: 680px;
+  height: 680px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(10, 132, 255, 0.32), rgba(142, 92, 255, 0.18) 45%, transparent 70%);
+  filter: blur(56px);
+  pointer-events: none;
+  animation: wippixBootAurora 4s ease-in-out infinite alternate;
+}
+
+.wippix-updated-card {
+  position: relative;
+  z-index: 2;
+  width: min(640px, 94vw);
+  padding: 36px 38px 32px;
+  border-radius: 32px;
+  background: rgba(14, 20, 32, 0.62);
+  border: 1px solid rgba(0, 0, 0, 0.36);
+  box-shadow: var(--lg27-panel-shadow, 0 36px 96px rgba(0, 0, 0, 0.58));
+  -webkit-backdrop-filter: blur(32px) saturate(195%);
+  backdrop-filter: blur(32px) saturate(195%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: wippixUpdatedCardIn 0.65s 0.08s cubic-bezier(0.22, 1.18, 0.36, 1) both;
+}
+
+@keyframes wippixUpdatedCardIn {
+  from { opacity: 0; transform: translateY(22px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.wippix-updated-emblem {
+  width: 72px;
+  height: 72px;
+  padding: 10px;
+  border-radius: 22px;
+  background: rgba(248, 248, 248, 0.08);
+  border: 1px solid rgba(0, 0, 0, 0.34);
+  box-shadow: var(--lg27-pill-shadow, 0 14px 36px rgba(0, 0, 0, 0.4));
+  display: grid;
+  place-items: center;
+  margin-bottom: 16px;
+}
+
+.wippix-updated-emblem img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.wippix-updated-eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #8cc8ff;
+  margin-bottom: 6px;
+}
+
+.wippix-updated-card h1 {
+  margin: 0 0 8px;
+  font-size: clamp(28px, 4.2vw, 38px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.wippix-updated-sub {
+  margin: 0 0 22px;
+  max-width: 480px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: rgba(235, 243, 255, 0.78);
+}
+
+.wippix-updated-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 24px;
+  text-align: left;
+}
+
+.wippix-updated-tile {
+  padding: 13px 15px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wippix-updated-tile strong {
+  font-size: 13px;
+  font-weight: 650;
+  color: #ffffff;
+}
+
+.wippix-updated-tile small {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: rgba(230, 240, 255, 0.74);
+}
+
+.wippix-updated-continue {
+  min-width: 168px;
+  height: 42px;
+  padding: 0 28px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: #0a84ff;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(10, 132, 255, 0.38);
+  transition: transform 0.2s cubic-bezier(0.22, 1.32, 0.36, 1), background 0.15s ease;
+}
+
+.wippix-updated-continue:hover {
+  background: #2191ff;
+  transform: translateY(-1px);
+}

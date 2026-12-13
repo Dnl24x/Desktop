@@ -516,6 +516,53 @@
     activePopover = pop;
   }
 
+  async function openNetworkPopover() {
+    if (activePopover?.dataset.kind === "network") {
+      closePopover();
+      return;
+    }
+    closePopover();
+
+    let info = { connectionType: "Connected", ssid: "Wi-Fi", signalPercent: 100, hasBattery: false, batteryPercent: 100, isCharging: true, minutesLeft: -1 };
+    const host = bridge();
+    if (host && typeof host.GetNetworkAndBatteryDetailsJson === "function") {
+      try { info = { ...info, ...(JSON.parse(await host.GetNetworkAndBatteryDetailsJson()) || {}) }; } catch {}
+    }
+
+    const batteryRow = info.hasBattery
+      ? `<div class="wippix-popover-item" style="cursor:default;">
+          <span><strong>Battery</strong> · ${info.batteryPercent}%${info.isCharging ? " (Charging)" : info.minutesLeft > 0 ? ` (~${Math.floor(info.minutesLeft / 60)}h ${info.minutesLeft % 60}m)` : ""}</span>
+          <span>${info.isCharging ? "⚡" : "🔋"}</span>
+        </div>`
+      : "";
+
+    const pop = document.createElement("section");
+    pop.className = "wippix-bar-popover";
+    pop.dataset.kind = "network";
+    pop.innerHTML = `
+      <div class="wippix-bar-popover-head">
+        <span>${escapeHtml(info.connectionType)}</span>
+        <span style="opacity:0.75;font-size:11.5px;">${info.signalPercent ? info.signalPercent + "%" : ""}</span>
+      </div>
+      <div class="wippix-popover-item" style="cursor:default;">
+        <span><strong>${escapeHtml(info.ssid)}</strong></span>
+        <span style="color:#30d158;font-size:11.5px;font-weight:600;">${info.connectionType === "Offline" ? "Offline" : "Connected"}</span>
+      </div>
+      ${batteryRow}
+      <button type="button" class="wippix-popover-item" data-net-settings><span>Network Settings…</span><span>↗</span></button>
+    `;
+
+    pop.addEventListener("click", e => {
+      if (e.target.closest("[data-net-settings]")) {
+        closePopover();
+        try { bridge()?.OpenWindowsSettings?.("network"); } catch {}
+      }
+    });
+
+    document.body.appendChild(pop);
+    activePopover = pop;
+  }
+
   /* =========================================================================
    * Top Menu Bar Live Stats, Now Playing & Quick Utility Icons
    * ========================================================================= */
@@ -700,6 +747,7 @@
     closeMissionControl,
     toggleShowDesktop,
     openClipboard: openClipboardPopover,
+    openNetworkPopover,
     triggerScreenshot,
     getHotCorners: loadCorners,
     setHotCorners: saveCorners
@@ -708,6 +756,7 @@
   function init() {
     mountMenuBarUtilities();
     mountHotCorners();
+    $("#windowsBattery")?.addEventListener("click", e => { e.stopPropagation(); openNetworkPopover(); });
     window.setInterval(pollClipboard, 6000);
   }
 

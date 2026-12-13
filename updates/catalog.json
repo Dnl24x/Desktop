@@ -1,5 +1,35 @@
 [
   {
+    "version": "0.7.0",
+    "date": "2026-12-13",
+    "sections": [
+      {
+        "title": "Wippix Desktop 0.7 — macOS 27 Liquid Glass & Instant Windows 11 Migration",
+        "items": [
+          "Unified iOS/macOS 27 Liquid Glass material across the Dock, seamless borderless Menu Bar, Control Centre, Background Apps, Spotlight, and Lock Screen clock",
+          "Automatic Windows 11 migration on first launch: mirrors your real Desktop shortcuts/files/folders with live FileSystemWatcher updates, pinned Taskbar apps in order, wallpaper, accent colour, dark/light theme, and profile picture",
+          "Added drag-to-reorder on Dock icons, Pin-to-Dock from desktop shortcuts, and multi-column Desktop icon arrangement (Left / Right / Hidden)"
+        ]
+      },
+      {
+        "title": "Daily Utilities & Fluidity",
+        "items": [
+          "Global Alt+Space Spotlight search (installed Windows apps, desktop files, inline calculator/unit converter, system commands, and web search)",
+          "Mission Control (Ctrl+Alt+Up) with 1-click window focus, Tile Left / Tile Right / Center, and smart Hot Corners",
+          "Live top Menu Bar with real CPU/RAM/network stats, Now Playing media controls, inline Wi-Fi & Battery popover, Clipboard history, Screenshot tools, and live 0ms Control Centre sliders"
+        ]
+      },
+      {
+        "title": "Startup, Lock Screen Studio & Auto-Updates",
+        "items": [
+          "Apple-style startup boot sequence followed by a new macOS-style Updated to Wippix 0.7 celebration screen after updates",
+          "Clean macOS 27 Golden Gate Lock Screen with SVG Liquid Glass clock numerals, removed fake demo notifications, and Lock Screen Studio in Settings / Desktop right-click / Spotlight",
+          "Low-End / Eco performance mode and automatic per-commit versioned releases in the built-in updater"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.6.0",
     "date": "2026-12-11",
     "sections": [

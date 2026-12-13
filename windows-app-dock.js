@@ -72,6 +72,38 @@
       save(); render();
       window.dispatchEvent(new CustomEvent("wippix:toast", { detail: { message: app.name + " removed from the dock." } }));
     });
+    // Drag-to-reorder pinned dock icons
+    button.draggable = true;
+    button.addEventListener("dragstart", event => {
+      if (!pinned.includes(app.id)) { event.preventDefault(); return; }
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/wippix-dock-id", app.id);
+      button.classList.add("is-dragging");
+    });
+    button.addEventListener("dragend", () => button.classList.remove("is-dragging"));
+    button.addEventListener("dragover", event => {
+      if (pinned.includes(app.id)) {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+      }
+    });
+    button.addEventListener("drop", event => {
+      const fromId = event.dataTransfer.getData("text/wippix-dock-id");
+      if (!fromId || fromId === app.id) return;
+      const fromIdx = pinned.indexOf(fromId);
+      const toIdx = pinned.indexOf(app.id);
+      if (fromIdx < 0 || toIdx < 0) return;
+      event.preventDefault();
+      pinned.splice(fromIdx, 1);
+      pinned.splice(toIdx, 0, fromId);
+      save();
+      // Re-append in new order
+      for (const id of pinned) {
+        const el = dock.querySelector(`.windows-installed-app[data-windows-app-id="${CSS.escape(id)}"]`);
+        if (el) dock.append(el);
+      }
+      render();
+    });
     return button;
   }
 
@@ -253,6 +285,17 @@
   window.addEventListener("wippix:sync-open-apps", () => {
     autoPinOpenAndTaskbarApps(false);
     refreshRunning();
+  });
+
+  window.addEventListener("wippix:pin-desktop-app", event => {
+    const app = event?.detail;
+    if (!app?.id) return;
+    mergeCatalog(catalog, [app]);
+    if (!pinned.includes(app.id)) {
+      pinned.push(app.id);
+      save();
+      render();
+    }
   });
 
   window.addEventListener("wippix:resync-taskbar-dock", async () => {

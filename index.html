@@ -292,7 +292,7 @@
         </div>
       </section>
 
-      <section class="lock-notifications" id="lockNotifications" aria-label="Notification Centre">
+      <section class="lock-notifications" id="lockNotifications" aria-label="Notification Centre" hidden>
         <header class="lock-notifications-heading">
           <div class="lock-notifications-title">
             <span class="notification-centre-mark" aria-hidden="true">
@@ -300,9 +300,9 @@
             </span>
             <span class="lock-notifications-title-copy">
               <strong>Notification Centre</strong>
-              <small id="lockNotificationSummary">3 recent alerts</small>
+              <small id="lockNotificationSummary">No notifications</small>
             </span>
-            <span class="lock-notification-count" id="lockNotificationCount">3</span>
+            <span class="lock-notification-count" id="lockNotificationCount">0</span>
           </div>
           <div class="lock-notification-actions">
             <button id="expandLockNotifications" type="button" aria-expanded="false">Show all</button>
@@ -311,41 +311,7 @@
         </header>
 
         <div class="lock-notification-feed" id="lockNotificationFeed">
-          <div class="lock-notification-date">RECENT</div>
-          <article class="lock-notification" data-notification-id="welcome">
-            <span class="notification-app-icon notification-app-wippix" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="m12 2 2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2L12 2Z" fill="currentColor"/></svg>
-            </span>
-            <div class="lock-notification-content">
-              <div class="lock-notification-meta"><strong>Wippix Desktop</strong><time>Now</time></div>
-              <p>Your desktop is ready when you are.</p>
-            </div>
-            <button class="lock-notification-dismiss" type="button" data-dismiss-notification aria-label="Dismiss Wippix notification">×</button>
-          </article>
-
-          <article class="lock-notification" data-notification-id="notes">
-            <span class="notification-app-icon notification-app-notes" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
-            </span>
-            <div class="lock-notification-content">
-              <div class="lock-notification-meta"><strong>Notes</strong><time>5m ago</time></div>
-              <p>Your recent notes are ready to open.</p>
-            </div>
-            <button class="lock-notification-dismiss" type="button" data-dismiss-notification aria-label="Dismiss Notes notification">×</button>
-          </article>
-
-          <article class="lock-notification" data-notification-id="gallery">
-            <span class="notification-app-icon notification-app-gallery" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="m5 17 4.5-4 3.2 2.6 2.4-2 4 3.4"/></svg>
-            </span>
-            <div class="lock-notification-content">
-              <div class="lock-notification-meta"><strong>Gallery</strong><time>Earlier</time></div>
-              <p>Your photo library is up to date.</p>
-            </div>
-            <button class="lock-notification-dismiss" type="button" data-dismiss-notification aria-label="Dismiss Gallery notification">×</button>
-          </article>
-
-          <p class="lock-empty-notifications" id="lockNotificationsEmpty" hidden>You’re all caught up.</p>
+          <p class="lock-empty-notifications" id="lockNotificationsEmpty">You’re all caught up.</p>
         </div>
 
         <footer class="lock-notification-footer" hidden>
