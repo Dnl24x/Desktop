@@ -997,14 +997,286 @@ body.wippix-eco-mode .dock > canvas.comet-optical-glass {
 
 
 /* =========================================================================
- * Widgets Sidebar (#widgetSidebar) — clean compact floating glass (no dead empty void)
+ * macOS 27 Liquid Glass Widgets Gallery (#widgetSidebar)
+ * Clean translucent glass, hero Clock/Date card, 2-column visual widget tiles
  * ========================================================================= */
 #widgetSidebar.widget-sidebar {
+  width: 288px !important;
   height: auto !important;
-  max-height: calc(100vh - 74px) !important;
+  max-height: calc(100vh - 76px) !important;
   align-self: start !important;
-  border-radius: 24px !important;
+  padding: 16px !important;
+  gap: 12px !important;
+  border-radius: 26px !important;
+  background: rgba(248, 248, 248, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: var(--lg27-panel-shadow) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(195%) !important;
+  backdrop-filter: blur(28px) saturate(195%) !important;
   overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+#widgetSidebar .sidebar-heading {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  margin: 0 !important;
+  padding: 0 2px !important;
+}
+
+#widgetSidebar .sidebar-heading .eyebrow,
+#widgetSidebar .sidebar-rule,
+#widgetSidebar .widget-list-heading,
+#widgetSidebar .sidebar-footer,
+#widgetSidebar .widget-style-row,
+#widgetSidebar #evolutionWidgetTheme,
+#widgetSidebar .evolution-widget-theme,
+#widgetSidebar .widget-studio-footer {
+  display: none !important;
+}
+
+#widgetSidebar .sidebar-heading h2 {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Manrope", sans-serif !important;
+  font-size: 19px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+  margin: 0 !important;
+}
+
+#widgetSidebar .sidebar-hide-button {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 50% !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  background: rgba(255, 255, 255, 0.10) !important;
+  color: rgba(255, 255, 255, 0.9) !important;
+  display: grid !important;
+  place-items: center !important;
+  font-size: 16px !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+}
+
+#widgetSidebar .sidebar-hide-button:hover {
+  background: rgba(255, 255, 255, 0.20) !important;
+}
+
+/* Hero Clock & Weather Liquid Glass Card — sleek horizontal layout */
+#widgetSidebar .clock-widget {
+  display: grid !important;
+  grid-template-columns: 78px 1fr !important;
+  grid-template-rows: auto auto !important;
+  align-items: center !important;
+  column-gap: 14px !important;
+  row-gap: 4px !important;
+  padding: 14px 15px !important;
+  border-radius: 20px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 22px rgba(0, 0, 0, 0.16) !important;
+}
+
+#widgetSidebar .analog-clock {
+  grid-column: 1 !important;
+  grid-row: 1 / span 2 !important;
+  width: 76px !important;
+  height: 76px !important;
+  margin: 0 !important;
+}
+
+#widgetSidebar .digital-time {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Manrope", sans-serif !important;
+  font-size: 28px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.03em !important;
+  line-height: 1.05 !important;
+  text-align: left !important;
+  margin: 0 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+#widgetSidebar .clock-meta {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 2px !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  opacity: 0.78 !important;
+  margin: 0 !important;
+}
+
+/* Gallery Header Row */
+#widgetSidebar .widget-studio-tray {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+
+#widgetSidebar .widget-studio-toolbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 2px 2px 0 !important;
+}
+
+#widgetSidebar .widget-studio-toolbar > span {
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.1em !important;
+  opacity: 0.65 !important;
+}
+
+#widgetSidebar .widget-studio-toolbar-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+#widgetSidebar .widget-studio-toolbar-actions button,
+#widgetSidebar .widget-studio-toolbar-actions select {
+  min-height: 24px !important;
+  padding: 3px 9px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  background: rgba(255, 255, 255, 0.10) !important;
+  color: inherit !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+}
+
+#widgetSidebar .widget-studio-toolbar-actions button:hover {
+  background: rgba(255, 255, 255, 0.20) !important;
+}
+
+/* 2-Column Visual Liquid Glass Widget Tiles */
+#widgetSidebar .widget-studio-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 9px !important;
+}
+
+#widgetSidebar .widget-studio-item {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  align-items: stretch !important;
+  gap: 10px !important;
+  min-height: 92px !important;
+  padding: 11px 11px 10px !important;
+  border-radius: 18px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 6px 16px rgba(0, 0, 0, 0.14) !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  transition: transform 0.18s var(--wippix-spring), background 0.16s ease, border-color 0.16s ease !important;
+}
+
+#widgetSidebar .widget-studio-item:hover {
+  transform: translateY(-2px) scale(1.015) !important;
+  background: rgba(255, 255, 255, 0.15) !important;
+  border-color: rgba(255, 255, 255, 0.34) !important;
+}
+
+#widgetSidebar .widget-tile-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+#widgetSidebar .widget-studio-item .tray-icon {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 9px !important;
+  display: grid !important;
+  place-items: center !important;
+  color: #ffffff !important;
+  flex-shrink: 0 !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+#widgetSidebar .widget-studio-item .tray-icon svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+
+#widgetSidebar .widget-badge-clock    { background: linear-gradient(145deg, #3b82f6, #1d4ed8) !important; }
+#widgetSidebar .widget-badge-weather  { background: linear-gradient(145deg, #38bdf8, #0284c7) !important; }
+#widgetSidebar .widget-badge-tasks    { background: linear-gradient(145deg, #fb923c, #ea580c) !important; }
+#widgetSidebar .widget-badge-calendar { background: linear-gradient(145deg, #f43f5e, #e11d48) !important; }
+#widgetSidebar .widget-badge-focus    { background: linear-gradient(145deg, #818cf8, #4f46e5) !important; }
+#widgetSidebar .widget-badge-notes    { background: linear-gradient(145deg, #fbbf24, #d97706) !important; }
+#widgetSidebar .widget-badge-date     { background: linear-gradient(145deg, #ec4899, #be185d) !important; }
+#widgetSidebar .widget-badge-links    { background: linear-gradient(145deg, #34d399, #059669) !important; }
+
+#widgetSidebar .widget-studio-item .drag-grip {
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 50% !important;
+  display: grid !important;
+  place-items: center !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: rgba(255, 255, 255, 0.88) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  transition: background 0.15s ease, color 0.15s ease !important;
+}
+
+#widgetSidebar .widget-studio-item:hover .drag-grip {
+  background: #0a84ff !important;
+  color: #ffffff !important;
+}
+
+#widgetSidebar .widget-tile-copy {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+}
+
+#widgetSidebar .widget-tile-copy strong {
+  font-size: 12.5px !important;
+  font-weight: 650 !important;
+  color: rgba(255, 255, 255, 0.96) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+#widgetSidebar .widget-tile-copy small {
+  font-size: 10.5px !important;
+  line-height: 1.25 !important;
+  color: rgba(255, 255, 255, 0.65) !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 1 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+}
+
+body.theme-light #widgetSidebar .widget-studio-item .drag-grip {
+  background: rgba(15, 23, 42, 0.08) !important;
+  color: #0f172a !important;
+}
+
+body.theme-light #widgetSidebar .widget-studio-item:hover .drag-grip {
+  background: #0a84ff !important;
+  color: #ffffff !important;
+}
+
+body.theme-light #widgetSidebar .sidebar-hide-button {
+  background: rgba(15, 23, 42, 0.08) !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+  color: #0f172a !important;
 }
 
 /* =========================================================================

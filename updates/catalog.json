@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.7.14",
+    "date": "2026-12-13",
+    "title": "Wippix Desktop 0.7.14",
+    "summary": "True macOS 27 Liquid Glass Widget Gallery, zero Lock Screen status oval, and cache-busted asset loading.",
+    "notes": [
+      "Lock Screen top-right status oval permanently removed (stripped remaining legacy glass rules in liquid-glass.css and bumped asset cache versions).",
+      "Brand-new macOS 27 Liquid Glass Widgets panel: sleek horizontal Clock & Weather hero card, 2-column vibrant icon widget tile grid, zero legacy clutter, and full Light Glass support.",
+      "Cache-busted CSS and JS URLs in index.html so WebView2 always loads fresh UI updates immediately after installing."
+    ]
+  },
+  {
     "version": "0.7.13",
     "date": "2026-12-13",
     "sections": [

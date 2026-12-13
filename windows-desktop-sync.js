@@ -1030,6 +1030,7 @@
   };
 
   async function boot() {
+    initLockScreenLook();
     const savedAccent = localStorage.getItem("desktop.win11-accent.v1");
     if (savedAccent) applyWindowsAccent(savedAccent);
     const savedAvatar = localStorage.getItem("desktop.win11-avatar.v1");

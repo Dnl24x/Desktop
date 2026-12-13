@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const CURRENT_VERSION = "0.7.13";
+  const CURRENT_VERSION = "0.7.14";
   window.WIPPIX_VERSION = CURRENT_VERSION;
   const RELEASE_API = "https://api.github.com/repos/Dnl24x/Desktop/releases/latest";
   const RAW = "https://raw.githubusercontent.com/Dnl24x/Desktop/main/updates";

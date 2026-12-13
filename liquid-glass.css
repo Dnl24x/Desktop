@@ -1576,8 +1576,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible {
 .lock-screen .lock-widget,
 .lock-screen .lock-account,
 .lock-screen .lock-quick-bar button,
-.lock-screen .lock-screen-footer button,
-.lock-screen .lock-status-bar {
+.lock-screen .lock-screen-footer button {
   border:1px solid rgba(230,242,255,.25) !important;
   background:
     radial-gradient(130% 150% at 8% 0%,rgba(255,255,255,.17),transparent 48%),
@@ -2534,22 +2533,25 @@ body .topbar .top-island.glass-panel.liquid-surface::before {
 }
 
 .lock-screen #lockStatusBar {
-  min-height: 46px;
-  padding: 5px 8px;
-  gap: 5px;
-  border-radius: 999px;
+  min-height: 0;
+  padding: 0;
+  gap: 6px;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 .lock-screen #lockStatusBar .lock-status-toggle {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  color: rgba(255,255,255,.96);
-  background: rgba(255,255,255,.075);
-  border: 1px solid rgba(255,255,255,.12);
+  color: rgba(255,255,255,.94);
+  background: transparent;
+  border: 0;
 }
 .lock-screen #lockStatusBar .lock-status-toggle:hover {
-  background: rgba(255,255,255,.19);
-  border-color: rgba(255,255,255,.32);
+  background: rgba(255,255,255,.18);
+  border-color: transparent;
 }
 
 .lock-screen #lockWidgets .lock-widget {
