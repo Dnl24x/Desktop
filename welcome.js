@@ -371,13 +371,47 @@
   }
 
   async function showUpdatedSplash(versionLabel) {
-    const cleanVer = String(versionLabel || window.WIPPIX_VERSION || "0.7").replace(/^v/i, "");
-    const shortVer = cleanVer.split(".").slice(0, 2).join(".") || "0.7";
+    const cleanVer = String(versionLabel || window.WIPPIX_VERSION || "0.7.13").replace(/^v/i, "");
+    const parts = cleanVer.split(".");
+    const displayVer = parts.length >= 3 ? parts.slice(0, 3).join(".") : cleanVer;
     const photo = localStorage.getItem(PHOTO_KEY) || "";
+
+    // Load the real latest What's New notes from bundled updates/catalog.json
+    let highlightTiles = [];
+    try {
+      const res = await fetch("updates/catalog.json?v=" + encodeURIComponent(cleanVer), { cache: "no-store" });
+      if (res.ok) {
+        const catalog = await res.json();
+        const entry = Array.isArray(catalog)
+          ? (catalog.find(e => e.version === cleanVer || e.version === displayVer) || catalog[0])
+          : null;
+        if (entry?.sections?.length) {
+          for (const sec of entry.sections) {
+            if (highlightTiles.length >= 4) break;
+            const summary = Array.isArray(sec.items) && sec.items.length ? sec.items[0] : "";
+            highlightTiles.push({ title: sec.title || "What’s New", detail: summary });
+          }
+        }
+      }
+    } catch {}
+
+    if (!highlightTiles.length) {
+      highlightTiles = [
+        { title: "Liquid Glass Material", detail: "Unified iOS/macOS 27 crystal glass across Dock, Menu Bar, Panels, and Lock Screen." },
+        { title: "Real-Time Windows 11 Sync", detail: "Live Desktop file watcher, Pin-to-Dock, and drag-to-reorder Dock icons." },
+        { title: "Visual Settings & Light Mode", detail: "Live mini-desktop previews across Appearance, Desktop & Dock, and Lock Screen." },
+        { title: "Spotlight & Daily Utilities", detail: "Global Alt+Space search, Mission Control, live CPU/RAM/Media, and inline Wi-Fi & Battery." }
+      ];
+    }
+
+    const tilesHtml = highlightTiles.map(t =>
+      `<article class="wippix-updated-tile"><strong>${escapeHtml(t.title)}</strong><small>${escapeHtml(t.detail)}</small></article>`
+    ).join("");
+
     const screen = document.createElement("section");
     screen.className = "wippix-updated-screen";
     screen.setAttribute("role", "dialog");
-    screen.setAttribute("aria-label", `Updated to Wippix ${shortVer}`);
+    screen.setAttribute("aria-label", `Updated to Wippix ${displayVer}`);
     if (photo) {
       screen.style.backgroundImage = `linear-gradient(180deg, rgba(6,10,20,0.52), rgba(6,10,20,0.72)), url('${photo}')`;
       screen.style.backgroundSize = "cover";
@@ -388,26 +422,9 @@
       <div class="wippix-updated-card">
         <div class="wippix-updated-emblem"><img src="Icon%20(1)-Photoroom.png" alt=""></div>
         <span class="wippix-updated-eyebrow">WIPPIX DESKTOP · VERSION ${escapeHtml(cleanVer)}</span>
-        <h1>Updated to Wippix ${escapeHtml(shortVer)}</h1>
-        <p class="wippix-updated-sub">Your desktop is up to date with macOS 27 Liquid Glass, real-time Windows 11 sync, and daily utilities.</p>
-        <div class="wippix-updated-grid">
-          <article class="wippix-updated-tile">
-            <strong>Liquid Glass Material</strong>
-            <small>Unified crystal glass across your Dock, Menu Bar, Panels, and Lock Screen clock.</small>
-          </article>
-          <article class="wippix-updated-tile">
-            <strong>Real-Time Windows 11 Sync</strong>
-            <small>Live Desktop watcher, Pin-to-Dock from desktop, and drag-to-reorder Dock icons.</small>
-          </article>
-          <article class="wippix-updated-tile">
-            <strong>Spotlight &amp; Menu Bar</strong>
-            <small>Global Alt+Space search, Mission Control, live CPU/RAM/Media, and inline Wi-Fi &amp; Battery.</small>
-          </article>
-          <article class="wippix-updated-tile">
-            <strong>Lock Screen Studio</strong>
-            <small>Clean macOS 27 layout with customizable Liquid Glass clock right from Settings.</small>
-          </article>
-        </div>
+        <h1>Updated to Wippix ${escapeHtml(displayVer)}</h1>
+        <p class="wippix-updated-sub">Here’s what’s new in Wippix Desktop ${escapeHtml(displayVer)}.</p>
+        <div class="wippix-updated-grid">${tilesHtml}</div>
         <button type="button" class="wippix-updated-continue" id="wippixUpdatedContinue">Continue</button>
       </div>
     `;

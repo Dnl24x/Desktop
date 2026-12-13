@@ -1332,7 +1332,6 @@ input:focus-visible,textarea:focus-visible,select:focus-visible {
 /* Lock-screen Liquid Glass should stay optically clear: the WebGL lens supplies
    the refraction, so native backdrop blur is kept deliberately subtle. */
 .lock-screen .liquid-surface,
-.lock-screen .lock-status-bar,
 .lock-screen .lock-widget,
 .lock-screen .lock-account,
 .lock-screen .lock-notification,
@@ -1352,7 +1351,6 @@ input:focus-visible,textarea:focus-visible,select:focus-visible {
 /* Lock-screen surfaces use the same deep-blue Liquid Glass language as the
    Desktop system dropdown, including cards, controls, and floating panels. */
 .lock-screen .liquid-surface,
-.lock-screen .lock-status-bar,
 .lock-screen .lock-widget,
 .lock-screen .lock-account,
 .lock-screen .lock-notification,
@@ -1369,9 +1367,12 @@ input:focus-visible,textarea:focus-visible,select:focus-visible {
   color: rgba(255,255,255,.96);
 }
 .lock-screen .lock-status-bar {
-  padding: 5px !important;
-  border-radius: 999px !important;
-  overflow: hidden;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  overflow: visible;
 }
 /* Keep the tiny connectivity island on the reliable CSS glass fallback.
    Its WebGL lens was producing a white artefact over the Wi-Fi/Bluetooth glyphs. */
@@ -1992,7 +1993,6 @@ input:focus-visible,textarea:focus-visible,select:focus-visible {
 
 /* Main glass objects. Shapes, spacing and button dimensions remain unchanged. */
 #lockScreen .lock-screen-top > #lockTopDate,
-#lockScreen .lock-status-bar,
 #lockScreen .lock-widget,
 #lockScreen .lock-account,
 #lockScreen .lock-notification,
@@ -2015,8 +2015,11 @@ input:focus-visible,textarea:focus-visible,select:focus-visible {
   backdrop-filter:blur(24px) saturate(160%) !important;
 }
 #lockScreen .lock-status-bar {
-  -webkit-backdrop-filter:blur(24px) saturate(160%) !important;
-  backdrop-filter:blur(24px) saturate(160%) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 /* These surfaces already have the wallpaper-sampled optical canvas.
    Keep native blur low so it adds refraction instead of washing the lens out. */
@@ -2319,7 +2322,6 @@ body .topbar .top-island.glass-panel.liquid-surface::before {
 /* Lock screen now uses the same clear glass shell as the Desktop dropdown. */
 #lockScreen .lock-clock-block,
 #lockScreen .lock-screen-top > #lockTopDate,
-#lockScreen .lock-status-bar,
 #lockScreen .lock-widget,
 #lockScreen .lock-account,
 #lockScreen .lock-notification,
@@ -2342,11 +2344,9 @@ body .topbar .top-island.glass-panel.liquid-surface::before {
   position:absolute !important;
 }
 #lockScreen .lock-clock-block { border-radius:30px !important; }
-#lockScreen .lock-screen-top > #lockTopDate,
-#lockScreen .lock-status-bar { border-radius:999px !important; }
+#lockScreen .lock-screen-top > #lockTopDate { border-radius:999px !important; }
 #lockScreen .lock-clock-block::before,
 #lockScreen .lock-screen-top > #lockTopDate::before,
-#lockScreen .lock-status-bar::before,
 #lockScreen .lock-widget::before,
 #lockScreen .lock-account::before,
 #lockScreen .lock-notification::before,

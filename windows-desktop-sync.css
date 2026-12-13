@@ -997,106 +997,67 @@ body.wippix-eco-mode .dock > canvas.comet-optical-glass {
 
 
 /* =========================================================================
- * Reworked macOS 27 Liquid Glass Widgets Sidebar (#widgetSidebar)
+ * Widgets Sidebar (#widgetSidebar) — clean compact floating glass (no dead empty void)
  * ========================================================================= */
 #widgetSidebar.widget-sidebar {
-  border-radius: 26px !important;
-  padding: 18px 16px 16px !important;
+  height: auto !important;
+  max-height: calc(100vh - 74px) !important;
+  align-self: start !important;
+  border-radius: 24px !important;
+  overflow-y: auto !important;
+}
+
+/* =========================================================================
+ * Remade macOS 27 Liquid Glass Desktop Right-Click Context Menu (.icon-context-menu)
+ * ========================================================================= */
+.icon-context-menu {
+  min-width: 224px !important;
+  padding: 6px !important;
+  border-radius: 14px !important;
   background: var(--lg27-bg-readable) !important;
   border: 1px solid var(--lg27-border) !important;
   box-shadow: var(--lg27-panel-shadow) !important;
-  -webkit-backdrop-filter: blur(26px) saturate(190%) !important;
-  backdrop-filter: blur(26px) saturate(190%) !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 12px !important;
+  -webkit-backdrop-filter: blur(26px) saturate(195%) !important;
+  backdrop-filter: blur(26px) saturate(195%) !important;
+  gap: 2px !important;
+  animation: wippixMenuPop 0.14s var(--wippix-spring-soft) !important;
 }
 
-/* Replace cramped overlapping analog clock with a clean macOS 27 Digital Clock & Weather hero card */
-#widgetSidebar .analog-clock {
-  display: none !important;
+.icon-context-menu button {
+  min-height: 28px !important;
+  padding: 5px 10px !important;
+  border-radius: 8px !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Manrope", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: rgba(255, 255, 255, 0.94) !important;
+  gap: 10px !important;
+  transition: background 0.12s ease, color 0.12s ease !important;
 }
 
-#widgetSidebar .clock-widget {
-  padding: 16px 18px !important;
-  border-radius: 20px !important;
-  background:
-    radial-gradient(120% 160% at 15% -25%, rgba(255, 255, 255, 0.20), transparent 55%),
-    rgba(255, 255, 255, 0.06) !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: flex-start !important;
-  gap: 6px !important;
-}
-
-#widgetSidebar .clock-meta {
-  width: 100% !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  color: rgba(232, 242, 255, 0.80) !important;
-}
-
-#widgetSidebar .digital-time {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Outfit", sans-serif !important;
-  font-size: 42px !important;
-  font-weight: 700 !important;
-  letter-spacing: -0.04em !important;
-  line-height: 1.05 !important;
-  font-variant-numeric: tabular-nums !important;
+.icon-context-menu button:hover {
+  background: #0a84ff !important;
   color: #ffffff !important;
 }
 
-/* Clean widget tray cards */
-#widgetSidebar .tray-card {
-  padding: 11px 13px !important;
-  border-radius: 16px !important;
-  background: rgba(255, 255, 255, 0.07) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
-  transition: transform 0.2s var(--wippix-spring), background 0.16s ease, border-color 0.16s ease !important;
+.icon-context-menu .context-action-icon svg {
+  width: 15px !important;
+  height: 15px !important;
+  opacity: 0.88 !important;
 }
 
-#widgetSidebar .tray-card:hover {
-  transform: translateY(-2px) !important;
-  background: rgba(var(--wippix-accent-rgb), 0.22) !important;
-  border-color: rgba(var(--wippix-accent-rgb), 0.45) !important;
+body.theme-light .icon-context-menu {
+  background: rgba(246, 249, 255, 0.90) !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
 }
 
-#widgetSidebar .tray-icon {
-  width: 34px !important;
-  height: 34px !important;
-  border-radius: 10px !important;
-  background: linear-gradient(145deg, rgba(10, 132, 255, 0.34), rgba(175, 82, 222, 0.26)) !important;
-  border: 1px solid rgba(255, 255, 255, 0.22) !important;
-  display: grid !important;
-  place-items: center !important;
+body.theme-light .icon-context-menu button {
+  color: #0f172a !important;
+}
+
+body.theme-light .icon-context-menu button:hover {
+  background: #0a84ff !important;
   color: #ffffff !important;
-}
-
-/* Tidy widget layout toolbar buttons */
-#widgetSidebar .widget-studio-toolbar,
-#widgetSidebar .widget-studio-actions {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: 6px !important;
-  align-items: center !important;
-}
-
-#widgetSidebar .widget-studio-toolbar button,
-#widgetSidebar .widget-studio-toolbar select {
-  height: 30px !important;
-  padding: 0 10px !important;
-  border-radius: 9px !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
-  background: rgba(255, 255, 255, 0.09) !important;
-  color: #ffffff !important;
-  font-size: 11.5px !important;
-  font-weight: 600 !important;
 }
 
 
@@ -1280,10 +1241,25 @@ body.theme-light .wippix-bar-popover {
 
 body.theme-light #widgetSidebar .digital-time,
 body.theme-light #widgetSidebar .clock-meta,
+body.theme-light #widgetSidebar strong,
+body.theme-light #widgetSidebar h2,
+body.theme-light #widgetSidebar small,
 body.theme-light #settingsBackdrop label strong,
+body.theme-light #settingsBackdrop .experience-settings-nav-item,
+body.theme-light #settingsBackdrop .experience-settings-nav-item strong,
+body.theme-light #settingsBackdrop .experience-settings-nav-item small,
+body.theme-light #settingsBackdrop h2,
+body.theme-light #settingsBackdrop h3,
 body.theme-light .wippix-sv-head strong,
 body.theme-light .wippix-sv-option strong {
   color: #0f172a !important;
+}
+
+body.theme-light #settingsBackdrop .experience-settings-nav-item.active,
+body.theme-light #settingsBackdrop .experience-settings-nav-item.active strong,
+body.theme-light #settingsBackdrop .experience-settings-nav-item.active small {
+  background: rgba(10, 132, 255, 0.14) !important;
+  color: #0a58ca !important;
 }
 
 body.theme-light .wippix-settings-visual-card,

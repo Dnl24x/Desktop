@@ -1,5 +1,40 @@
 [
   {
+    "version": "0.7.13",
+    "date": "2026-12-13",
+    "sections": [
+      {
+        "title": "Desktop Right-Click Menu & Widgets Polish",
+        "items": [
+          "Remade the desktop right-click menu with authentic macOS 27 Liquid Glass, compact 28px rows, and Apple-blue hover highlights",
+          "Restored the clean translucent Widgets sidebar and made it auto-fit its content height instead of stretching an empty dark bar to the bottom",
+          "Fixed Light Mode text legibility across the Settings sidebar, Widgets panel, and desktop menus"
+        ]
+      },
+      {
+        "title": "Lock Screen & Version Accuracy",
+        "items": [
+          "Permanently removed the legacy dark oval behind the Lock Screen top-right Wi-Fi, Bluetooth, and Power icons",
+          "Fixed Settings -> About this build to dynamically display the real installed version instead of Beta 0.6.0",
+          "Updated the post-update splash screen and What's New feed to always show the exact installed version number and latest changelog notes"
+        ]
+      }
+    ]
+  },
+  {
+    "version": "0.7.12",
+    "date": "2026-12-13",
+    "sections": [
+      {
+        "title": "Visual Settings & Launchpad Polish",
+        "items": [
+          "Remade Settings with live visual preview cards across Appearance (Dark/Light Glass), Desktop & Dock (Left/Right/Hidden icon thumbnails), and Lock Screen (live clock preview)",
+          "Added colourful macOS Launchpad-style App Library Dock icon, proper Settings gear icon in the top bar, and MIT License"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.7.0",
     "date": "2026-12-13",
     "sections": [

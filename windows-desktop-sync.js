@@ -202,7 +202,11 @@
   function arrangeLockStatusRow() {
     const bar = $("#lockStatusBar");
     const power = $("#lockPowerButton");
-    if (bar && power && power.parentElement !== bar) bar.appendChild(power);
+    if (bar) {
+      bar.querySelectorAll("canvas.comet-optical-glass").forEach(c => c.remove());
+      bar.style.cssText = "position:fixed;top:12px;right:16px;left:auto;bottom:auto;z-index:30;display:inline-flex;flex-direction:row;align-items:center;gap:6px;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important;padding:0!important;min-height:0!important;overflow:visible!important;";
+      if (power && power.parentElement !== bar) bar.appendChild(power);
+    }
   }
 
   function initLockScreenLook() {

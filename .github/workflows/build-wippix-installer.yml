@@ -50,7 +50,7 @@ jobs:
           } elseif ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -and '${{ inputs.publish_release }}' -eq 'true') {
             $version = '${{ inputs.release_version }}'
           } else {
-            $version = "0.7.12.${{ github.run_number }}"
+            $version = "0.7.13.${{ github.run_number }}"
           }
           if ($version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') { throw "Invalid Wippix version: $version" }
           "version=$version" >> $env:GITHUB_OUTPUT
@@ -124,7 +124,9 @@ jobs:
           $installerPath = 'installer/Output/Wippix-Desktop-Setup.exe'
           $hash = (Get-FileHash -LiteralPath $installerPath -Algorithm SHA256).Hash.ToLowerInvariant()
           $catalog = Get-Content 'updates/catalog.json' -Raw | ConvertFrom-Json
-          $releaseNotes = $catalog | Where-Object { $_.version -eq $version } | Select-Object -First 1
+          $shortVer = ($version -split '\.')[0..2] -join '.'
+          $releaseNotes = $catalog | Where-Object { $_.version -eq $version -or $_.version -eq $shortVer } | Select-Object -First 1
+          if (-not $releaseNotes -and $catalog.Count -gt 0) { $releaseNotes = $catalog[0] }
           $sections = if ($releaseNotes) { $releaseNotes.sections } else { @() }
           $notes = "Wippix Desktop $version"
           if ($releaseNotes) {
