@@ -118,7 +118,7 @@
       ["widgets", "Widgets & Control", "Tray, alerts & controls"],
       ["security", "Security & Privacy", "Defender & Windows privacy"],
       ["shortcuts", "Shortcuts", "Keyboard navigation"],
-      ["about", "About Wippix", "Beta 0.6.0 & updates"]
+      ["about", "About Wippix", "v0.7.1 & updates"]
     ];
     const navMarks = ["◈","▦","◷","⚙","▧","⛨","⌘","✦"];
     const panels = {};

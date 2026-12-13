@@ -133,9 +133,17 @@
   z-index: 20 !important;
 }
 
+#lockScreen #lockStatusBar > canvas.comet-optical-glass,
+#lockScreen .lock-status-bar > canvas.comet-optical-glass,
 #lockScreen .lock-status-toggle > canvas.comet-optical-glass,
 #lockScreen #lockPowerButton > canvas.comet-optical-glass,
 #lockScreen #lockAccountButton > canvas.comet-optical-glass {
+  display: none !important;
+}
+
+/* Keep Lock Screen Power menu clean (no What's New item inside power dropdown) */
+#cometSystemMenu.lock-menu-open [data-wippix-update-action],
+#cometSystemMenu.lock-menu-open [data-wippix-update-divider] {
   display: none !important;
 }
 

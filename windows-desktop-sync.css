@@ -829,3 +829,168 @@ body.wippix-eco-mode .dock > canvas.comet-optical-glass {
 #lockScreenClockSize {
   opacity: 0.72;
 }
+
+
+/* =========================================================================
+ * macOS 27 System Settings Remake (Clean Grouped Cards, Apple Toggles & Fixed Lock Screen Tab)
+ * ========================================================================= */
+#settingsBackdrop .settings-modal {
+  border-radius: 26px !important;
+  background: rgba(14, 20, 32, 0.72) !important;
+  border: 1px solid rgba(0, 0, 0, 0.38) !important;
+  box-shadow: var(--lg27-panel-shadow) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(195%) !important;
+  backdrop-filter: blur(32px) saturate(195%) !important;
+}
+
+/* Apple-style pill toggle switches across all Settings panels */
+#settingsBackdrop input[type="checkbox"] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  position: relative !important;
+  width: 40px !important;
+  height: 22px !important;
+  min-width: 40px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.20) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  cursor: pointer !important;
+  transition: background 0.18s ease, border-color 0.18s ease !important;
+  flex-shrink: 0 !important;
+}
+
+#settingsBackdrop input[type="checkbox"]::after {
+  content: "" !important;
+  position: absolute !important;
+  top: 2px !important;
+  left: 2px !important;
+  width: 16px !important;
+  height: 16px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.32) !important;
+  transition: transform 0.2s cubic-bezier(0.22, 1.32, 0.36, 1) !important;
+}
+
+#settingsBackdrop input[type="checkbox"]:checked {
+  background: #0a84ff !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
+}
+
+#settingsBackdrop input[type="checkbox"]:checked::after {
+  transform: translateX(18px) !important;
+}
+
+/* Clean macOS grouped rows for Settings & Lock Screen Studio inside Settings */
+#settingsBackdrop #lockCustomizePanel,
+#settingsBackdrop .lock-customize-panel {
+  position: static !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+  width: 100% !important;
+  padding: 16px !important;
+  border-radius: 18px !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: none !important;
+}
+
+#settingsBackdrop #lockCustomizePanel .lock-customize-section,
+#settingsBackdrop .lock-customize-section {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  padding: 12px 14px !important;
+  border-radius: 14px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+#settingsBackdrop #lockCustomizePanel h3,
+#settingsBackdrop .lock-customize-section h3 {
+  margin: 0 0 4px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  color: rgba(220, 234, 255, 0.72) !important;
+}
+
+#settingsBackdrop #lockCustomizePanel label,
+#settingsBackdrop .lock-customize-section label {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 14px !important;
+  padding: 8px 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+  font-size: 13px !important;
+}
+
+#settingsBackdrop #lockCustomizePanel label:last-child,
+#settingsBackdrop .lock-customize-section label:last-child {
+  border-bottom: 0 !important;
+  padding-bottom: 2px !important;
+}
+
+#settingsBackdrop #lockCustomizePanel label > span {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  flex: 1 !important;
+  min-width: 0 !important;
+}
+
+#settingsBackdrop #lockCustomizePanel label strong {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: #ffffff !important;
+}
+
+#settingsBackdrop #lockCustomizePanel label small {
+  font-size: 11.5px !important;
+  color: rgba(225, 236, 255, 0.66) !important;
+}
+
+#settingsBackdrop #lockCustomizePanel select,
+#settingsBackdrop select {
+  height: 32px !important;
+  padding: 0 12px !important;
+  border-radius: 9px !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  background: rgba(16, 24, 38, 0.78) !important;
+  color: #ffffff !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+}
+
+#settingsBackdrop #lockCustomizePanel .lock-wallpaper-presets {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  margin-bottom: 6px !important;
+}
+
+#settingsBackdrop #lockCustomizePanel .lock-wallpaper-presets button {
+  padding: 7px 14px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  background: rgba(255, 255, 255, 0.09) !important;
+  color: #ffffff !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+}
+
+#settingsBackdrop #lockCustomizePanel .lock-wallpaper-presets button.active,
+#settingsBackdrop #lockCustomizePanel .lock-wallpaper-presets button:hover {
+  background: #0a84ff !important;
+  border-color: rgba(255, 255, 255, 0.4) !important;
+}
+
+#settingsBackdrop #lockCustomizePanel input[type="range"] {
+  width: 150px !important;
+  flex-shrink: 0 !important;
+  accent-color: #0a84ff !important;
+}

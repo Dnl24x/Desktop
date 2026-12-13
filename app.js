@@ -2670,11 +2670,11 @@ function setCometMenuOpen(open, fromLockScreen = false) {
   brandButton.setAttribute("aria-expanded", String(open && !fromLockScreen));
   $("#lockPowerButton")?.setAttribute("aria-expanded", String(open && fromLockScreen));
   if (open && fromLockScreen) {
-    systemMenu.style.setProperty("top", "auto", "important");
+    systemMenu.style.setProperty("top", "48px", "important");
     systemMenu.style.setProperty("left", "auto", "important");
-    systemMenu.style.setProperty("right", "22px", "important");
-    systemMenu.style.setProperty("bottom", "82px", "important");
-    systemMenu.style.setProperty("transform-origin", "bottom right", "important");
+    systemMenu.style.setProperty("right", "16px", "important");
+    systemMenu.style.setProperty("bottom", "auto", "important");
+    systemMenu.style.setProperty("transform-origin", "top right", "important");
   } else {
     ["top", "left", "right", "bottom", "transform-origin"].forEach(property => systemMenu.style.removeProperty(property));
   }
