@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.8.1",
+    "date": "2026-12-14",
+    "title": "Wippix Desktop 0.8.1",
+    "summary": "Fixed in-app updater download verification for the renamed Dnl24x/WippixDesktop GitHub repository.",
+    "notes": [
+      "Approved both Dnl24x/WippixDesktop and Dnl24x/Desktop release asset URLs in the native C# updater host so all future 1-click in-app updates download and install smoothly.",
+      "Includes all v0.8.0 features: Live Dynamic Island, Animated Live Wallpapers, Desktop Stacks, Stage Manager, Quick Scratchpad, and seamless macOS-style Update Overlay."
+    ]
+  },
+  {
     "version": "0.8.0",
     "date": "2026-12-14",
     "title": "Wippix Desktop 0.8.0",

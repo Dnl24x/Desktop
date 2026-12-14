@@ -96,7 +96,8 @@ public sealed class WindowsSystemBridge
         if (!Uri.TryCreate(installerUrl, UriKind.Absolute, out var uri) ||
             uri.Scheme != Uri.UriSchemeHttps ||
             !uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
-            !uri.AbsolutePath.StartsWith("/Dnl24x/Desktop/releases/download/", StringComparison.OrdinalIgnoreCase) ||
+            !(uri.AbsolutePath.StartsWith("/Dnl24x/WippixDesktop/releases/download/", StringComparison.OrdinalIgnoreCase) ||
+              uri.AbsolutePath.StartsWith("/Dnl24x/Desktop/releases/download/", StringComparison.OrdinalIgnoreCase)) ||
             !uri.AbsolutePath.EndsWith("/Wippix-Desktop-Setup.exe", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("The update URL is not an approved Wippix GitHub release asset.", nameof(installerUrl));
         if (!Regex.IsMatch(expectedSha256 ?? string.Empty, "^[a-fA-F0-9]{64}$"))
