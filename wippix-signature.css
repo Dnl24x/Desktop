@@ -5,81 +5,103 @@
  * ========================================================================= */
 
 /* -------------------------------------------------------------------------
- * 1. Live Dynamic Island (top-center morphing Liquid Glass pill)
+ * 1. Authentic Apple MacBook Pro / iPhone Dynamic Island (pure jet-black pill)
  * ------------------------------------------------------------------------- */
 .wippix-dynamic-island {
   position: fixed;
-  top: 4px;
+  top: 5px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 9980;
-  min-width: 112px;
+  width: 92px;
+  min-width: 92px;
   max-width: min(440px, calc(100vw - 420px));
-  height: 26px;
-  padding: 0 12px;
+  height: 24px;
+  padding: 0 9px;
   border-radius: 999px;
-  background: rgba(8, 12, 22, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow:
-    0 8px 26px rgba(0, 0, 0, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  -webkit-backdrop-filter: blur(26px) saturate(190%);
-  backdrop-filter: blur(26px) saturate(190%);
-  color: #f8fbff;
+  background: #000000;
+  border: 0;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.42);
+  color: #ffffff;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Manrope", sans-serif;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   gap: 8px;
-  cursor: default;
+  cursor: pointer;
   overflow: hidden;
   transition:
-    min-width 0.34s cubic-bezier(0.22, 1.28, 0.36, 1),
-    height 0.32s cubic-bezier(0.22, 1.28, 0.36, 1),
+    width 0.38s cubic-bezier(0.22, 1.32, 0.36, 1),
+    min-width 0.38s cubic-bezier(0.22, 1.32, 0.36, 1),
+    height 0.34s cubic-bezier(0.22, 1.32, 0.36, 1),
     padding 0.3s ease,
     border-radius 0.3s ease,
-    background 0.25s ease,
-    opacity 0.25s ease;
+    box-shadow 0.3s ease;
 }
 
 body.wippix-hide-island .wippix-dynamic-island {
   display: none !important;
 }
 
-.wippix-dynamic-island.is-expanded,
-.wippix-dynamic-island.is-media:hover {
-  min-width: 280px;
-  height: 36px;
-  padding: 0 14px;
-  background: rgba(10, 15, 28, 0.92);
-  border-color: rgba(255, 255, 255, 0.26);
-}
-
-.wippix-dynamic-island.is-hud {
-  min-width: 240px;
-  height: 34px;
-  padding: 0 14px;
-}
-
-.wippix-dynamic-island.is-toast {
-  min-width: 230px;
-  height: 34px;
-  padding: 0 15px;
-}
-
-.wippix-di-dot {
-  width: 6px;
-  height: 6px;
+/* Realistic subtle MacBook Pro camera lens inside idle Dynamic Island */
+.wippix-di-lens {
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.32);
+  background: radial-gradient(circle at 38% 35%, #243b6b 0%, #0d1629 52%, #05070c 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   flex-shrink: 0;
 }
 
-.wippix-di-idle-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.62);
-  letter-spacing: 0.02em;
+.wippix-dynamic-island:hover {
+  width: 112px;
+  min-width: 112px;
+  height: 26px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52);
+}
+
+.wippix-dynamic-island.is-media {
+  width: auto;
+  min-width: 196px;
+  height: 28px;
+  padding: 0 12px;
+  justify-content: center;
+}
+
+.wippix-dynamic-island.is-expanded,
+.wippix-dynamic-island.is-media:hover {
+  width: auto;
+  min-width: 286px;
+  height: 38px;
+  padding: 0 15px;
+  justify-content: center;
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.62);
+}
+
+.wippix-dynamic-island.is-hud {
+  width: auto;
+  min-width: 244px;
+  height: 34px;
+  padding: 0 15px;
+  justify-content: center;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.56);
+}
+
+.wippix-dynamic-island.is-toast {
+  width: auto;
+  min-width: 224px;
+  height: 34px;
+  padding: 0 15px;
+  justify-content: center;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.56);
+}
+
+.wippix-di-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #30d158;
+  flex-shrink: 0;
 }
 
 .wippix-di-eq {

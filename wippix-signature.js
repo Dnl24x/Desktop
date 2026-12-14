@@ -25,7 +25,7 @@
   island.id = "wippixDynamicIsland";
   island.className = "wippix-dynamic-island";
   island.setAttribute("aria-live", "polite");
-  island.innerHTML = '<span class="wippix-di-dot"></span><span class="wippix-di-idle-label">Wippix</span>';
+  island.innerHTML = '<span class="wippix-di-lens" aria-hidden="true"></span>';
   document.body.appendChild(island);
 
   let hudTimer = 0;
@@ -55,7 +55,7 @@
       return;
     }
     island.className = "wippix-dynamic-island";
-    island.innerHTML = '<span class="wippix-di-dot"></span><span class="wippix-di-idle-label">Wippix</span>';
+    island.innerHTML = '<span class="wippix-di-lens" aria-hidden="true"></span>';
   }
 
   island.addEventListener("click", async e => {

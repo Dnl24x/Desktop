@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.8.2",
+    "date": "2026-12-14",
+    "title": "Wippix Desktop 0.8.2",
+    "summary": "Authentic Apple MacBook Pro pure-black Dynamic Island with subtle camera lens and smooth morphing animations.",
+    "notes": [
+      "Redesigned the Dynamic Island into a sleek, borderless jet-black Apple MacBook Pro hardware pill with a subtle glass camera lens when idle (removed the gray border and text).",
+      "Smoothly morphs outward with spring physics whenever music plays, volume/brightness changes, timers run, or notifications arrive."
+    ]
+  },
+  {
     "version": "0.8.1",
     "date": "2026-12-14",
     "title": "Wippix Desktop 0.8.1",
