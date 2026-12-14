@@ -2927,61 +2927,7 @@ $("#wallpaperSelect").addEventListener("change", event => {
   window.dispatchEvent(new CustomEvent("comet:wallpaper", { detail: event.target.value }));
 });
 
-// Wippix AI: separate floating assistant, launched from the menu bar.
-const wippixAIButton = $("#wippixAIButton");
-const wippixAIPanel = $("#wippixAIPanel");
-const wippixAIForm = $("#wippixAIForm");
-const wippixAIInput = $("#wippixAIInput");
-const wippixAIMinimise = $("#wippixAIMinimise");
-let wippixAIHideTimer = 0;
-
-function openWippixAI() {
-  window.clearTimeout(wippixAIHideTimer);
-  wippixAIPanel.hidden = false;
-  wippixAIPanel.setAttribute("aria-hidden", "false");
-  wippixAIButton.setAttribute("aria-expanded", "true");
-  requestAnimationFrame(() => {
-    wippixAIPanel.classList.add("is-visible");
-    requestAnimationFrame(() => wippixAIPanel.classList.add("is-open"));
-  });
-  window.setTimeout(() => wippixAIInput.focus(), 300);
-  playUISound("open");
-}
-
-function minimiseWippixAI() {
-  if (wippixAIPanel.hidden) return;
-  wippixAIPanel.classList.remove("is-open", "is-visible");
-  wippixAIPanel.setAttribute("aria-hidden", "true");
-  wippixAIButton.setAttribute("aria-expanded", "false");
-  wippixAIHideTimer = window.setTimeout(() => {
-    wippixAIPanel.hidden = true;
-    wippixAIInput.blur();
-  }, 260);
-  playUISound("close");
-}
-
-wippixAIButton.addEventListener("click", () => {
-  if (wippixAIPanel.hidden) openWippixAI();
-  else minimiseWippixAI();
-});
-wippixAIMinimise.addEventListener("click", minimiseWippixAI);
-wippixAIForm.addEventListener("submit", event => {
-  event.preventDefault();
-  const prompt = wippixAIInput.value.trim();
-  if (!prompt) return;
-  // The current prototype has no connected AI service; keep the demo response explicit.
-  showToast(`Wippix AI demo: “${prompt}”`);
-  wippixAIInput.value = "";
-});
-document.addEventListener("pointerdown", event => {
-  if (wippixAIPanel.hidden) return;
-  if (!wippixAIPanel.contains(event.target) && !wippixAIButton.contains(event.target)) {
-    minimiseWippixAI();
-  }
-});
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && !wippixAIPanel.hidden) minimiseWippixAI();
-});
+// Wippix AI is powered by wippix-ai.js (Apple Intelligence edge glow + interactive assistant).
 
 // Persist appearance settings between visits
 const appearanceStorageKey = "desktop.appearance.v1";

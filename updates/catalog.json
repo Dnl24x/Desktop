@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.7.17",
+    "date": "2026-12-14",
+    "title": "Wippix Desktop 0.7.17",
+    "summary": "All-new Wippix Intelligence with Apple-style iridescent screen-edge glow animation, real interactive chat, PC command control, and optional Gemini/OpenAI/Ollama support.",
+    "notes": [
+      "Apple Intelligence-style animation: luminous flowing iridescent aurora glow around all four screen edges + swirling plasma orb and spring-animated Liquid Glass chat sheet.",
+      "Interactive Wippix Intelligence chat: launch any installed Windows app, check live PC stats (CPU/RAM/Battery/Wi-Fi), toggle Dark/Light Glass, adjust volume & brightness, set countdown timers, calculate math, search the web, and lock/screenshot your PC.",
+      "Optional AI model connection: click the gear button inside Wippix Intelligence to connect Google Gemini, OpenAI, or local Ollama for full generative AI conversations."
+    ]
+  },
+  {
     "version": "0.7.16",
     "date": "2026-12-14",
     "title": "Wippix Desktop 0.7.16",
