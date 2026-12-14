@@ -718,7 +718,8 @@ public sealed class WindowsSystemBridge
 
                         string id = "uwp-" + Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(appId.ToLowerInvariant())))[..20].ToLowerInvariant();
                         string? uwpIcon = ExtractShellItemIconUrl("shell:AppsFolder\\" + appId, "uwp:" + appId);
-                        entries[id] = (name, uwpIcon, false, int.MaxValue);
+                        bool isUwpTaskbarPinned = taskbarOrderMap.TryGetValue(appId, out int uwpOrder);
+                        entries[id] = (name, uwpIcon, isUwpTaskbarPinned, isUwpTaskbarPinned ? uwpOrder : int.MaxValue);
                         launchTargets[id] = "uwp:" + appId;
                     }
                 }
@@ -2061,14 +2062,27 @@ public sealed class WindowsSystemBridge
             if (key?.GetValue("Favorites") is not byte[] bytes || bytes.Length < 16)
                 return order;
 
-            // The Taskband Favorites blob embeds UTF-16LE shortcut filenames (*.lnk) in pin order.
+            // The Taskband Favorites blob embeds both UTF-16LE shortcut filenames (*.lnk)
+            // and Windows 11 Store/UWP AppUserModelIDs (PackageFamilyName!AppId) in pin order.
             var text = Encoding.Unicode.GetString(bytes);
-            int index = 0;
+            var hits = new List<(int Pos, string Key)>();
             foreach (Match match in Regex.Matches(text, @"[^\\/:*?""<>|\x00-\x1F]+\.lnk", RegexOptions.IgnoreCase))
             {
                 var fileName = match.Value.Trim();
-                if (!string.IsNullOrWhiteSpace(fileName) && !order.ContainsKey(fileName))
-                    order[fileName] = index++;
+                if (!string.IsNullOrWhiteSpace(fileName))
+                    hits.Add((match.Index, fileName));
+            }
+            foreach (Match match in Regex.Matches(text, @"[A-Za-z0-9._-]+_[a-z0-9]{13}![A-Za-z0-9._-]+", RegexOptions.IgnoreCase))
+            {
+                var aumid = match.Value.Trim();
+                if (!string.IsNullOrWhiteSpace(aumid))
+                    hits.Add((match.Index, aumid));
+            }
+            int index = 0;
+            foreach (var hit in hits.OrderBy(h => h.Pos))
+            {
+                if (!order.ContainsKey(hit.Key))
+                    order[hit.Key] = index++;
             }
         }
         catch { }

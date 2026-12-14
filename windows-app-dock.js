@@ -4,7 +4,7 @@
   const dock = document.querySelector(".dock-apps");
   if (!dock) return;
   const KEY = "desktop.windows-app-dock.v1";
-  const SYNCED_KEY = "desktop.windows-app-dock.synced.v3";
+  const SYNCED_KEY = "desktop.windows-app-dock.synced.v4";
   const fallbackIcon = name => '<span class="windows-app-monogram" aria-hidden="true">' + String(name || "A").trim().slice(0, 1).toUpperCase().replace(/[&<>"]/g, "") + '</span>';
   let catalog = [];
   let pinned = [];

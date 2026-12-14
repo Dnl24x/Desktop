@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.7.16",
+    "date": "2026-12-14",
+    "title": "Wippix Desktop 0.7.16",
+    "summary": "Trailer-ready macOS 27 Setup Assistant, complete Windows 11 Taskbar pin transfer (including Store/UWP apps), and expanded Lock Screen & Home customisation.",
+    "notes": [
+      "Complete Windows 11 Taskbar pin transfer: now parses both desktop .lnk pins and Store/UWP AppUserModelIDs from Windows Taskband in exact pin order and syncs them directly into the Wippix Dock.",
+      "Cinematic 5-step macOS 27 Liquid Glass Setup Assistant with blurred live wallpaper backdrop, Dark/Light live preview, Accent Colour swatches, Desktop Icons & Dock Size picker, interactive Lock Screen Studio preview, and Wallpaper picker.",
+      "Expanded Settings customisation: Accent Colour swatches in Appearance, Clock Tint swatches + Wallpaper Dimming slider + Preview Now button in Lock Screen, and Dock Size (Compact/Standard/Large) + Live Menu Bar Stats toggle in Desktop & Dock."
+    ]
+  },
+  {
     "version": "0.7.15",
     "date": "2026-12-14",
     "title": "Wippix Desktop 0.7.15",

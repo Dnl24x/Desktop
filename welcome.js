@@ -97,65 +97,161 @@
       fetchCurrentWindowsWallpaper()
     ]);
 
+    const liveVer = String(window.WIPPIX_VERSION || "0.7.16").replace(/^v/i, "");
     const detectedName = detected?.userName ? String(detected.userName) : "";
     const detectedTheme = detected?.theme === "light" ? "light" : "dark";
+    const detectedAccent = detected?.accentHex || localStorage.getItem("desktop.win11-accent.v1") || "#0A84FF";
     const hasWinBg = Boolean(windowsWallpaperUri);
     const detectedBadge = detected
-      ? `${escapeHtml(detected.osName || "Windows")}${detected.displayVersion ? " " + escapeHtml(detected.displayVersion) : ""} · ${detected.screenWidth}×${detected.screenHeight}${detected.desktopShortcutCount ? ` · ${detected.desktopShortcutCount} desktop items` : ""}${detected.taskbarPinnedCount ? ` · ${detected.taskbarPinnedCount} pinned apps` : ""}`
-      : "Wippix Beta 0.6.0 · Interactive Setup";
+      ? `${escapeHtml(detected.osName || "Windows")}${detected.displayVersion ? " " + escapeHtml(detected.displayVersion) : ""} · ${detected.screenWidth}×${detected.screenHeight}`
+      : `Wippix Desktop ${escapeHtml(liveVer)}`;
 
     let stepIndex = 0;
     let theme = detectedTheme;
+    let accentHex = detectedAccent;
     let iconPlacement = localStorage.getItem("desktop.icon-placement.v1") || "left";
+    let dockSize = localStorage.getItem("desktop.dock-size.v1") || "standard";
     let wallpaperChoice = hasWinBg ? "windows" : "silver";
     let customPhotoUri = "";
+    let lockLook = "liquid-glass";
+    let lockFont = "outfit";
+    let lockSize = "medium";
+    let lockTint = "#ffffff";
+
+    const FONT_PREVIEW_MAP = {
+      outfit: '"Outfit", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif',
+      serif: '"Playfair Display", Georgia, serif',
+      condensed: '"Barlow Condensed", "Outfit", sans-serif',
+      mono: '"JetBrains Mono", monospace'
+    };
+
     const avatarHtml = detected?.userAvatarDataUri
       ? `<img src="${detected.userAvatarDataUri}" alt="" class="setup-avatar-img">`
       : `<span>${escapeHtml((detectedName || "W").slice(0, 1).toUpperCase())}</span>`;
     const migrationChips = [
-      detected?.desktopShortcutCount ? `${detected.desktopShortcutCount} Desktop items` : "",
-      detected?.taskbarPinnedCount ? `${detected.taskbarPinnedCount} Taskbar pins` : "",
-      hasWinBg ? "Windows 11 Wallpaper" : "",
-      detected?.accentHex ? "Accent Colour" : ""
+      detected?.desktopShortcutCount ? `${detected.desktopShortcutCount} Desktop icons` : "Desktop icons",
+      detected?.taskbarPinnedCount ? `${detected.taskbarPinnedCount} Pinned taskbar apps` : "Taskbar pinned apps",
+      hasWinBg ? "Windows 11 Wallpaper" : "Liquid Glass Backdrop",
+      "System Accent & Profile"
     ].filter(Boolean).map(t => `<span class="setup-chip">✓ ${escapeHtml(t)}</span>`).join("");
 
+    const accentPresets = [
+      ["#0A84FF", "Blue"],
+      ["#5E5CE6", "Indigo"],
+      ["#BF5AF2", "Purple"],
+      ["#FF375F", "Pink"],
+      ["#FF9F0A", "Orange"],
+      ["#30D158", "Green"]
+    ];
+    const lockTints = [
+      ["#ffffff", "Crystal"],
+      ["#bfe6ff", "Sky"],
+      ["#b7f5de", "Mint"],
+      ["#d7c7ff", "Lavender"],
+      ["#ffd1b8", "Peach"],
+      ["#ffe7a8", "Gold"]
+    ];
+
     const wizard = document.createElement("section");
-    wizard.className = "comet-onboarding";
+    wizard.className = "comet-onboarding wippix-setup-v2" + (theme === "light" ? " is-light" : "");
     wizard.setAttribute("aria-label", "Wippix Setup Assistant");
+    if (hasWinBg) {
+      wizard.style.setProperty("--setup-backdrop-img", `url('${windowsWallpaperUri}')`);
+    }
+    const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+    const nowDate = new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+
     wizard.innerHTML =
-      '<div class="onboarding-card">' +
-        '<div class="onboarding-brand"><span class="onboarding-mark"><img src="Icon%20(1)-Photoroom.png" alt=""></span><span>Wippix Setup</span><span class="onboarding-detected-pill">' + detectedBadge + '</span></div>' +
-        '<div class="onboarding-progress" aria-hidden="true"><span class="is-active"></span><span></span><span></span><span></span></div>' +
+      '<div class="setup-v2-backdrop" aria-hidden="true"></div>' +
+      '<div class="onboarding-card setup-v2-card">' +
+        '<div class="onboarding-brand setup-v2-brand">' +
+          '<div class="setup-v2-brand-left"><span class="onboarding-mark"><img src="Icon%20(1)-Photoroom.png" alt=""></span><span>Wippix Setup</span></div>' +
+          '<span class="onboarding-detected-pill">' + detectedBadge + '</span>' +
+        '</div>' +
+        '<div class="onboarding-progress setup-v2-progress" aria-hidden="true"><span class="is-active"></span><span></span><span></span><span></span><span></span></div>' +
 
-        '<div class="onboarding-step is-active" data-step="0">' +
-          '<span class="onboarding-eyebrow">WELCOME TO WIPPIX</span>' +
+        /* STEP 0: WELCOME */
+        '<div class="onboarding-step setup-v2-hero is-active" data-step="0">' +
+          '<div class="setup-v2-emblem"><img src="Icon%20(1)-Photoroom.png" alt=""></div>' +
+          '<span class="onboarding-eyebrow">WIPPIX DESKTOP ' + escapeHtml(liveVer) + '</span>' +
           '<h1>Welcome' + (detectedName ? ", " + escapeHtml(detectedName) : "") + '.</h1>' +
-          '<p>Your Windows 11 desktop, reimagined with Liquid Glass. Everything you use daily is automatically ready to carry over.</p>' +
-          (migrationChips ? `<div class="setup-chips-row">${migrationChips}</div>` : '') +
-          '<div class="onboarding-actions"><button class="onboarding-primary" id="step0Next" type="button">Get started <span>→</span></button></div>' +
+          '<p>Your Windows 11 desktop, reimagined with Liquid Glass. Your desktop icons, pinned taskbar apps, wallpaper, and profile are ready to migrate seamlessly.</p>' +
+          '<div class="setup-chips-row">' + migrationChips + '</div>' +
+          '<div class="onboarding-actions setup-v2-actions-center"><button class="onboarding-primary setup-v2-primary" id="step0Next" type="button">Get Started <span>→</span></button></div>' +
         '</div>' +
 
+        /* STEP 1: APPEARANCE & ACCENT */
         '<div class="onboarding-step" data-step="1" hidden>' +
-          '<span class="onboarding-eyebrow">STEP 1 OF 3 · PROFILE &amp; LAYOUT</span>' +
+          '<span class="onboarding-eyebrow">STEP 1 OF 4 · APPEARANCE &amp; PROFILE</span>' +
           '<h1>Make it yours.</h1>' +
-          '<p>Choose your profile name, appearance, and where your Windows Desktop icons sit.</p>' +
+          '<p>Personalise your name, Liquid Glass appearance, and accent colour.</p>' +
           '<div class="setup-profile-row"><div class="setup-avatar-circle">' + avatarHtml + '</div><label class="onboarding-field" style="flex:1;margin:0;">Your name<input id="profileName" maxlength="24" autocomplete="nickname" placeholder="What should we call you?"></label></div>' +
-          '<div class="onboarding-field"><span>Appearance</span><div class="theme-choices" role="group" aria-label="Appearance">' +
-            '<button type="button" class="theme-choice' + (detectedTheme === "dark" ? " selected" : "") + '" data-theme-choice="dark" aria-pressed="' + (detectedTheme === "dark") + '"><span class="theme-preview theme-preview-dark"></span><strong>Dark Glass</strong></button>' +
-            '<button type="button" class="theme-choice' + (detectedTheme === "light" ? " selected" : "") + '" data-theme-choice="light" aria-pressed="' + (detectedTheme === "light") + '"><span class="theme-preview theme-preview-light"></span><strong>Light Glass</strong></button>' +
+          '<div class="onboarding-field"><span>Appearance</span><div class="theme-choices setup-v2-theme-grid" role="group" aria-label="Appearance">' +
+            '<button type="button" class="theme-choice' + (theme === "dark" ? " selected" : "") + '" data-theme-choice="dark" aria-pressed="' + (theme === "dark") + '"><span class="wippix-sv-thumb is-dark"><i></i><b></b><em></em></span><strong>Dark Glass</strong><small>Deep obsidian refraction</small></button>' +
+            '<button type="button" class="theme-choice' + (theme === "light" ? " selected" : "") + '" data-theme-choice="light" aria-pressed="' + (theme === "light") + '"><span class="wippix-sv-thumb is-light"><i></i><b></b><em></em></span><strong>Light Glass</strong><small>Bright frosted clarity</small></button>' +
           '</div></div>' +
-          '<div class="onboarding-field"><span>Desktop icons placement</span><div class="setup-placement-choices" role="group" aria-label="Desktop icon placement">' +
-            '<button type="button" class="bg-choice' + (iconPlacement === "left" ? " selected" : "") + '" data-icon-placement="left"><strong>Left side</strong><small>Windows style</small></button>' +
-            '<button type="button" class="bg-choice' + (iconPlacement === "right" ? " selected" : "") + '" data-icon-placement="right"><strong>Right side</strong><small>macOS style</small></button>' +
-            '<button type="button" class="bg-choice' + (iconPlacement === "hidden" ? " selected" : "") + '" data-icon-placement="hidden"><strong>Hidden</strong><small>Clean wallpaper</small></button>' +
+          '<div class="onboarding-field"><span>Accent colour</span><div class="setup-v2-swatches" role="group" aria-label="Accent colour">' +
+            accentPresets.map(([hex, label]) => `<button type="button" class="setup-swatch${accentHex.toLowerCase() === hex.toLowerCase() ? " selected" : ""}" data-accent-hex="${hex}" style="--sw:${hex}" title="${label}"></button>`).join("") +
           '</div></div>' +
-          '<div class="onboarding-actions"><button class="onboarding-secondary" data-step-back type="button">Back</button><button class="onboarding-primary" data-step-next type="button">Continue <span>→</span></button></div>' +
+          '<div class="onboarding-actions"><button class="onboarding-secondary" data-step-back type="button">Back</button><button class="onboarding-primary setup-v2-primary" data-step-next type="button">Continue <span>→</span></button></div>' +
         '</div>' +
 
+        /* STEP 2: DESKTOP & DOCK */
         '<div class="onboarding-step" data-step="2" hidden>' +
-          '<span class="onboarding-eyebrow">STEP 2 OF 3 · BACKDROP</span>' +
-          '<h1>Choose your backdrop.</h1>' +
-          '<p>Keep your current Windows 11 wallpaper or switch to a Wippix backdrop.</p>' +
+          '<span class="onboarding-eyebrow">STEP 2 OF 4 · DESKTOP &amp; DOCK</span>' +
+          '<h1>Desktop &amp; Dock.</h1>' +
+          '<p>Choose where your Windows icons live and how your Liquid Glass Dock behaves.</p>' +
+          '<div class="onboarding-field"><span>Desktop icons placement</span><div class="setup-placement-choices" role="group" aria-label="Desktop icon placement">' +
+            '<button type="button" class="bg-choice' + (iconPlacement === "left" ? " selected" : "") + '" data-icon-placement="left"><span class="wippix-sv-thumb is-icons-left"><i></i><b></b><em></em></span><strong>Left side</strong><small>Windows style</small></button>' +
+            '<button type="button" class="bg-choice' + (iconPlacement === "right" ? " selected" : "") + '" data-icon-placement="right"><span class="wippix-sv-thumb is-icons-right"><i></i><b></b><em></em></span><strong>Right side</strong><small>macOS style</small></button>' +
+            '<button type="button" class="bg-choice' + (iconPlacement === "hidden" ? " selected" : "") + '" data-icon-placement="hidden"><span class="wippix-sv-thumb"><i></i><em></em></span><strong>Hidden</strong><small>Clean wallpaper</small></button>' +
+          '</div></div>' +
+          '<div class="onboarding-field"><span>Dock size</span><div class="setup-placement-choices" role="group" aria-label="Dock size">' +
+            '<button type="button" class="bg-choice' + (dockSize === "compact" ? " selected" : "") + '" data-dock-size="compact"><strong>Compact</strong><small>More screen space</small></button>' +
+            '<button type="button" class="bg-choice' + (dockSize === "standard" ? " selected" : "") + '" data-dock-size="standard"><strong>Standard</strong><small>Balanced macOS feel</small></button>' +
+            '<button type="button" class="bg-choice' + (dockSize === "large" ? " selected" : "") + '" data-dock-size="large"><strong>Large</strong><small>Bold &amp; easy to tap</small></button>' +
+          '</div></div>' +
+          '<div class="setup-v2-toggles">' +
+            '<label class="onboarding-lock-choice"><input id="setupSyncDock" type="checkbox" checked><span><strong>Transfer pinned Windows 11 Taskbar apps</strong><small>Imports your pinned taskbar apps into the Dock in order.</small></span></label>' +
+            '<label class="onboarding-lock-choice"><input id="setupHeroText" type="checkbox"><span><strong>Show greeting headline on Home</strong><small>Display a minimal welcome title on your desktop (off by default).</small></span></label>' +
+          '</div>' +
+          '<div class="onboarding-actions"><button class="onboarding-secondary" data-step-back type="button">Back</button><button class="onboarding-primary setup-v2-primary" data-step-next type="button">Continue <span>→</span></button></div>' +
+        '</div>' +
+
+        /* STEP 3: LOCK SCREEN STUDIO */
+        '<div class="onboarding-step" data-step="3" hidden>' +
+          '<span class="onboarding-eyebrow">STEP 3 OF 4 · LOCK SCREEN</span>' +
+          '<h1>Customise Lock Screen.</h1>' +
+          '<p>Preview and personalise your Liquid Glass clock before you even unlock.</p>' +
+          '<div class="setup-v2-lock-preview" id="setupLockPreview">' +
+            '<div class="setup-v2-lock-date">' + escapeHtml(nowDate) + '</div>' +
+            '<div class="setup-v2-lock-time" id="setupLockTime">' + escapeHtml(nowTime) + '</div>' +
+            '<div class="setup-v2-lock-user"><span class="setup-v2-lock-av">' + avatarHtml + '</span><span id="setupLockUserName">' + escapeHtml(detectedName || "User") + '</span></div>' +
+          '</div>' +
+          '<div class="setup-v2-lock-controls">' +
+            '<div class="onboarding-field" style="margin:6px 0;"><span>Clock material</span><div class="setup-v2-pills" role="group">' +
+              '<button type="button" class="setup-pill selected" data-lock-look="liquid-glass">Liquid Glass</button>' +
+              '<button type="button" class="setup-pill" data-lock-look="frosted">Frosted</button>' +
+              '<button type="button" class="setup-pill" data-lock-look="solid">Solid</button>' +
+            '</div></div>' +
+            '<div class="onboarding-field" style="margin:6px 0;"><span>Clock font</span><div class="setup-v2-pills" role="group">' +
+              '<button type="button" class="setup-pill selected" data-lock-font="outfit">SF Pro</button>' +
+              '<button type="button" class="setup-pill" data-lock-font="serif">Serif</button>' +
+              '<button type="button" class="setup-pill" data-lock-font="condensed">Condensed</button>' +
+              '<button type="button" class="setup-pill" data-lock-font="mono">Mono</button>' +
+            '</div></div>' +
+            '<div class="onboarding-field" style="margin:6px 0;"><span>Clock tint</span><div class="setup-v2-swatches" role="group">' +
+              lockTints.map(([hex, label], i) => `<button type="button" class="setup-swatch${i === 0 ? " selected" : ""}" data-lock-tint="${hex}" style="--sw:${hex}" title="${label}"></button>`).join("") +
+            '</div></div>' +
+          '</div>' +
+          '<div class="onboarding-actions"><button class="onboarding-secondary" data-step-back type="button">Back</button><button class="onboarding-primary setup-v2-primary" data-step-next type="button">Continue <span>→</span></button></div>' +
+        '</div>' +
+
+        /* STEP 4: WALLPAPER & FINAL TOUCHES */
+        '<div class="onboarding-step" data-step="4" hidden>' +
+          '<span class="onboarding-eyebrow">STEP 4 OF 4 · BACKDROP &amp; LAUNCH</span>' +
+          '<h1>Ready to launch.</h1>' +
+          '<p>Choose your wallpaper and startup preferences.</p>' +
           '<div class="onboarding-bg-preview" id="setupBgPreview"></div>' +
           '<div class="onboarding-bg-grid" role="group" aria-label="Background choice">' +
             (hasWinBg ? '<button type="button" class="bg-choice selected" data-bg-choice="windows"><strong>Windows 11</strong><small>Current desktop</small></button>' : '') +
@@ -163,20 +259,13 @@
             '<button type="button" class="bg-choice" data-bg-choice="midnight"><strong>Midnight</strong><small>Deep aurora</small></button>' +
             '<label class="bg-choice bg-choice-upload"><strong>Custom photo</strong><small>Pick image</small><input id="setupCustomBg" type="file" accept="image/*" hidden></label>' +
           '</div>' +
-          '<label class="onboarding-lock-choice"><input id="setupTodTint" type="checkbox" checked><span><strong>Dynamic Time-of-Day tinting</strong><small>Subtly adapts wallpaper lighting from dawn to night.</small></span></label>' +
-          '<div class="onboarding-actions"><button class="onboarding-secondary" data-step-back type="button">Back</button><button class="onboarding-primary" data-step-next type="button">Continue <span>→</span></button></div>' +
-        '</div>' +
-
-        '<div class="onboarding-step" data-step="3" hidden>' +
-          '<span class="onboarding-eyebrow">STEP 3 OF 3 · DOCK &amp; LOCK SCREEN</span>' +
-          '<h1>Final touches.</h1>' +
-          '<p>Fine-tune how Wippix integrates with your Windows 11 taskbar and lock screen.</p>' +
-          '<label class="onboarding-lock-choice"><input id="setupSyncDock" type="checkbox" checked><span><strong>Mirror pinned Windows 11 Taskbar apps</strong><small>Imports your pinned taskbar apps into the Liquid Glass Dock in order.</small></span></label>' +
-          '<label class="onboarding-lock-choice"><input id="setupMinimizeOpen" type="checkbox" checked><span><strong>Minimize open windows on start</strong><small>Keeps your open apps safe and ready in the dock without closing anything.</small></span></label>' +
-          '<label class="onboarding-lock-choice"><input id="setupLockScreen" type="checkbox" checked><span><strong>Wippix Liquid Glass Lock Screen</strong><small>Show the Wippix lock screen on startup.</small></span></label>' +
-          '<label class="onboarding-lock-choice"><input id="setupAlwaysOnLock" type="checkbox" checked><span><strong>Show after Windows unlock</strong><small>Display the Wippix lock screen right after unlocking Windows 11.</small></span></label>' +
+          '<div class="setup-v2-toggles">' +
+            '<label class="onboarding-lock-choice"><input id="setupTodTint" type="checkbox" checked><span><strong>Dynamic Time-of-Day tinting</strong><small>Subtly adapts wallpaper lighting from dawn to night.</small></span></label>' +
+            '<label class="onboarding-lock-choice"><input id="setupLockScreen" type="checkbox" checked><span><strong>Wippix Liquid Glass Lock Screen</strong><small>Show the Wippix lock screen on startup and after Windows unlock.</small></span></label>' +
+            '<label class="onboarding-lock-choice"><input id="setupMinimizeOpen" type="checkbox" checked><span><strong>Minimize open windows on start</strong><small>Reveals your clean desktop while keeping open apps in the dock.</small></span></label>' +
+          '</div>' +
           '<p class="onboarding-error" id="setupError" role="alert"></p>' +
-          '<div class="onboarding-actions"><button class="onboarding-secondary" data-step-back type="button">Back</button><button class="onboarding-primary" id="finishSetup" type="button">Start using Wippix <span>→</span></button></div>' +
+          '<div class="onboarding-actions"><button class="onboarding-secondary" data-step-back type="button">Back</button><button class="onboarding-primary setup-v2-primary" id="finishSetup" type="button">Start Using Wippix <span>→</span></button></div>' +
         '</div>' +
       '</div>';
     document.body.appendChild(wizard);
@@ -185,7 +274,26 @@
     const dots = $$(".onboarding-progress span", wizard);
     const nameInput = $("#profileName", wizard);
     const bgPreview = $("#setupBgPreview", wizard);
+    const lockPreview = $("#setupLockPreview", wizard);
+    const lockTimeEl = $("#setupLockTime", wizard);
+    const lockUserEl = $("#setupLockUserName", wizard);
     if (nameInput && detectedName) nameInput.value = detectedName;
+    nameInput?.addEventListener("input", () => {
+      if (lockUserEl) lockUserEl.textContent = nameInput.value.trim() || detectedName || "User";
+    });
+
+    const updateLockPreview = () => {
+      if (!lockPreview || !lockTimeEl) return;
+      const activeUri = wallpaperChoice === "windows" ? windowsWallpaperUri : wallpaperChoice === "custom" ? customPhotoUri : "";
+      if (activeUri) {
+        lockPreview.style.backgroundImage = `linear-gradient(180deg, rgba(6,12,24,0.22), rgba(6,12,24,0.44)), url('${activeUri}')`;
+      } else {
+        lockPreview.style.backgroundImage = "linear-gradient(135deg, #1b2d4e, #3f2b56 55%, #7d4a58)";
+      }
+      lockTimeEl.style.fontFamily = FONT_PREVIEW_MAP[lockFont] || FONT_PREVIEW_MAP.outfit;
+      lockTimeEl.style.color = lockTint;
+      lockTimeEl.dataset.look = lockLook;
+    };
 
     const updateBgPreview = () => {
       if (!bgPreview) return;
@@ -200,6 +308,7 @@
       } else {
         bgPreview.classList.add("preview-silver");
       }
+      updateLockPreview();
     };
     updateBgPreview();
 
@@ -212,6 +321,7 @@
       });
       dots.forEach((dot, idx) => dot.classList.toggle("is-active", idx <= stepIndex));
       if (stepIndex === 1) nameInput?.focus();
+      if (stepIndex === 3) updateLockPreview();
     };
 
     $("#step0Next", wizard).addEventListener("click", () => { window.playWippixSound?.("pop"); goToStep(1); });
@@ -220,6 +330,7 @@
 
     $$("[data-theme-choice]", wizard).forEach(button => button.addEventListener("click", () => {
       theme = button.dataset.themeChoice;
+      wizard.classList.toggle("is-light", theme === "light");
       $$("[data-theme-choice]", wizard).forEach(choice => {
         const selected = choice === button;
         choice.classList.toggle("selected", selected);
@@ -227,16 +338,43 @@
       });
     }));
 
+    $$("[data-accent-hex]", wizard).forEach(button => button.addEventListener("click", () => {
+      accentHex = button.dataset.accentHex;
+      wizard.style.setProperty("--setup-accent", accentHex);
+      $$("[data-accent-hex]", wizard).forEach(b => b.classList.toggle("selected", b === button));
+    }));
+
     $$("[data-icon-placement]", wizard).forEach(button => button.addEventListener("click", () => {
       iconPlacement = button.dataset.iconPlacement;
-      $$("[data-icon-placement]", wizard).forEach(choice => {
-        choice.classList.toggle("selected", choice === button);
-      });
+      $$("[data-icon-placement]", wizard).forEach(choice => choice.classList.toggle("selected", choice === button));
+    }));
+
+    $$("[data-dock-size]", wizard).forEach(button => button.addEventListener("click", () => {
+      dockSize = button.dataset.dockSize;
+      $$("[data-dock-size]", wizard).forEach(choice => choice.classList.toggle("selected", choice === button));
+    }));
+
+    $$("[data-lock-look]", wizard).forEach(button => button.addEventListener("click", () => {
+      lockLook = button.dataset.lockLook;
+      $$("[data-lock-look]", wizard).forEach(b => b.classList.toggle("selected", b === button));
+      updateLockPreview();
+    }));
+
+    $$("[data-lock-font]", wizard).forEach(button => button.addEventListener("click", () => {
+      lockFont = button.dataset.lockFont;
+      $$("[data-lock-font]", wizard).forEach(b => b.classList.toggle("selected", b === button));
+      updateLockPreview();
+    }));
+
+    $$("[data-lock-tint]", wizard).forEach(button => button.addEventListener("click", () => {
+      lockTint = button.dataset.lockTint;
+      $$("[data-lock-tint]", wizard).forEach(b => b.classList.toggle("selected", b === button));
+      updateLockPreview();
     }));
 
     $$("[data-bg-choice]", wizard).forEach(button => button.addEventListener("click", () => {
       wallpaperChoice = button.dataset.bgChoice;
-      $$(".bg-choice", wizard).forEach(c => c.classList.toggle("selected", c === button));
+      $$("[data-bg-choice], .bg-choice-upload", wizard).forEach(c => c.classList.toggle("selected", c === button));
       updateBgPreview();
     }));
 
@@ -254,7 +392,7 @@
           canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
           customPhotoUri = canvas.toDataURL("image/jpeg", 0.85);
           wallpaperChoice = "custom";
-          $$(".bg-choice", wizard).forEach(c => c.classList.toggle("selected", c.classList.contains("bg-choice-upload")));
+          $$("[data-bg-choice], .bg-choice-upload", wizard).forEach(c => c.classList.toggle("selected", c.classList.contains("bg-choice-upload")));
           updateBgPreview();
         };
         img.src = reader.result;
@@ -262,39 +400,47 @@
       reader.readAsDataURL(file);
     });
 
-    const lockCheck = $("#setupLockScreen", wizard);
-    const alwaysOnCheck = $("#setupAlwaysOnLock", wizard);
-    lockCheck?.addEventListener("change", () => {
-      if (alwaysOnCheck) {
-        alwaysOnCheck.disabled = !lockCheck.checked;
-        if (!lockCheck.checked) alwaysOnCheck.checked = false;
-      }
-    });
-
     $("#finishSetup", wizard).addEventListener("click", async () => {
       const error = $("#setupError", wizard);
       error.textContent = "";
       const name = nameInput.value.trim() || detectedName || "User";
-      const lockScreen = lockCheck ? lockCheck.checked : true;
-      const alwaysOnLock = alwaysOnCheck ? (lockScreen && alwaysOnCheck.checked) : true;
+      const lockScreen = $("#setupLockScreen", wizard)?.checked !== false;
+      const alwaysOnLock = lockScreen;
       const minimizeOpen = $("#setupMinimizeOpen", wizard)?.checked !== false;
       const syncDock = $("#setupSyncDock", wizard)?.checked !== false;
+      const showHeroText = $("#setupHeroText", wizard)?.checked === true;
       const activeBgUri = wallpaperChoice === "windows" ? windowsWallpaperUri : wallpaperChoice === "custom" ? customPhotoUri : "";
 
       setup = {
         complete: true,
         name,
         theme,
+        accentHex,
+        dockSize,
         wallpaper: activeBgUri ? "custom" : wallpaperChoice,
         lockScreen,
         alwaysOnLock
       };
       try {
         localStorage.setItem(KEY, JSON.stringify(setup));
+        localStorage.setItem("desktop.win11-accent.v1", accentHex);
+        localStorage.setItem("desktop.dock-size.v1", dockSize);
+        localStorage.setItem("desktop.show-hero-text.v1", showHeroText ? "on" : "off");
+        localStorage.setItem("desktop.lock-clock-custom.v1", JSON.stringify({ look: lockLook, font: lockFont, size: lockSize, tint: lockTint }));
         if (activeBgUri) localStorage.setItem(PHOTO_KEY, activeBgUri);
       } catch {
         error.textContent = "Setup couldn’t save your setup in this browser.";
         return;
+      }
+
+      document.body.dataset.dockSize = dockSize;
+      document.body.classList.toggle("wippix-show-hero-text", showHeroText);
+      document.documentElement.style.setProperty("--wippix-accent", accentHex);
+      const lockEl = $("#lockScreen");
+      if (lockEl) {
+        lockEl.dataset.clockLook = lockLook;
+        lockEl.style.setProperty("--wippix-lock-font", FONT_PREVIEW_MAP[lockFont] || FONT_PREVIEW_MAP.outfit);
+        lockEl.style.setProperty("--wippix-clock-color", lockTint);
       }
 
       syncAccountName(name);
@@ -348,7 +494,7 @@
           '<path class="hello-script-glow" d="M 48 142 C 62 114, 96 42, 86 28 C 76 16, 62 46, 56 140 C 68 104, 96 86, 114 92 C 128 96, 122 134, 138 138 C 154 142, 176 122, 192 104 C 204 90, 224 88, 228 102 C 232 116, 206 126, 186 120 C 174 116, 176 140, 204 140 C 232 140, 266 96, 286 38 C 292 22, 276 22, 268 48 C 254 96, 256 142, 276 142 C 296 142, 330 96, 350 38 C 356 22, 340 22, 332 48 C 318 96, 320 142, 342 142 C 362 142, 384 112, 404 96 C 424 82, 456 88, 456 114 C 456 138, 428 148, 408 136 C 392 126, 396 96, 422 92 C 448 88, 474 114, 512 108 C 538 104, 562 96, 588 86" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
           '<path class="hello-script-stroke" d="M 48 142 C 62 114, 96 42, 86 28 C 76 16, 62 46, 56 140 C 68 104, 96 86, 114 92 C 128 96, 122 134, 138 138 C 154 142, 176 122, 192 104 C 204 90, 224 88, 228 102 C 232 116, 206 126, 186 120 C 174 116, 176 140, 204 140 C 232 140, 266 96, 286 38 C 292 22, 276 22, 268 48 C 254 96, 256 142, 276 142 C 296 142, 330 96, 350 38 C 356 22, 340 22, 332 48 C 318 96, 320 142, 342 142 C 362 142, 384 112, 404 96 C 424 82, 456 88, 456 114 C 456 138, 428 148, 408 136 C 392 126, 396 96, 422 92 C 448 88, 474 114, 512 108 C 538 104, 562 96, 588 86" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
         '</svg>' +
-        '<span class="hello-subtitle">Wippix Beta 0.6.0' + (setup?.name ? " · " + escapeHtml(setup.name) : "") + '</span>' +
+        '<span class="hello-subtitle">Wippix Desktop ' + escapeHtml(String(window.WIPPIX_VERSION || "0.7.16").replace(/^v/i, "")) + (setup?.name ? " · " + escapeHtml(setup.name) : "") + '</span>' +
       '</div>';
     document.body.appendChild(hello);
     window.playWippixSound?.("startup");

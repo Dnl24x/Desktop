@@ -31,9 +31,15 @@
       const saved = JSON.parse(localStorage.getItem(LOCK_CLOCK_KEY) || "null");
       let look = saved?.look || "liquid-glass";
       if (look === "golden-gate") look = "liquid-glass";
-      return { look, font: saved?.font || "outfit", size: saved?.size || "medium" };
+      return {
+        look,
+        font: saved?.font || "outfit",
+        size: saved?.size || "medium",
+        tint: saved?.tint || "#ffffff",
+        dim: Number.isFinite(Number(saved?.dim)) ? Number(saved.dim) : 18
+      };
     } catch {
-      return { look: "liquid-glass", font: "outfit", size: "medium" };
+      return { look: "liquid-glass", font: "outfit", size: "medium", tint: "#ffffff", dim: 18 };
     }
   }
 
@@ -57,6 +63,14 @@
     el.style.setProperty("--wippix-lock-font", LOCK_FONT_MAP[prefs.font] || LOCK_FONT_MAP.outfit);
     el.style.setProperty("--wippix-lock-size", size.lock);
     el.style.setProperty("--wippix-lock-preview-size", size.preview);
+    if (prefs.tint) {
+      el.style.setProperty("--wippix-clock-color", prefs.tint);
+      const timeEl = el.querySelector("#lockTime, .wippix-lock-studio-time");
+      if (timeEl) timeEl.style.color = prefs.tint;
+    }
+    if (Number.isFinite(Number(prefs.dim))) {
+      el.style.setProperty("--lock-wallpaper-dim", String(Math.max(0, Math.min(65, Number(prefs.dim))) / 100));
+    }
   }
 
   /* The exact iOS/macOS 27 Liquid Glass material from Figma (node 2:2), expressed as an SVG filter so it
@@ -801,15 +815,20 @@
    * Settings -> Desktop & Dock: 1-Click "Re-sync from Windows 11" + Time-of-Day
    * ========================================================================= */
   function injectMigrationSettingsCard() {
-    // 1. Appearance tab: visual Dark Glass / Light Glass mini-desktop preview cards
+    // 1. Appearance tab: visual Dark Glass / Light Glass mini-desktop preview cards + Accent Swatches
     const appearancePanel = $('[data-settings-panel="appearance"]');
     if (appearancePanel && !$("#wippixThemePreviewCard")) {
       const themeCard = document.createElement("section");
       themeCard.id = "wippixThemePreviewCard";
       themeCard.className = "wippix-settings-visual-card";
       const isLight = document.body.classList.contains("theme-light");
+      const curAccent = (localStorage.getItem("desktop.win11-accent.v1") || "#0A84FF").toLowerCase();
+      const swatches = [
+        ["#0A84FF", "Blue"], ["#5E5CE6", "Indigo"], ["#BF5AF2", "Purple"],
+        ["#FF375F", "Pink"], ["#FF9F0A", "Orange"], ["#30D158", "Green"]
+      ];
       themeCard.innerHTML = `
-        <div class="wippix-sv-head"><strong>Appearance</strong><small>Choose how Wippix Liquid Glass looks across your desktop</small></div>
+        <div class="wippix-sv-head"><strong>Appearance &amp; Accent</strong><small>Choose how Wippix Liquid Glass looks across your desktop</small></div>
         <div class="wippix-sv-grid is-two">
           <button type="button" class="wippix-sv-option${!isLight ? " is-active" : ""}" data-sv-theme="dark">
             <span class="wippix-sv-thumb is-dark"><i></i><b></b><em></em></span>
@@ -822,31 +841,50 @@
             <small>Bright frosted clarity</small>
           </button>
         </div>
+        <div class="wippix-sv-swatch-bar">
+          <span>Accent Colour</span>
+          <div class="setup-v2-swatches">
+            ${swatches.map(([hex, label]) => `<button type="button" class="setup-swatch${curAccent === hex.toLowerCase() ? " selected" : ""}" data-sv-accent="${hex}" style="--sw:${hex}" title="${label}"></button>`).join("")}
+          </div>
+        </div>
       `;
       themeCard.addEventListener("click", e => {
         const next = e.target.closest("[data-sv-theme]")?.dataset.svTheme;
-        if (!next) return;
-        document.body.classList.toggle("theme-light", next === "light");
-        try {
-          const s = JSON.parse(localStorage.getItem(SETUP_KEY) || "{}");
-          s.theme = next;
-          localStorage.setItem(SETUP_KEY, JSON.stringify(s));
-        } catch {}
-        themeCard.querySelectorAll("[data-sv-theme]").forEach(b => b.classList.toggle("is-active", b.dataset.svTheme === next));
+        if (next) {
+          document.body.classList.toggle("theme-light", next === "light");
+          try {
+            const s = JSON.parse(localStorage.getItem(SETUP_KEY) || "{}");
+            s.theme = next;
+            localStorage.setItem(SETUP_KEY, JSON.stringify(s));
+          } catch {}
+          themeCard.querySelectorAll("[data-sv-theme]").forEach(b => b.classList.toggle("is-active", b.dataset.svTheme === next));
+          return;
+        }
+        const acc = e.target.closest("[data-sv-accent]")?.dataset.svAccent;
+        if (acc) {
+          applyWindowsAccent(acc);
+          try { localStorage.setItem("desktop.win11-accent.v1", acc); } catch {}
+          themeCard.querySelectorAll("[data-sv-accent]").forEach(b => b.classList.toggle("selected", b.dataset.svAccent === acc));
+          toast("Accent colour updated.");
+        }
       });
       appearancePanel.prepend(themeCard);
     }
 
-    // 2. Lock Screen tab: embedded live Lock Screen preview + Clock Style / Font / Size chips
+    // 2. Lock Screen tab: embedded live Lock Screen preview + Clock Style / Font / Size / Tint / Dim controls
     const lockPanel = $('[data-settings-panel="lock"]');
     if (lockPanel && !$("#wippixInlineLockStudio")) {
       ensureLiquidGlassTextFilters();
       const prefs = loadLockClockPrefs();
+      const lockTints = [
+        ["#ffffff", "Crystal"], ["#bfe6ff", "Sky"], ["#b7f5de", "Mint"],
+        ["#d7c7ff", "Lavender"], ["#ffd1b8", "Peach"], ["#ffe7a8", "Gold"]
+      ];
       const lockCard = document.createElement("section");
       lockCard.id = "wippixInlineLockStudio";
       lockCard.className = "wippix-settings-visual-card";
       lockCard.innerHTML = `
-        <div class="wippix-sv-head"><strong>Lock Screen Preview</strong><small>Live macOS 27 Liquid Glass clock preview</small></div>
+        <div class="wippix-sv-head"><strong>Lock Screen Customisation</strong><small>Live macOS 27 Liquid Glass clock preview — changes apply instantly</small></div>
         <div class="wippix-lock-studio-preview" id="wippixSettingsLockPreview">
           <div class="wippix-lock-studio-date"></div>
           <div class="wippix-lock-studio-time"></div>
@@ -874,6 +912,19 @@
             <button type="button" data-cl-size="large">Large</button>
           </div>
         </div>
+        <div class="wippix-sv-swatch-bar">
+          <span>Clock Tint</span>
+          <div class="setup-v2-swatches">
+            ${lockTints.map(([hex, label]) => `<button type="button" class="setup-swatch${(prefs.tint || "#ffffff").toLowerCase() === hex.toLowerCase() ? " selected" : ""}" data-cl-tint="${hex}" style="--sw:${hex}" title="${label}"></button>`).join("")}
+          </div>
+        </div>
+        <label class="wippix-sv-toggle-row">
+          <span><strong>Wallpaper Dimming</strong><small>Darken the lock screen backdrop for higher clock contrast</small></span>
+          <input type="range" id="wippixLockDimRange" min="0" max="60" value="${prefs.dim}" style="width:130px;accent-color:#0a84ff;">
+        </label>
+        <div class="wippix-win11-sync-actions">
+          <button type="button" class="wippix-win11-sync-btn" id="wippixPreviewLockNowBtn">Preview Lock Screen Now</button>
+        </div>
       `;
       const prev = lockCard.querySelector("#wippixSettingsLockPreview");
       const wp = localStorage.getItem(PHOTO_KEY);
@@ -887,25 +938,40 @@
         lockCard.querySelectorAll("[data-cl-look]").forEach(b => b.classList.toggle("is-active", b.dataset.clLook === prefs.look));
         lockCard.querySelectorAll("[data-cl-font]").forEach(b => b.classList.toggle("is-active", b.dataset.clFont === prefs.font));
         lockCard.querySelectorAll("[data-cl-size]").forEach(b => b.classList.toggle("is-active", b.dataset.clSize === prefs.size));
+        lockCard.querySelectorAll("[data-cl-tint]").forEach(b => b.classList.toggle("selected", b.dataset.clTint.toLowerCase() === (prefs.tint || "#ffffff").toLowerCase()));
       };
       syncInline();
 
       lockCard.addEventListener("click", e => {
+        if (e.target.closest("#wippixPreviewLockNowBtn")) {
+          const settingsBackdrop = $("#settingsBackdrop");
+          if (settingsBackdrop) settingsBackdrop.hidden = true;
+          window.openCometLockScreen?.();
+          return;
+        }
         const look = e.target.closest("[data-cl-look]")?.dataset.clLook;
         const font = e.target.closest("[data-cl-font]")?.dataset.clFont;
         const size = e.target.closest("[data-cl-size]")?.dataset.clSize;
-        if (!look && !font && !size) return;
+        const tint = e.target.closest("[data-cl-tint]")?.dataset.clTint;
+        if (!look && !font && !size && !tint) return;
         if (look) prefs.look = look;
         if (font) prefs.font = font;
         if (size) prefs.size = size;
+        if (tint) prefs.tint = tint;
         try { localStorage.setItem(LOCK_CLOCK_KEY, JSON.stringify(prefs)); } catch {}
         applyLockClockPrefs(prefs);
         syncInline();
       });
+      lockCard.querySelector("#wippixLockDimRange")?.addEventListener("input", e => {
+        prefs.dim = Number(e.target.value);
+        try { localStorage.setItem(LOCK_CLOCK_KEY, JSON.stringify(prefs)); } catch {}
+        applyLockClockPrefs(prefs);
+        applyLockClockPrefs(prefs, prev);
+      });
       lockPanel.prepend(lockCard);
     }
 
-    // 3. Desktop & Dock tab: visual Desktop Icon Placement cards + Windows 11 Migration
+    // 3. Desktop & Dock tab: visual Desktop Icon Placement + Dock Size + Home Customisation + Windows 11 Sync
     const container = $('[data-settings-panel="desktop"]') || $("#settingsPersonalisation, #settingsDesktopPanel, .settings-panel, #systemPreferencesBody");
     if (!container || $("#wippixWin11MigrationCard")) return;
 
@@ -914,8 +980,10 @@
     card.className = "wippix-settings-visual-card";
     const todChecked = localStorage.getItem(TOD_KEY) !== "off" ? "checked" : "";
     const curPlacement = getIconPlacement();
+    const curDockSize = localStorage.getItem("desktop.dock-size.v1") || "standard";
+    const showLiveStats = localStorage.getItem("desktop.show-live-stats.v1") !== "off";
     card.innerHTML = `
-      <div class="wippix-sv-head"><strong>Desktop Icons &amp; Windows 11 Sync</strong><small>Choose where your Windows Desktop shortcuts appear and keep them in sync</small></div>
+      <div class="wippix-sv-head"><strong>Home, Dock &amp; Windows 11 Sync</strong><small>Customise your desktop layout, dock size, and Windows 11 taskbar sync</small></div>
       <div class="wippix-sv-grid is-three" role="group" aria-label="Desktop icon placement">
         <button type="button" class="wippix-sv-option${curPlacement === "left" ? " is-active" : ""}" data-icon-place="left">
           <span class="wippix-sv-thumb is-icons-left"><i></i><b></b><em></em></span>
@@ -933,11 +1001,22 @@
           <small>Clean wallpaper</small>
         </button>
       </div>
+      <div class="wippix-lock-studio-row" style="margin-top:4px;"><span>Dock Size</span>
+        <div class="wippix-lock-studio-chips is-three">
+          <button type="button" class="${curDockSize === "compact" ? "is-active" : ""}" data-sv-dock-size="compact">Compact</button>
+          <button type="button" class="${curDockSize === "standard" ? "is-active" : ""}" data-sv-dock-size="standard">Standard</button>
+          <button type="button" class="${curDockSize === "large" ? "is-active" : ""}" data-sv-dock-size="large">Large</button>
+        </div>
+      </div>
       <div class="wippix-win11-sync-actions">
-        <button type="button" class="wippix-win11-sync-btn" id="wippixResyncWin11Btn">Re-sync from Windows 11</button>
+        <button type="button" class="wippix-win11-sync-btn" id="wippixResyncWin11Btn">Re-sync Windows 11 &amp; Dock</button>
         <button type="button" class="wippix-win11-sync-btn secondary" id="wippixResetIconPosBtn">Auto-arrange icons</button>
         <button type="button" class="wippix-win11-sync-btn secondary" id="wippixLockCustomizeOpen">Lock Screen Studio…</button>
       </div>
+      <label class="wippix-sv-toggle-row">
+        <span><strong>Show live CPU / RAM / Net in Menu Bar</strong><small>Real-time system telemetry right in the top bar</small></span>
+        <input type="checkbox" id="wippixLiveStatsToggle" ${showLiveStats ? "checked" : ""}>
+      </label>
       <label class="wippix-sv-toggle-row">
         <span><strong>Dynamic Time-of-Day tinting</strong><small>Subtle atmospheric wallpaper lighting from dawn to night</small></span>
         <input type="checkbox" id="wippixTodToggle" ${todChecked}>
@@ -962,6 +1041,20 @@
         });
         toast(next === "hidden" ? "Desktop icons hidden." : `Desktop icons placed on the ${next}.`);
       });
+    });
+    card.querySelectorAll("[data-sv-dock-size]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const next = btn.dataset.svDockSize;
+        document.body.dataset.dockSize = next;
+        try { localStorage.setItem("desktop.dock-size.v1", next); } catch {}
+        card.querySelectorAll("[data-sv-dock-size]").forEach(b => b.classList.toggle("is-active", b.dataset.svDockSize === next));
+        toast("Dock size set to " + next + ".");
+      });
+    });
+    card.querySelector("#wippixLiveStatsToggle")?.addEventListener("change", e => {
+      const on = e.target.checked;
+      try { localStorage.setItem("desktop.show-live-stats.v1", on ? "on" : "off"); } catch {}
+      document.body.classList.toggle("wippix-hide-live-stats", !on);
     });
     card.querySelector("#wippixResyncWin11Btn")?.addEventListener("click", () => resyncAll());
     card.querySelector("#wippixLockCustomizeOpen")?.addEventListener("click", () => openLockCustomizer());
@@ -1038,6 +1131,11 @@
 
   async function boot() {
     initLockScreenLook();
+    const savedDockSize = localStorage.getItem("desktop.dock-size.v1");
+    if (savedDockSize) document.body.dataset.dockSize = savedDockSize;
+    if (localStorage.getItem("desktop.show-live-stats.v1") === "off") {
+      document.body.classList.add("wippix-hide-live-stats");
+    }
     const savedAccent = localStorage.getItem("desktop.win11-accent.v1");
     if (savedAccent) applyWindowsAccent(savedAccent);
     const savedAvatar = localStorage.getItem("desktop.win11-avatar.v1");

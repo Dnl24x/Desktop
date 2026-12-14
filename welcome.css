@@ -627,3 +627,339 @@ body.wippix-desktop-entering .dock-area{animation:desktop-front-dock .74s .16s c
   background: #2191ff;
   transform: translateY(-1px);
 }
+
+/* =========================================================================
+ * Cinematic macOS 27 Liquid Glass Setup Assistant (v0.7.16 Trailer Edition)
+ * ========================================================================= */
+.comet-onboarding.wippix-setup-v2 {
+  background: #060a14 !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Manrope", sans-serif !important;
+}
+
+.setup-v2-backdrop {
+  position: fixed;
+  inset: -40px;
+  z-index: 0;
+  background-image:
+    radial-gradient(ellipse 65% 55% at 20% 15%, rgba(56, 130, 246, 0.34), transparent 65%),
+    radial-gradient(ellipse 60% 55% at 82% 85%, rgba(168, 85, 247, 0.28), transparent 65%),
+    var(--setup-backdrop-img, linear-gradient(135deg, #0b1326, #18223d 50%, #1d1530));
+  background-size: cover;
+  background-position: center;
+  filter: blur(42px) saturate(165%) brightness(0.72);
+  transform: scale(1.08);
+  pointer-events: none;
+}
+
+.comet-onboarding.wippix-setup-v2.is-light .setup-v2-backdrop {
+  filter: blur(44px) saturate(155%) brightness(1.08);
+}
+
+.setup-v2-card {
+  position: relative;
+  z-index: 2;
+  width: min(640px, calc(100vw - 32px)) !important;
+  max-height: calc(100dvh - 36px);
+  overflow-y: auto;
+  padding: 28px 32px 26px !important;
+  border-radius: 30px !important;
+  background: rgba(14, 20, 34, 0.64) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: var(--lg27-panel-shadow, 0 36px 96px rgba(0, 0, 0, 0.56)) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(195%) !important;
+  backdrop-filter: blur(36px) saturate(195%) !important;
+  transition: background 0.32s ease, color 0.32s ease, border-color 0.32s ease;
+}
+
+.comet-onboarding.wippix-setup-v2.is-light .setup-v2-card {
+  background: rgba(246, 249, 255, 0.84) !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+}
+
+.comet-onboarding.wippix-setup-v2.is-light .onboarding-step > p,
+.comet-onboarding.wippix-setup-v2.is-light .onboarding-field,
+.comet-onboarding.wippix-setup-v2.is-light .onboarding-lock-choice small,
+.comet-onboarding.wippix-setup-v2.is-light .bg-choice small,
+.comet-onboarding.wippix-setup-v2.is-light .theme-choice small {
+  color: rgba(15, 23, 42, 0.72) !important;
+}
+
+.comet-onboarding.wippix-setup-v2.is-light .onboarding-field input {
+  background: rgba(255, 255, 255, 0.82) !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
+}
+
+.comet-onboarding.wippix-setup-v2.is-light .bg-choice,
+.comet-onboarding.wippix-setup-v2.is-light .theme-choice,
+.comet-onboarding.wippix-setup-v2.is-light .setup-pill,
+.comet-onboarding.wippix-setup-v2.is-light .onboarding-lock-choice,
+.comet-onboarding.wippix-setup-v2.is-light .onboarding-secondary {
+  background: rgba(255, 255, 255, 0.62) !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+}
+
+.setup-v2-brand {
+  justify-content: space-between !important;
+  margin-bottom: 18px !important;
+}
+
+.setup-v2-brand-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.setup-v2-brand .onboarding-mark {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+}
+
+.setup-v2-brand .onboarding-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.setup-v2-progress {
+  display: grid !important;
+  grid-template-columns: repeat(5, 1fr) !important;
+  gap: 6px !important;
+  margin-bottom: 22px !important;
+}
+
+.setup-v2-progress span {
+  height: 3.5px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  transition: background 0.25s ease !important;
+}
+
+.setup-v2-progress span.is-active {
+  background: var(--setup-accent, #0a84ff) !important;
+}
+
+.setup-v2-hero {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 0 4px;
+}
+
+.setup-v2-emblem {
+  width: 84px;
+  height: 84px;
+  padding: 13px;
+  border-radius: 26px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(255, 255, 255, 0.30);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.42), 0 0 44px rgba(10, 132, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  display: grid;
+  place-items: center;
+  margin-bottom: 18px;
+}
+
+.setup-v2-emblem img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.setup-v2-card .onboarding-step h1 {
+  font-size: clamp(28px, 4.4vw, 38px) !important;
+  letter-spacing: -0.04em !important;
+  margin: 6px 0 8px !important;
+}
+
+.setup-v2-card .onboarding-step > p:not(.onboarding-error) {
+  font-size: 13.5px !important;
+  line-height: 1.55 !important;
+  margin-bottom: 18px !important;
+  max-width: 510px;
+}
+
+.setup-v2-actions-center {
+  justify-content: center !important;
+  margin-top: 20px !important;
+}
+
+.setup-v2-primary {
+  background: var(--setup-accent, #0a84ff) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  border-radius: 999px !important;
+  min-height: 44px !important;
+  padding: 0 26px !important;
+  gap: 10px !important;
+  box-shadow: 0 12px 28px rgba(10, 132, 255, 0.36) !important;
+}
+
+.setup-v2-primary:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px) !important;
+}
+
+.setup-v2-card .onboarding-secondary {
+  border-radius: 999px !important;
+  min-height: 44px !important;
+  padding: 0 22px !important;
+}
+
+.setup-v2-theme-grid .theme-choice {
+  padding: 10px !important;
+  border-radius: 16px !important;
+  gap: 6px !important;
+}
+
+.setup-v2-theme-grid .theme-choice strong { font-size: 13px !important; }
+.setup-v2-theme-grid .theme-choice small { font-size: 11px !important; opacity: 0.72; }
+
+.setup-v2-card .theme-choice.selected,
+.setup-v2-card .bg-choice.selected {
+  border-color: var(--setup-accent, #0a84ff) !important;
+  background: rgba(10, 132, 255, 0.16) !important;
+  box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.24) !important;
+}
+
+.setup-v2-swatches {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.setup-swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  background: var(--sw, #0a84ff);
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.setup-swatch:hover { transform: scale(1.12); }
+.setup-swatch.selected {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 3px var(--setup-accent, #0a84ff), 0 4px 12px rgba(0, 0, 0, 0.3);
+  transform: scale(1.1);
+}
+
+.setup-v2-lock-preview {
+  position: relative;
+  height: 168px;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin-bottom: 12px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.setup-v2-lock-date {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+
+.setup-v2-lock-time {
+  font-size: 56px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+  transition: font-family 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+}
+
+.setup-v2-lock-time[data-look="liquid-glass"] {
+  opacity: 0.92;
+  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.65);
+}
+
+.setup-v2-lock-time[data-look="frosted"] {
+  opacity: 0.78;
+}
+
+.setup-v2-lock-user {
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px 4px 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.setup-v2-lock-av {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.28);
+  font-size: 10px;
+}
+
+.setup-v2-lock-av img { width: 100%; height: 100%; object-fit: cover; }
+
+.setup-v2-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.setup-pill {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.setup-pill:hover { background: rgba(255, 255, 255, 0.16); }
+.setup-pill.selected {
+  background: var(--setup-accent, #0a84ff) !important;
+  border-color: rgba(255, 255, 255, 0.4) !important;
+  color: #ffffff !important;
+}
+
+.setup-v2-toggles {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 6px;
+}
+
+.setup-v2-card .onboarding-lock-choice {
+  padding: 11px 14px !important;
+  border-radius: 14px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* Dock size presets applied from Setup & Settings */
+body[data-dock-size="compact"] .dock { --dock-scale: 0.86; }
+body[data-dock-size="compact"] .dock .dock-app { width: 42px !important; height: 42px !important; }
+body[data-dock-size="large"] .dock .dock-app { width: 58px !important; height: 58px !important; }
