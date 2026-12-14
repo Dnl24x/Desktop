@@ -637,11 +637,12 @@
 }
 
 /* Top-right status row: Wi-Fi, Bluetooth and Power sit together in one clean line (zero oval backdrop) */
-#lockScreen#lockScreen #lockStatusBar.lock-status-bar,
+#lockScreen#lockScreen #lockStatusBar,
+#lockScreen#lockScreen .wippix-lock-top-controls,
 #lockScreen#lockScreen .lock-status-bar {
   position: fixed !important;
-  top: 10px !important;
-  right: 14px !important;
+  top: 12px !important;
+  right: 16px !important;
   left: auto !important;
   bottom: auto !important;
   z-index: 30 !important;
@@ -650,18 +651,32 @@
   display: inline-flex !important;
   flex-direction: row !important;
   align-items: center !important;
-  gap: 6px !important;
+  gap: 8px !important;
   padding: 0 !important;
   border-radius: 0 !important;
-  background: transparent !important;
+  background: none !important;
+  background-color: transparent !important;
+  background-image: none !important;
   border: 0 !important;
   box-shadow: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+  overflow: visible !important;
 }
 
-#lockScreen#lockScreen .lock-status-bar .lock-status-toggle,
-#lockScreen#lockScreen .lock-status-bar #lockPowerButton {
+#lockScreen#lockScreen #lockStatusBar::before,
+#lockScreen#lockScreen #lockStatusBar::after,
+#lockScreen#lockScreen .wippix-lock-top-controls::before,
+#lockScreen#lockScreen .wippix-lock-top-controls::after,
+#lockScreen#lockScreen .wippix-lock-top-btn::before,
+#lockScreen#lockScreen .wippix-lock-top-btn::after {
+  content: none !important;
+  display: none !important;
+}
+
+#lockScreen#lockScreen #lockStatusBar .wippix-lock-top-btn,
+#lockScreen#lockScreen #lockStatusBar .lock-status-toggle,
+#lockScreen#lockScreen #lockStatusBar #lockPowerButton {
   position: static !important;
   inset: auto !important;
   width: 30px !important;
@@ -671,19 +686,35 @@
   padding: 0 !important;
   border: 0 !important;
   border-radius: 50% !important;
-  background: transparent !important;
+  background: none !important;
+  background-color: transparent !important;
+  background-image: none !important;
   box-shadow: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   color: rgba(255, 255, 255, 0.94) !important;
   display: grid !important;
   place-items: center !important;
+  cursor: pointer !important;
   transform: none !important;
+  transition: background-color 0.16s ease !important;
 }
 
-#lockScreen#lockScreen .lock-status-bar .lock-status-toggle:hover,
-#lockScreen#lockScreen .lock-status-bar #lockPowerButton:hover {
-  background: rgba(255, 255, 255, 0.20) !important;
+#lockScreen#lockScreen #lockStatusBar .wippix-lock-top-btn svg,
+#lockScreen#lockScreen #lockStatusBar .lock-status-toggle svg,
+#lockScreen#lockScreen #lockStatusBar #lockPowerButton svg {
+  width: 17px !important;
+  height: 17px !important;
+  stroke: currentColor !important;
+  fill: none !important;
+  stroke-width: 1.9 !important;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.5)) !important;
+}
+
+#lockScreen#lockScreen #lockStatusBar .wippix-lock-top-btn:hover,
+#lockScreen#lockScreen #lockStatusBar .lock-status-toggle:hover,
+#lockScreen#lockScreen #lockStatusBar #lockPowerButton:hover {
+  background-color: rgba(255, 255, 255, 0.18) !important;
 }
 
 #lockScreen#lockScreen .lock-screen-footer {

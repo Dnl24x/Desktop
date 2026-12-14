@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.7.15",
+    "date": "2026-12-14",
+    "title": "Wippix Desktop 0.7.15",
+    "summary": "Fixed analog clock tick alignment in the Widgets panel and rebuilt Lock Screen top-right controls with zero oval backdrop.",
+    "notes": [
+      "Fixed analog clock tick marks and hands in the Widgets hero card so every tick aligns cleanly inside the 76px dial.",
+      "Rebuilt Lock Screen top-right controls (Wi-Fi, Bluetooth, Power) with isolated markup (wippix-lock-top-controls) and zero legacy liquid-surface classes so no oval backdrop can ever appear."
+    ]
+  },
+  {
     "version": "0.7.14",
     "date": "2026-12-13",
     "title": "Wippix Desktop 0.7.14",

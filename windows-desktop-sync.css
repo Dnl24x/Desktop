@@ -1083,6 +1083,47 @@ body.wippix-eco-mode .dock > canvas.comet-optical-glass {
   width: 76px !important;
   height: 76px !important;
   margin: 0 !important;
+  overflow: hidden !important;
+  position: relative !important;
+}
+
+#widgetSidebar .analog-clock .clock-tick {
+  top: 4px !important;
+  left: calc(50% - 0.7px) !important;
+  width: 1.4px !important;
+  height: 3.5px !important;
+  transform-origin: 50% 34px !important;
+}
+
+#widgetSidebar .analog-clock .clock-tick.major {
+  top: 3.5px !important;
+  left: calc(50% - 0.85px) !important;
+  width: 1.7px !important;
+  height: 5.5px !important;
+  transform-origin: 50% 34.5px !important;
+}
+
+#widgetSidebar .analog-clock .clock-number {
+  font-size: 6.5px !important;
+  line-height: 1 !important;
+}
+
+#widgetSidebar .analog-clock .hour-hand {
+  width: 2.4px !important;
+  height: 18px !important;
+  margin-left: -1.2px !important;
+}
+
+#widgetSidebar .analog-clock .minute-hand {
+  width: 1.9px !important;
+  height: 25px !important;
+  margin-left: -0.95px !important;
+}
+
+#widgetSidebar .analog-clock .second-hand {
+  width: 1px !important;
+  height: 27px !important;
+  margin-left: -0.5px !important;
 }
 
 #widgetSidebar .digital-time {

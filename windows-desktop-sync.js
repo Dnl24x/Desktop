@@ -203,9 +203,16 @@
     const bar = $("#lockStatusBar");
     const power = $("#lockPowerButton");
     if (bar) {
+      bar.classList.remove("lock-status-bar", "liquid-surface", "comet-lock-glass", "glass-panel");
+      bar.classList.add("wippix-lock-top-controls");
       bar.querySelectorAll("canvas.comet-optical-glass").forEach(c => c.remove());
-      bar.style.cssText = "position:fixed;top:12px;right:16px;left:auto;bottom:auto;z-index:30;display:inline-flex;flex-direction:row;align-items:center;gap:6px;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important;padding:0!important;min-height:0!important;overflow:visible!important;";
+      bar.style.cssText = "position:fixed;top:12px;right:16px;left:auto;bottom:auto;z-index:30;display:inline-flex;flex-direction:row;align-items:center;gap:8px;background:none!important;background-color:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important;padding:0!important;min-height:0!important;overflow:visible!important;";
       if (power && power.parentElement !== bar) bar.appendChild(power);
+      bar.querySelectorAll("button").forEach(btn => {
+        btn.classList.remove("liquid-surface", "comet-lock-glass", "glass-panel");
+        btn.classList.add("wippix-lock-top-btn");
+        btn.querySelectorAll("canvas.comet-optical-glass").forEach(c => c.remove());
+      });
     }
   }
 
