@@ -2291,6 +2291,8 @@ function desktopActionIcon(label) {
   const paths = {
     "New Folder": '<path d="M3 7a2 2 0 0 1 2-2h6l2 2h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M12 10v6m-3-3h6"/>',
     "Arrange Icons": '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+    "Use Stacks": '<rect x="5" y="7" width="14" height="12" rx="2"/><path d="M7 4h10"/>',
+    "Unstack Desktop Icons": '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
     "Hide Desktop Icons": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 4 16 16"/>',
     "Show Desktop Icons": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/>',
     "Open": '<path d="M14 3h7v7m0-7-9 9"/><path d="M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"/>',
@@ -2348,6 +2350,10 @@ function showDesktopContextMenu(event) {
     });
     saveDesktopIcons();
     showToast("Desktop icons arranged in a clean grid.");
+  });
+  const stacksActive = localStorage.getItem("desktop.signature.stacks.v1") === "on";
+  addAction(stacksActive ? "Unstack Desktop Icons" : "Use Stacks", () => {
+    window.WippixSignature?.toggleStacks?.(!stacksActive);
   });
   const iconsHidden = localStorage.getItem("desktop.icons-hidden") === "true";
   addAction(iconsHidden ? "Show Desktop Icons" : "Hide Desktop Icons", () => {

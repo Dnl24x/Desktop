@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.8.3",
+    "date": "2026-12-14",
+    "title": "Wippix Desktop 0.8.3",
+    "summary": "Authentic 2026 OLED MacBook Pro Dynamic Island (compact pitch-black 52×17px pill + interactive Live Hub) and 1-click Unstack on Desktop.",
+    "notes": [
+      "Rebuilt Dynamic Island to match Apple's 2026 OLED MacBook Pro PROLED XDR pill: compact 52×17px pitch-black cutout with zero blue lens dot when idle, flanking Live Activity indicators when music/timers run, and smooth downward bloom on hover into an interactive Live Media + Quick Actions Hub.",
+      "Added 'Use Stacks' / 'Unstack Desktop Icons' directly to the Desktop right-click menu, right-click on any Stack tile, an 'Unstack Icons' pill inside the Stack popover, and fixed the stack item count badge z-index."
+    ]
+  },
+  {
     "version": "0.8.2",
     "date": "2026-12-14",
     "title": "Wippix Desktop 0.8.2",

@@ -25,7 +25,7 @@
   island.id = "wippixDynamicIsland";
   island.className = "wippix-dynamic-island";
   island.setAttribute("aria-live", "polite");
-  island.innerHTML = '<span class="wippix-di-lens" aria-hidden="true"></span>';
+  island.innerHTML = "";
   document.body.appendChild(island);
 
   let hudTimer = 0;
@@ -33,37 +33,78 @@
   let activeTimerEnd = 0;
   let lastMedia = null;
 
+  function buildHubHtml(subLabel, mainTitle) {
+    const stacksOn = localStorage.getItem(KEYS.stacks) === "on";
+    return (
+      '<div class="wippix-di-hub">' +
+        '<div class="wippix-di-hub-top">' +
+          '<div class="wippix-di-hub-media">' +
+            '<span class="wippix-di-art">♫</span>' +
+            `<div class="wippix-di-meta"><strong>${esc(mainTitle)}</strong><small>${esc(subLabel)}</small></div>` +
+          '</div>' +
+          '<span class="wippix-di-controls">' +
+            '<button type="button" data-di-media="prev" title="Previous">⏮</button>' +
+            '<button type="button" data-di-media="toggle" title="Play/Pause">⏯</button>' +
+            '<button type="button" data-di-media="next" title="Next">⏭</button>' +
+          '</span>' +
+        '</div>' +
+        '<div class="wippix-di-hub-actions">' +
+          '<button type="button" data-di-act="spotlight">⌕ Search</button>' +
+          '<button type="button" data-di-act="ai">✦ Wippix AI</button>' +
+          `<button type="button" data-di-act="stacks">${stacksOn ? "Unstack" : "Stacks"}</button>` +
+          '<button type="button" data-di-act="notes">✎ Notes</button>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
   function renderIslandDefault() {
     if (activeTimerEnd > Date.now()) {
       const secs = Math.max(0, Math.ceil((activeTimerEnd - Date.now()) / 1000));
       const mm = String(Math.floor(secs / 60)).padStart(2, "0");
       const ss = String(secs % 60).padStart(2, "0");
-      island.className = "wippix-dynamic-island is-expanded";
-      island.innerHTML = `<span class="wippix-di-timer">⏱ ${mm}:${ss}</span><span class="wippix-di-text">Timer running</span>`;
+      island.className = "wippix-dynamic-island is-timer";
+      island.innerHTML =
+        `<div class="wippix-di-compact"><span>⏱</span><span class="wippix-di-timer">${mm}:${ss}</span></div>` +
+        buildHubHtml("Countdown active", `Timer · ${mm}:${ss}`);
       return;
     }
     if (lastMedia && lastMedia.title) {
       island.className = "wippix-dynamic-island is-media";
       island.innerHTML =
-        '<span class="wippix-di-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' +
-        `<span class="wippix-di-text">${esc(lastMedia.title)}</span>` +
-        '<span class="wippix-di-controls">' +
-          '<button type="button" data-di-media="prev" title="Previous">⏮</button>' +
-          '<button type="button" data-di-media="toggle" title="Play/Pause">⏯</button>' +
-          '<button type="button" data-di-media="next" title="Next">⏭</button>' +
-        '</span>';
+        '<div class="wippix-di-compact">' +
+          '<span style="font-size:11px;color:#a855f7;">♫</span>' +
+          '<span class="wippix-di-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' +
+        '</div>' +
+        buildHubHtml(lastMedia.artist || "Now Playing", lastMedia.title);
       return;
     }
+    const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     island.className = "wippix-dynamic-island";
-    island.innerHTML = '<span class="wippix-di-lens" aria-hidden="true"></span>';
+    island.innerHTML = buildHubHtml("Dynamic Island · " + nowStr, "Nothing Playing");
   }
+  renderIslandDefault();
 
   island.addEventListener("click", async e => {
-    const action = e.target.closest("[data-di-media]")?.dataset.diMedia;
-    if (!action) return;
-    const host = bridge();
-    if (host && typeof host.SendMediaKey === "function") {
-      try { await host.SendMediaKey(action); } catch {}
+    const mediaAct = e.target.closest("[data-di-media]")?.dataset.diMedia;
+    if (mediaAct) {
+      const host = bridge();
+      if (host && typeof host.SendMediaKey === "function") {
+        try { await host.SendMediaKey(mediaAct); } catch {}
+      }
+      return;
+    }
+    const hubAct = e.target.closest("[data-di-act]")?.dataset.diAct;
+    if (hubAct === "spotlight") {
+      window.dispatchEvent(new CustomEvent("wippix:open-spotlight"));
+      document.querySelector("#wippixSpotlightTrigger, [data-spotlight-open]")?.click();
+    } else if (hubAct === "ai") {
+      window.openWippixAI?.();
+    } else if (hubAct === "stacks") {
+      toggleStacks();
+      renderIslandDefault();
+    } else if (hubAct === "notes") {
+      toggleScratchpad(true);
     }
   });
 
@@ -223,6 +264,11 @@
         `<span class="wippix-stack-icon" style="background:${meta.bg}">${meta.icon}</span>` +
         `<span class="wippix-stack-label">${cat}</span>`;
       tile.addEventListener("click", () => openStackPopover(cat, items));
+      tile.addEventListener("contextmenu", e => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleStacks(false);
+      });
       stacksRail.appendChild(tile);
     });
   }
@@ -231,8 +277,9 @@
     closeStackPopover();
     const pop = document.createElement("div");
     pop.className = "wippix-stack-popover";
-    pop.innerHTML = `<div class="wippix-stack-popover-head"><strong>${esc(cat)} (${items.length})</strong><button type="button" aria-label="Close">×</button></div><div class="wippix-stack-popover-grid"></div>`;
-    pop.querySelector("button").addEventListener("click", closeStackPopover);
+    pop.innerHTML = `<div class="wippix-stack-popover-head"><strong>${esc(cat)} (${items.length})</strong><div class="wippix-stack-popover-actions"><button type="button" class="wippix-unstack-pill" data-unstack-now>Unstack Icons</button><button type="button" data-close-pop aria-label="Close">×</button></div></div><div class="wippix-stack-popover-grid"></div>`;
+    pop.querySelector("[data-close-pop]").addEventListener("click", closeStackPopover);
+    pop.querySelector("[data-unstack-now]").addEventListener("click", () => toggleStacks(false));
     const grid = pop.querySelector(".wippix-stack-popover-grid");
     items.forEach(orig => {
       const label = (orig.querySelector("span:last-child, .desktop-icon-label")?.textContent || orig.title || "Item").trim();

@@ -5,37 +5,39 @@
  * ========================================================================= */
 
 /* -------------------------------------------------------------------------
- * 1. Authentic Apple MacBook Pro / iPhone Dynamic Island (pure jet-black pill)
+ * 1. Authentic 2026 OLED MacBook Pro Dynamic Island
+ * Compact pure pitch-black pill (52×17px) when idle; blooms downward into
+ * the macOS Live Activities & Quick Hub on hover/click or active media.
  * ------------------------------------------------------------------------- */
 .wippix-dynamic-island {
   position: fixed;
-  top: 5px;
+  top: 7px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 9980;
-  width: 92px;
-  min-width: 92px;
-  max-width: min(440px, calc(100vw - 420px));
-  height: 24px;
-  padding: 0 9px;
+  width: 52px;
+  min-width: 52px;
+  max-width: min(380px, calc(100vw - 380px));
+  height: 17px;
+  padding: 0;
   border-radius: 999px;
   background: #000000;
   border: 0;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.42);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.48);
   color: #ffffff;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Manrope", sans-serif;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
   cursor: pointer;
   overflow: hidden;
   transition:
-    width 0.38s cubic-bezier(0.22, 1.32, 0.36, 1),
-    min-width 0.38s cubic-bezier(0.22, 1.32, 0.36, 1),
-    height 0.34s cubic-bezier(0.22, 1.32, 0.36, 1),
-    padding 0.3s ease,
-    border-radius 0.3s ease,
+    width 0.36s cubic-bezier(0.22, 1.22, 0.36, 1),
+    min-width 0.36s cubic-bezier(0.22, 1.22, 0.36, 1),
+    height 0.34s cubic-bezier(0.22, 1.22, 0.36, 1),
+    padding 0.28s ease,
+    border-radius 0.32s ease,
     box-shadow 0.3s ease;
 }
 
@@ -43,57 +45,145 @@ body.wippix-hide-island .wippix-dynamic-island {
   display: none !important;
 }
 
-/* Realistic subtle MacBook Pro camera lens inside idle Dynamic Island */
-.wippix-di-lens {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 38% 35%, #243b6b 0%, #0d1629 52%, #05070c 100%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+.wippix-di-compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 0 9px;
+}
+
+.wippix-dynamic-island:not(.is-media):not(.is-timer):not(.is-hud):not(.is-toast) .wippix-di-compact {
+  display: none;
+}
+
+.wippix-di-hub {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+/* Compact flanking Live Activity pill (Apple style: icon left, waveform/timer right) */
+.wippix-dynamic-island.is-media,
+.wippix-dynamic-island.is-timer {
+  width: auto;
+  min-width: 124px;
+  height: 24px;
+}
+
+/* Hover / Open: blooms downward into the MacBook Pro Dynamic Island Hub */
+.wippix-dynamic-island:hover,
+.wippix-dynamic-island.is-hub-open {
+  width: 316px;
+  min-width: 316px;
+  height: 102px;
+  padding: 12px 13px;
+  border-radius: 22px;
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.68),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.11);
+}
+
+.wippix-dynamic-island:hover .wippix-di-compact,
+.wippix-dynamic-island.is-hub-open .wippix-di-compact {
+  display: none;
+}
+
+.wippix-dynamic-island:hover .wippix-di-hub,
+.wippix-dynamic-island.is-hub-open .wippix-di-hub {
+  display: flex;
+}
+
+.wippix-di-hub-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.wippix-di-hub-media {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.wippix-di-art {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #3b82f6, #a855f7);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
   flex-shrink: 0;
 }
 
-.wippix-dynamic-island:hover {
-  width: 112px;
-  min-width: 112px;
-  height: 26px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52);
+.wippix-di-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
-.wippix-dynamic-island.is-media {
-  width: auto;
-  min-width: 196px;
+.wippix-di-meta strong {
+  font-size: 12px;
+  font-weight: 650;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wippix-di-meta small {
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.56);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wippix-di-hub-actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.wippix-di-hub-actions button {
   height: 28px;
-  padding: 0 12px;
-  justify-content: center;
+  padding: 0 6px;
+  border-radius: 9px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.11);
+  color: rgba(255, 255, 255, 0.92);
+  font: 600 10.5px inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
-.wippix-dynamic-island.is-expanded,
-.wippix-dynamic-island.is-media:hover {
-  width: auto;
-  min-width: 286px;
-  height: 38px;
-  padding: 0 15px;
-  justify-content: center;
-  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.62);
+.wippix-di-hub-actions button:hover {
+  background: #0a84ff;
+  color: #ffffff;
 }
 
-.wippix-dynamic-island.is-hud {
-  width: auto;
-  min-width: 244px;
-  height: 34px;
-  padding: 0 15px;
-  justify-content: center;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.56);
-}
-
+.wippix-dynamic-island.is-hud,
 .wippix-dynamic-island.is-toast {
   width: auto;
-  min-width: 224px;
-  height: 34px;
-  padding: 0 15px;
+  min-width: 228px;
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 999px;
+  flex-direction: row;
+  align-items: center;
   justify-content: center;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.56);
+  gap: 9px;
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.58),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.10);
 }
 
 .wippix-di-dot {
@@ -139,15 +229,10 @@ body.wippix-hide-island .wippix-dynamic-island {
 }
 
 .wippix-di-controls {
-  display: none;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-left: 4px;
-}
-
-.wippix-dynamic-island.is-media:hover .wippix-di-controls,
-.wippix-dynamic-island.is-expanded .wippix-di-controls {
-  display: inline-flex;
+  flex-shrink: 0;
 }
 
 .wippix-di-controls button {
@@ -309,8 +394,8 @@ body[data-icon-placement="left"] .wippix-stacks-rail {
 
 .wippix-stack-tile {
   position: relative;
-  width: 82px;
-  padding: 8px 6px 7px;
+  width: 84px;
+  padding: 12px 6px 8px;
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.22);
   background: rgba(18, 26, 44, 0.48);
@@ -321,7 +406,7 @@ body[data-icon-placement="left"] .wippix-stacks-rail {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   cursor: pointer;
   transition: transform 0.2s cubic-bezier(0.22, 1.32, 0.36, 1), background 0.16s ease;
 }
@@ -333,12 +418,13 @@ body[data-icon-placement="left"] .wippix-stacks-rail {
 
 .wippix-stack-icon {
   position: relative;
-  width: 44px;
-  height: 44px;
+  z-index: 1;
+  width: 42px;
+  height: 42px;
   border-radius: 12px;
   display: grid;
   place-items: center;
-  font-size: 20px;
+  font-size: 19px;
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
@@ -346,16 +432,19 @@ body[data-icon-placement="left"] .wippix-stacks-rail {
   position: absolute;
   top: 5px;
   right: 6px;
-  min-width: 18px;
-  height: 18px;
+  z-index: 4;
+  min-width: 20px;
+  height: 19px;
   padding: 0 5px;
   border-radius: 999px;
   background: #0a84ff;
+  border: 1.5px solid rgba(12, 18, 32, 0.92);
   color: #ffffff;
   font-size: 10px;
   font-weight: 700;
   display: grid;
   place-items: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
 .wippix-stack-tile span.wippix-stack-label {
@@ -390,6 +479,28 @@ body[data-icon-placement="left"] .wippix-stacks-rail {
 }
 
 .wippix-stack-popover-head strong { font-size: 14px; font-weight: 700; }
+.wippix-stack-popover-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wippix-stack-popover-head button.wippix-unstack-pill {
+  width: auto;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: rgba(10, 132, 255, 0.24);
+  border: 1px solid rgba(10, 132, 255, 0.55);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.wippix-stack-popover-head button.wippix-unstack-pill:hover {
+  background: #0a84ff;
+}
+
 .wippix-stack-popover-head button {
   width: 24px;
   height: 24px;
