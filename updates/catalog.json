@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.8.0",
+    "date": "2026-12-14",
+    "title": "Wippix Desktop 0.8.0",
+    "summary": "Live Dynamic Island, Animated Live Wallpapers, Desktop Stacks, Liquid Glass Stage Manager, Quick Scratchpad, and seamless Apple-style silent updates.",
+    "notes": [
+      "Live Dynamic Island: morphing top-center Liquid Glass pill for live Now Playing media controls + equalizer, Volume & Brightness HUD, active countdown timers, and system alerts.",
+      "Animated Live Wallpapers: GPU-composited Aurora, Liquid Ocean, Cosmic Nebula, and custom .mp4/.webm video wallpapers that automatically pause when hidden or in Eco Mode.",
+      "Desktop Stacks: 1-click messy desktop cleanup grouping Apps, Folders, Images, and Documents into expandable Liquid Glass stacks.",
+      "Liquid Glass Stage Manager & Quick Scratchpad: left-edge live app switcher strip and right-edge slide-out Quick Notes drawer.",
+      "Seamless macOS-style Update Overlay: displays a full-screen 'Installing Wippix Desktop Update...' progress screen during updates so users are never abruptly dropped onto bare Windows 11."
+    ]
+  },
+  {
     "version": "0.7.17",
     "date": "2026-12-14",
     "title": "Wippix Desktop 0.7.17",

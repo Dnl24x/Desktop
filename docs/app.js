@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const REPO = "Dnl24x/Desktop";
+  const REPO = "Dnl24x/WippixDesktop";
   const RELEASE_API = `https://api.github.com/repos/${REPO}/releases/latest`;
   const FALLBACK_URL = `https://github.com/${REPO}/releases/latest`;
 

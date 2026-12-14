@@ -218,6 +218,7 @@
       const isMin = timerMatch[2].startsWith("m");
       const ms = amount * (isMin ? 60000 : 1000);
       const label = `${amount} ${isMin ? (amount === 1 ? "minute" : "minutes") : (amount === 1 ? "second" : "seconds")}`;
+      window.dispatchEvent(new CustomEvent("wippix:timer-start", { detail: { ms, label } }));
       window.setTimeout(() => {
         window.playWippixSound?.("startup");
         toast(`⏰ Timer finished (${label})!`);

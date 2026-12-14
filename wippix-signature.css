@@ -1,0 +1,625 @@
+/* =========================================================================
+ * Wippix Signature Suite (v0.8.0)
+ * Dynamic Island · Animated Live Wallpapers · Desktop Stacks ·
+ * Stage Manager · Quick-Drop Scratchpad & Performance Polish
+ * ========================================================================= */
+
+/* -------------------------------------------------------------------------
+ * 1. Live Dynamic Island (top-center morphing Liquid Glass pill)
+ * ------------------------------------------------------------------------- */
+.wippix-dynamic-island {
+  position: fixed;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9980;
+  min-width: 112px;
+  max-width: min(440px, calc(100vw - 420px));
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(8, 12, 22, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 8px 26px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  backdrop-filter: blur(26px) saturate(190%);
+  color: #f8fbff;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Manrope", sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: default;
+  overflow: hidden;
+  transition:
+    min-width 0.34s cubic-bezier(0.22, 1.28, 0.36, 1),
+    height 0.32s cubic-bezier(0.22, 1.28, 0.36, 1),
+    padding 0.3s ease,
+    border-radius 0.3s ease,
+    background 0.25s ease,
+    opacity 0.25s ease;
+}
+
+body.wippix-hide-island .wippix-dynamic-island {
+  display: none !important;
+}
+
+.wippix-dynamic-island.is-expanded,
+.wippix-dynamic-island.is-media:hover {
+  min-width: 280px;
+  height: 36px;
+  padding: 0 14px;
+  background: rgba(10, 15, 28, 0.92);
+  border-color: rgba(255, 255, 255, 0.26);
+}
+
+.wippix-dynamic-island.is-hud {
+  min-width: 240px;
+  height: 34px;
+  padding: 0 14px;
+}
+
+.wippix-dynamic-island.is-toast {
+  min-width: 230px;
+  height: 34px;
+  padding: 0 15px;
+}
+
+.wippix-di-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.32);
+  flex-shrink: 0;
+}
+
+.wippix-di-idle-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.62);
+  letter-spacing: 0.02em;
+}
+
+.wippix-di-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.wippix-di-eq i {
+  width: 2.4px;
+  height: 5px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #38bdf8, #a855f7);
+  animation: wippixDiEq 0.9s ease-in-out infinite alternate;
+}
+
+.wippix-di-eq i:nth-child(2) { animation-delay: 0.2s; height: 10px; }
+.wippix-di-eq i:nth-child(3) { animation-delay: 0.4s; height: 7px; }
+.wippix-di-eq i:nth-child(4) { animation-delay: 0.15s; height: 11px; }
+
+@keyframes wippixDiEq {
+  from { transform: scaleY(0.35); }
+  to { transform: scaleY(1); }
+}
+
+.wippix-di-text {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+
+.wippix-di-controls {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+}
+
+.wippix-dynamic-island.is-media:hover .wippix-di-controls,
+.wippix-dynamic-island.is-expanded .wippix-di-controls {
+  display: inline-flex;
+}
+
+.wippix-di-controls button {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 11px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.wippix-di-controls button:hover {
+  background: #0a84ff;
+}
+
+.wippix-di-bar {
+  width: 110px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.20);
+  overflow: hidden;
+}
+
+.wippix-di-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #38bdf8, #0a84ff);
+  transition: width 0.1s linear;
+}
+
+.wippix-di-timer {
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #fbbf24;
+}
+
+/* -------------------------------------------------------------------------
+ * 2. Animated Live Wallpapers (GPU-composited, pauses when hidden/eco)
+ * ------------------------------------------------------------------------- */
+.wippix-live-wallpaper {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.wippix-live-wallpaper.is-active {
+  opacity: 1;
+}
+
+.wippix-live-wallpaper video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.wippix-live-wallpaper[data-live="aurora"] {
+  background: #040914;
+}
+
+.wippix-live-wallpaper[data-live="aurora"]::before,
+.wippix-live-wallpaper[data-live="aurora"]::after {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  filter: blur(70px);
+  will-change: transform;
+}
+
+.wippix-live-wallpaper[data-live="aurora"]::before {
+  background:
+    radial-gradient(ellipse 55% 40% at 25% 30%, rgba(52, 211, 153, 0.52), transparent 65%),
+    radial-gradient(ellipse 50% 45% at 75% 25%, rgba(56, 189, 248, 0.48), transparent 65%),
+    radial-gradient(ellipse 60% 40% at 50% 80%, rgba(139, 92, 246, 0.44), transparent 65%);
+  animation: wippixAuroraFlow 22s ease-in-out infinite alternate;
+}
+
+.wippix-live-wallpaper[data-live="aurora"]::after {
+  background:
+    radial-gradient(ellipse 45% 35% at 65% 55%, rgba(232, 121, 249, 0.34), transparent 60%),
+    radial-gradient(ellipse 40% 40% at 20% 75%, rgba(14, 165, 233, 0.38), transparent 60%);
+  animation: wippixAuroraFlow 17s ease-in-out infinite alternate-reverse;
+}
+
+.wippix-live-wallpaper[data-live="ocean"] {
+  background: linear-gradient(160deg, #041326 0%, #092a4d 55%, #07192e 100%);
+}
+
+.wippix-live-wallpaper[data-live="ocean"]::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(ellipse 65% 40% at 30% 40%, rgba(56, 189, 248, 0.42), transparent 62%),
+    radial-gradient(ellipse 60% 45% at 72% 65%, rgba(20, 184, 166, 0.38), transparent 62%);
+  filter: blur(64px);
+  animation: wippixAuroraFlow 19s ease-in-out infinite alternate;
+}
+
+.wippix-live-wallpaper[data-live="nebula"] {
+  background: radial-gradient(circle at 50% 40%, #171036 0%, #080917 65%, #03040a 100%);
+}
+
+.wippix-live-wallpaper[data-live="nebula"]::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(ellipse 50% 45% at 35% 35%, rgba(168, 85, 247, 0.45), transparent 65%),
+    radial-gradient(ellipse 50% 40% at 70% 60%, rgba(244, 63, 94, 0.32), transparent 65%),
+    radial-gradient(ellipse 45% 40% at 55% 20%, rgba(59, 130, 246, 0.35), transparent 65%);
+  filter: blur(72px);
+  animation: wippixAuroraFlow 24s ease-in-out infinite alternate;
+}
+
+@keyframes wippixAuroraFlow {
+  0% { transform: translate3d(-4%, -3%, 0) scale(1); }
+  50% { transform: translate3d(4%, 2%, 0) scale(1.08); }
+  100% { transform: translate3d(-2%, 4%, 0) scale(1.03); }
+}
+
+body.wippix-eco-mode .wippix-live-wallpaper::before,
+body.wippix-eco-mode .wippix-live-wallpaper::after {
+  animation-play-state: paused !important;
+}
+
+/* -------------------------------------------------------------------------
+ * 3. Desktop Stacks (1-Click Messy Desktop Cleanup)
+ * ------------------------------------------------------------------------- */
+body.wippix-stacks-active .desktop-icons > .desktop-icon {
+  display: none !important;
+}
+
+.wippix-stacks-rail {
+  position: fixed;
+  top: 56px;
+  right: 18px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  pointer-events: auto;
+}
+
+body[data-icon-placement="left"] .wippix-stacks-rail {
+  right: auto;
+  left: 18px;
+}
+
+.wippix-stack-tile {
+  position: relative;
+  width: 82px;
+  padding: 8px 6px 7px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(18, 26, 44, 0.48);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.22, 1.32, 0.36, 1), background 0.16s ease;
+}
+
+.wippix-stack-tile:hover {
+  transform: translateY(-3px) scale(1.04);
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.wippix-stack-icon {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.wippix-stack-count {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #0a84ff;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.wippix-stack-tile span.wippix-stack-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+
+.wippix-stack-popover {
+  position: fixed;
+  top: 64px;
+  right: 116px;
+  z-index: 12000;
+  width: min(360px, calc(100vw - 140px));
+  max-height: min(460px, calc(100vh - 140px));
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: 22px;
+  background: rgba(14, 20, 34, 0.80);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  -webkit-backdrop-filter: blur(32px) saturate(195%);
+  backdrop-filter: blur(32px) saturate(195%);
+  color: #ffffff;
+}
+
+.wippix-stack-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.wippix-stack-popover-head strong { font-size: 14px; font-weight: 700; }
+.wippix-stack-popover-head button {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+  cursor: pointer;
+}
+
+.wippix-stack-popover-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.wippix-stack-item-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 6px;
+  border-radius: 13px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  cursor: pointer;
+  text-align: center;
+}
+
+.wippix-stack-item-btn:hover {
+  background: rgba(10, 132, 255, 0.24);
+  border-color: rgba(10, 132, 255, 0.5);
+}
+
+.wippix-stack-item-btn img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.wippix-stack-item-btn span {
+  font-size: 11px;
+  line-height: 1.25;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* -------------------------------------------------------------------------
+ * 4. Liquid Glass Stage Manager Strip (Left Edge)
+ * ------------------------------------------------------------------------- */
+.wippix-stage-manager {
+  position: fixed;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 22px;
+  background: rgba(14, 20, 34, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  backdrop-filter: blur(28px) saturate(185%);
+  max-height: calc(100vh - 180px);
+  overflow-y: auto;
+}
+
+.wippix-stage-manager[hidden] {
+  display: none !important;
+}
+
+.wippix-stage-card {
+  width: 116px;
+  padding: 10px 8px;
+  border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.22, 1.3, 0.36, 1), background 0.15s ease;
+}
+
+.wippix-stage-card:hover {
+  transform: translateX(4px) scale(1.03);
+  background: rgba(10, 132, 255, 0.26);
+  border-color: rgba(10, 132, 255, 0.6);
+}
+
+.wippix-stage-card img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.wippix-stage-card span {
+  font-size: 11px;
+  font-weight: 600;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* -------------------------------------------------------------------------
+ * 5. Quick-Drop Scratchpad & Clipboard Drawer (Right Edge)
+ * ------------------------------------------------------------------------- */
+.wippix-scratch-tab {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 90;
+  width: 10px;
+  height: 76px;
+  border-radius: 10px 0 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-right: 0;
+  background: rgba(248, 250, 255, 0.18);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  cursor: pointer;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.wippix-scratch-tab:hover {
+  width: 18px;
+  background: rgba(10, 132, 255, 0.55);
+}
+
+.wippix-scratch-drawer {
+  position: fixed;
+  right: 14px;
+  top: 50%;
+  transform: translate(115%, -50%);
+  z-index: 124;
+  width: min(310px, calc(100vw - 28px));
+  max-height: min(520px, calc(100vh - 120px));
+  padding: 16px;
+  border-radius: 24px;
+  background: rgba(14, 20, 34, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  -webkit-backdrop-filter: blur(34px) saturate(195%);
+  backdrop-filter: blur(34px) saturate(195%);
+  color: #f8fbff;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Manrope", sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.34s cubic-bezier(0.22, 1.18, 0.36, 1), opacity 0.24s ease;
+}
+
+.wippix-scratch-drawer.is-open {
+  transform: translate(0, -50%);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.wippix-scratch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.wippix-scratch-head strong { font-size: 14.5px; font-weight: 700; }
+.wippix-scratch-head button {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+  cursor: pointer;
+}
+
+.wippix-scratch-area {
+  width: 100%;
+  min-height: 150px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.24);
+  color: inherit;
+  font: 500 13px/1.5 inherit;
+  resize: vertical;
+  outline: none;
+}
+
+.wippix-scratch-area:focus {
+  border-color: #0a84ff;
+}
+
+.wippix-scratch-quick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.wippix-scratch-quick button {
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.wippix-scratch-quick button:hover,
+.wippix-scratch-quick button.is-active {
+  background: #0a84ff;
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+}
+
+/* Light Mode polish for Signature Suite */
+body.theme-light .wippix-scratch-drawer,
+body.theme-light .wippix-stage-manager,
+body.theme-light .wippix-stack-popover,
+body.theme-light .wippix-stack-tile {
+  background: rgba(246, 249, 255, 0.86);
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+body.theme-light .wippix-scratch-area {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+body.theme-light .wippix-stage-card {
+  background: rgba(15, 23, 42, 0.06);
+  color: #0f172a;
+}
+
+/* Whole-skin performance polish: skip off-screen paint & pause when hidden */
+.desktop-icons,
+#settingsBackdrop .settings-modal,
+#widgetSidebar {
+  contain: layout style;
+}

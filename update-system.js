@@ -1,9 +1,9 @@
 (() => {
   "use strict";
-  const CURRENT_VERSION = "0.7.17";
+  const CURRENT_VERSION = "0.8.0";
   window.WIPPIX_VERSION = CURRENT_VERSION;
-  const RELEASE_API = "https://api.github.com/repos/Dnl24x/Desktop/releases/latest";
-  const RAW = "https://raw.githubusercontent.com/Dnl24x/Desktop/main/updates";
+  const RELEASE_API = "https://api.github.com/repos/Dnl24x/WippixDesktop/releases/latest";
+  const RAW = "https://raw.githubusercontent.com/Dnl24x/WippixDesktop/main/updates";
   const K = {
     installed: "wippix.updates.installed-version.v2",
     newsVersion: "wippix.updates.whats-new-version.v1",
@@ -56,7 +56,7 @@
         '<button type="button" class="experience-action-button" id="wippixCheckUpdates">Check for updates</button>' +
         '<button type="button" class="experience-action-button" id="wippixInstallUpdate" hidden>Download update</button>' +
         '<button type="button" class="experience-action-button" data-wippix-update-action="whats-new">What’s New ↗</button>' +
-        '<button type="button" class="experience-action-button" id="wippixReplayUpdated">Preview v0.7 Splash</button>' +
+        '<button type="button" class="experience-action-button" id="wippixReplayUpdated">Preview Update Splash</button>' +
       '</div>';
     card.querySelector("#wippixReplayUpdated")?.addEventListener("click", () => {
       window.showWippixUpdatedSplash?.(CURRENT_VERSION);
@@ -105,7 +105,7 @@
       const version = String(release.tag_name || "").replace(/^v/i, "");
       if (!version || compare(version, CURRENT_VERSION) <= 0) {
         latest = null; ready = false;
-        status("You’re up to date · Wippix Beta " + CURRENT_VERSION);
+        status("You’re up to date · Wippix Desktop " + CURRENT_VERSION);
         const button = $("#wippixInstallUpdate");
         if (button) button.hidden = true;
         syncMenu();

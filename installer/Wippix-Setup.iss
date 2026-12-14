@@ -1,7 +1,7 @@
 ; Wippix Desktop Skin installer
 #define MyAppName "Wippix Desktop"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.7.17"
+  #define MyAppVersion "0.8.0"
 #endif
 #define MyAppPublisher "Dnl24x"
 
@@ -35,6 +35,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Source: "Install-Wippix.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "Recovery-Guide.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "scripts\Stop-WippixHostForSetup.ps1"; Flags: dontcopy
+Source: "scripts\Show-WippixUpdateOverlay.ps1"; Flags: dontcopy
 Source: "scripts\*.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "HostBuild\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "WebView2Setup.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -56,24 +57,6 @@ Name: "{group}\Wippix Recovery Backups"; Filename: "{sys}\explorer.exe"; Paramet
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File ""{app}\scripts\Revert-Wippix.ps1"""; Flags: runhidden waituntilterminated
 
 [Code]
-function PrepareToInstall(var NeedsRestart: Boolean): String;
-var
-  ResultCode: Integer;
-  PowerShellPath: String;
-  ScriptPath: String;
-  Params: String;
-begin
-  Result := '';
-  ExtractTemporaryFile('Stop-WippixHostForSetup.ps1');
-  ScriptPath := ExpandConstant('{tmp}\Stop-WippixHostForSetup.ps1');
-  PowerShellPath := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
-  Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + ScriptPath + '"';
-  if not Exec(PowerShellPath, Params, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
-    Result := 'Wippix could not be closed before the update. Close Wippix and try again.';
-  if (Result = '') and (ResultCode <> 0) then
-    Result := 'Wippix is still running. The installer has not replaced any files. Close Wippix from Task Manager, then run the installer again.';
-end;
-
 function IsUpdateMode(): Boolean;
 var
   I: Integer;
@@ -85,6 +68,32 @@ begin
       Result := True;
       exit;
     end;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+  PowerShellPath: String;
+  ScriptPath: String;
+  OverlayPath: String;
+  Params: String;
+begin
+  Result := '';
+  PowerShellPath := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
+  if IsUpdateMode() then
+  begin
+    ExtractTemporaryFile('Show-WippixUpdateOverlay.ps1');
+    OverlayPath := ExpandConstant('{tmp}\Show-WippixUpdateOverlay.ps1');
+    Exec(PowerShellPath, '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + OverlayPath + '"', '', SW_HIDE, ewNoWait, ResultCode);
+    Sleep(350);
+  end;
+  ExtractTemporaryFile('Stop-WippixHostForSetup.ps1');
+  ScriptPath := ExpandConstant('{tmp}\Stop-WippixHostForSetup.ps1');
+  Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + ScriptPath + '"';
+  if not Exec(PowerShellPath, Params, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    Result := 'Wippix could not be closed before the update. Close Wippix and try again.';
+  if (Result = '') and (ResultCode <> 0) then
+    Result := 'Wippix is still running. The installer has not replaced any files. Close Wippix from Task Manager, then run the installer again.';
 end;
 
 function InitializeSetup(): Boolean;
