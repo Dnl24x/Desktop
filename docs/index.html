@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wippix Desktop — Windows 11, Reimagined in Liquid Glass</title>
+  <meta name="description" content="Download Wippix Desktop for Windows 10 & 11. Authentic macOS 27 Liquid Glass desktop shell with instant Windows 11 migration, Spotlight search, Lock Screen Studio, and 1-click revert.">
+  <meta property="og:title" content="Wippix Desktop — Windows 11, Reimagined in Liquid Glass">
+  <meta property="og:description" content="Free & open-source Liquid Glass desktop launcher for Windows 10 & 11. Instant setup, live menu bar, Spotlight, and 1-click reversible.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@300;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Floating Liquid Glass Navbar -->
+  <header class="nav-wrap">
+    <nav class="navbar glass-pill" aria-label="Primary navigation">
+      <a href="#" class="brand">
+        <img src="logo.png" alt="Wippix logo" class="brand-logo">
+        <span>Wippix Desktop</span>
+      </a>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#install">Install Guide</a>
+        <a href="#changelog">What's New</a>
+        <a href="https://github.com/Dnl24x/Desktop" target="_blank" rel="noopener">GitHub</a>
+      </div>
+      <a href="https://github.com/Dnl24x/Desktop/releases/latest" class="btn-primary btn-nav" id="navDownloadBtn">
+        Download
+      </a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="hero-badge glass-pill">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span id="heroVersionText">Wippix Desktop v0.7.16 · Free &amp; Open Source</span>
+      </div>
+
+      <h1>Windows 11, reimagined<br>in <span class="gradient-text">Liquid Glass.</span></h1>
+
+      <p class="hero-sub">
+        A fast, native desktop shell for Windows 10 &amp; 11. Transfers your desktop icons,
+        pinned taskbar apps, and wallpaper in seconds — completely reversible in one click.
+      </p>
+
+      <div class="hero-actions">
+        <a href="https://github.com/Dnl24x/Desktop/releases/latest" class="btn-primary btn-hero" id="mainDownloadBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16"/></svg>
+          <span>
+            <strong>Download for Windows</strong>
+            <small id="downloadMeta">Wippix-Desktop-Setup.exe · Windows 10 / 11 (64-bit)</small>
+          </span>
+        </a>
+        <a href="https://github.com/Dnl24x/Desktop" target="_blank" rel="noopener" class="btn-glass btn-hero-secondary">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.54 2.87 8.39 6.84 9.75.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.36 9.36 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.81-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.27 10.27 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z" fill="currentColor" stroke="none"/></svg>
+          <span>View Source</span>
+        </a>
+      </div>
+
+      <div class="trust-row">
+        <span>✓ MIT Open Source</span>
+        <span>✓ Zero Telemetry</span>
+        <span>✓ Automatic Registry Backup</span>
+        <span>✓ 1-Click Revert to Windows 11</span>
+      </div>
+
+      <!-- Interactive Live Desktop Showcase -->
+      <div class="showcase-shell">
+        <div class="showcase-controls">
+          <button type="button" class="mode-pill is-active" data-preview-mode="dark">Dark Glass</button>
+          <button type="button" class="mode-pill" data-preview-mode="light">Light Glass</button>
+          <button type="button" class="mode-pill" data-preview-mode="lock">Lock Screen</button>
+        </div>
+
+        <div class="desktop-frame" id="desktopPreview" data-mode="dark">
+          <!-- Desktop Mode -->
+          <div class="preview-desktop-view">
+            <div class="mock-menubar">
+              <div class="mock-menu-left">
+                <img src="logo.png" alt="" class="mock-menu-logo">
+                <strong>Wippix</strong>
+                <span>File</span>
+                <span>Edit</span>
+                <span>View</span>
+                <span>Window</span>
+              </div>
+              <div class="mock-menu-right">
+                <span class="mock-stat">CPU 14% · RAM 42%</span>
+                <span id="mockClock">12:00</span>
+                <span class="mock-cc-dot">Control Centre</span>
+              </div>
+            </div>
+
+            <div class="mock-body">
+              <div class="mock-widgets glass-card">
+                <div class="mock-w-head">
+                  <strong>Widgets</strong>
+                  <span class="mock-w-close">‹</span>
+                </div>
+                <div class="mock-w-hero">
+                  <div class="mock-dial">
+                    <span class="mock-hand-h"></span>
+                    <span class="mock-hand-m"></span>
+                  </div>
+                  <div>
+                    <div class="mock-w-time" id="mockWidgetTime">12:00</div>
+                    <div class="mock-w-date" id="mockWidgetDate">Monday, 14 Dec</div>
+                  </div>
+                </div>
+                <div class="mock-w-grid">
+                  <div class="mock-w-tile"><i class="t-blue"></i><span>Clock</span></div>
+                  <div class="mock-w-tile"><i class="t-sky"></i><span>Weather</span></div>
+                  <div class="mock-w-tile"><i class="t-orange"></i><span>Tasks</span></div>
+                  <div class="mock-w-tile"><i class="t-rose"></i><span>Calendar</span></div>
+                </div>
+              </div>
+
+              <div class="mock-spotlight glass-card">
+                <span class="mock-sp-icon">⌕</span>
+                <span class="mock-sp-text">Spotlight Search — Apps, Files &amp; Settings</span>
+                <kbd>Alt + Space</kbd>
+              </div>
+            </div>
+
+            <div class="mock-dock glass-pill">
+              <span class="mock-dock-app d-lp"></span>
+              <span class="mock-dock-app d-br"></span>
+              <span class="mock-dock-app d-code"></span>
+              <span class="mock-dock-app d-sp"></span>
+              <span class="mock-dock-app d-dc"></span>
+              <span class="mock-dock-sep"></span>
+              <span class="mock-dock-app d-fn"></span>
+              <span class="mock-dock-app d-tr"></span>
+            </div>
+          </div>
+
+          <!-- Lock Screen Mode -->
+          <div class="preview-lock-view" aria-hidden="true">
+            <div class="mock-lock-top">
+              <span>Wi-Fi</span>
+              <span>Bluetooth</span>
+              <span>⏻</span>
+            </div>
+            <div class="mock-lock-center">
+              <div class="mock-lock-date" id="mockLockDate">Monday, 14 December</div>
+              <div class="mock-lock-time" id="mockLockTime">12:00</div>
+            </div>
+            <div class="mock-lock-user glass-pill">
+              <span class="mock-lock-avatar">D</span>
+              <span>Click to unlock</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Bento Grid -->
+    <section class="section" id="features">
+      <div class="section-head">
+        <span class="eyebrow">BUILT FOR DAILY USE</span>
+        <h2>Everything you love about macOS 27.<br>Native on Windows 11.</h2>
+      </div>
+
+      <div class="bento-grid">
+        <article class="bento-card glass-card">
+          <div class="feature-icon fi-blue">⇄</div>
+          <h3>Instant Windows 11 Migration</h3>
+          <p>Automatically imports your real Desktop shortcuts, pinned Windows 11 Taskbar apps (including Store/UWP apps), wallpaper, accent colour, and profile on first launch.</p>
+        </article>
+
+        <article class="bento-card glass-card">
+          <div class="feature-icon fi-purple">◈</div>
+          <h3>Authentic Liquid Glass UI</h3>
+          <p>Precision multi-layered specular refraction across the Dock, Widgets, Settings, and Control Centre — with Dark Glass, Light Glass, and Eco Mode for laptops.</p>
+        </article>
+
+        <article class="bento-card glass-card">
+          <div class="feature-icon fi-sky">⌕</div>
+          <h3>Instant Global Spotlight</h3>
+          <p>Hit <code>Alt + Space</code> anywhere to search and launch installed Windows <code>.exe</code> apps, Store apps, files, and system settings in milliseconds.</p>
+        </article>
+
+        <article class="bento-card glass-card">
+          <div class="feature-icon fi-green">⚡</div>
+          <h3>Live Menu Bar &amp; Media</h3>
+          <p>Real-time CPU, RAM, and network stats, Now Playing playback controls for Spotify &amp; browsers, clipboard history, and quick screenshot tools right in the top bar.</p>
+        </article>
+
+        <article class="bento-card glass-card">
+          <div class="feature-icon fi-rose">◷</div>
+          <h3>Lock Screen Studio</h3>
+          <p>Customise your Liquid Glass clock material, font, size, tint colour, and wallpaper dimming with a live preview right in Setup and Settings.</p>
+        </article>
+
+        <article class="bento-card glass-card">
+          <div class="feature-icon fi-amber">🛡</div>
+          <h3>Safe &amp; 1-Click Reversible</h3>
+          <p>Never deletes your Windows files. Automatically backs up settings before installing and includes a <strong>Revert to Windows 11</strong> shortcut in the Start Menu.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3-Step Install Guide -->
+    <section class="section" id="install">
+      <div class="section-head">
+        <span class="eyebrow">ZERO FRICTION SETUP</span>
+        <h2>Up and running in 30 seconds.</h2>
+      </div>
+
+      <div class="steps-grid">
+        <div class="step-card glass-card">
+          <span class="step-num">1</span>
+          <h3>Download the Installer</h3>
+          <p>Click <strong>Download for Windows</strong> above to get the latest <code>Wippix-Desktop-Setup.exe</code> directly from GitHub Releases.</p>
+        </div>
+
+        <div class="step-card glass-card">
+          <span class="step-num">2</span>
+          <h3>Run Setup</h3>
+          <p>Double-click the installer. If Windows SmartScreen appears on a new release, click <strong>More info → Run anyway</strong> to continue.</p>
+        </div>
+
+        <div class="step-card glass-card">
+          <span class="step-num">3</span>
+          <h3>Customise &amp; Enjoy</h3>
+          <p>Walk through the 5-step Liquid Glass Setup Assistant to pick your theme, dock size, and Lock Screen — your Windows 11 apps and icons transfer automatically.</p>
+        </div>
+      </div>
+
+      <div class="requirements-bar glass-card">
+        <div>
+          <strong>System Requirements</strong>
+          <span>Windows 10 (19041+) or Windows 11 (64-bit) · Microsoft Edge WebView2 (auto-installed if missing)</span>
+        </div>
+        <a href="https://github.com/Dnl24x/Desktop/releases/latest" class="btn-primary" id="midDownloadBtn">Download Installer</a>
+      </div>
+    </section>
+
+    <!-- Live Changelog -->
+    <section class="section" id="changelog">
+      <div class="section-head">
+        <span class="eyebrow">LATEST RELEASE</span>
+        <h2 id="changelogTitle">What's New in Wippix Desktop</h2>
+        <p class="section-sub" id="changelogDate">Live release notes from GitHub</p>
+      </div>
+
+      <div class="changelog-card glass-card">
+        <ul class="changelog-list" id="changelogList">
+          <li>Complete Windows 11 Taskbar pin transfer (desktop .lnk and Store/UWP apps) into the Liquid Glass Dock.</li>
+          <li>Redesigned 5-step macOS 27 Setup Assistant with live wallpaper backdrop, accent swatches, and interactive Lock Screen Studio preview.</li>
+          <li>Expanded Lock Screen &amp; Home customisation in Settings (Clock Tint, Wallpaper Dimming, Dock Size, Live Menu Bar Stats).</li>
+          <li>Built-in updater with automatic GitHub Releases sync and zero-friction updates.</li>
+        </ul>
+        <div class="changelog-foot">
+          <a href="https://github.com/Dnl24x/Desktop/releases" target="_blank" rel="noopener" class="text-link">View all releases on GitHub →</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <img src="logo.png" alt="Wippix" class="brand-logo">
+        <span>Wippix Desktop</span>
+        <small>· Created by Dnl24x</small>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/Dnl24x/Desktop" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/Dnl24x/Desktop/releases/latest" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/Dnl24x/Desktop/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
