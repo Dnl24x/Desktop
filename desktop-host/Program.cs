@@ -32,6 +32,13 @@ internal static class Program
             return;
 
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (_, eventArgs) => LogHostException("UIThread", eventArgs.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, eventArgs) =>
+        {
+            if (eventArgs.ExceptionObject is Exception ex)
+                LogHostException("AppDomain", ex);
+        };
         ApplicationConfiguration.Initialize();
 
         try
@@ -40,12 +47,31 @@ internal static class Program
         }
         catch (Exception exception)
         {
+            LogHostException("Main", exception);
             MessageBox.Show(
                 "Wippix could not start its desktop layer. Windows Explorer and your Windows shell have not been replaced.\n\n" +
                 exception.Message,
                 "Wippix Desktop",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);
+        }
+    }
+
+    private static void LogHostException(string source, Exception exception)
+    {
+        try
+        {
+            var logDirectory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "WippixSkin");
+            Directory.CreateDirectory(logDirectory);
+            var logPath = Path.Combine(logDirectory, "host-crash.log");
+            var entry = $"[{DateTime.UtcNow:O}] [{source}] {exception}\n\n";
+            File.AppendAllText(logPath, entry);
+        }
+        catch
+        {
+            // Never throw from the crash logger.
         }
     }
 }

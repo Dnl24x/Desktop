@@ -38,8 +38,8 @@
     inset 1px 0 0 rgba(255,255,255,.22),
     inset -1px 0 0 rgba(180,220,255,.18),
     inset 0 -1.5px 0 rgba(0,0,0,.2)!important;
-  -webkit-backdrop-filter:url(#cometWindowLens) blur(4px) saturate(195%) contrast(1.12)!important;
-  backdrop-filter:url(#cometWindowLens) blur(4px) saturate(195%) contrast(1.12)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(195%) brightness(1.06)!important;
+  backdrop-filter:blur(22px) saturate(195%) brightness(1.06)!important;
 }
 #appWindowBackdrop .app-window.comet-liquid-window.is-maximized{
   position:fixed!important;inset:0!important;

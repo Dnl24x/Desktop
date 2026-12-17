@@ -140,14 +140,17 @@ internal sealed class DesktopLayerForm : Form
 
             Directory.CreateDirectory(userDataDirectory);
 
-            // Low-memory WebView2 flags + allow startup/UI audio without a prior click.
+            // GPU-accelerated WebView2 flags + prevent Windows occlusion throttling + generous JS heap to eliminate GC stutters.
             var options = new CoreWebView2EnvironmentOptions(
                 "--autoplay-policy=no-user-gesture-required " +
                 "--disable-background-networking " +
                 "--disable-component-update " +
                 "--disable-extensions " +
                 "--disable-sync " +
-                "--js-flags=--max-old-space-size=128");
+                "--enable-gpu-rasterization " +
+                "--enable-zero-copy " +
+                "--disable-features=CalculateNativeWinOcclusion " +
+                "--js-flags=--max-old-space-size=384");
             var environment = await CoreWebView2Environment.CreateAsync(
                 browserExecutableFolder: null,
                 userDataFolder: userDataDirectory,
@@ -181,6 +184,25 @@ internal sealed class DesktopLayerForm : Form
             core.NavigationStarting += OnNavigationStarting;
             core.WebMessageReceived += OnWebMessageReceived;
             core.DownloadStarting += (_, args) => args.Cancel = true;
+            core.ProcessFailed += (_, args) =>
+            {
+                if (IsDisposed || !IsHandleCreated) return;
+                BeginInvoke(new Action(() =>
+                {
+                    try
+                    {
+                        if (args.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
+                        {
+                            Close();
+                        }
+                        else
+                        {
+                            _webView.CoreWebView2?.Reload();
+                        }
+                    }
+                    catch { }
+                }));
+            };
             core.Navigate("https://wippix.local/index.html");
         }
         catch (Exception exception)

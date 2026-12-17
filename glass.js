@@ -907,8 +907,8 @@
           inset -1px 0 0 rgba(175,220,255,.10) !important;
         -webkit-backdrop-filter:blur(3px) saturate(165%) contrast(1.045) !important;
         backdrop-filter:blur(3px) saturate(165%) contrast(1.045) !important;
-        -webkit-backdrop-filter:url(#cometWindowLens) blur(1.2px) saturate(165%) contrast(1.045) !important;
-        backdrop-filter:url(#cometWindowLens) blur(1.2px) saturate(165%) contrast(1.045) !important;
+        -webkit-backdrop-filter:blur(20px) saturate(185%) contrast(1.05) !important;
+        backdrop-filter:blur(20px) saturate(185%) contrast(1.05) !important;
       }
       .comet-liquid-window::before,
       .comet-liquid-window::after {
@@ -996,40 +996,7 @@
 
     document.head.appendChild(glassStyle);
 
-    // Build a neutral-centre, edge-weighted displacement map. The centre stays
-    // optically clear while the perimeter bends the live backdrop like a lens.
-    const lensMapCanvas=document.createElement("canvas");
-    lensMapCanvas.width=512;
-    lensMapCanvas.height=512;
-    const lensMapContext=lensMapCanvas.getContext("2d");
-    const lensPixels=lensMapContext.createImageData(512,512);
-    for(let y=0;y<512;y++){
-      for(let x=0;x<512;x++){
-        const nx=(x-255.5)/255.5, ny=(y-255.5)/255.5;
-        const radius=Math.min(1,Math.hypot(nx,ny));
-        const t=Math.max(0,Math.min(1,(radius-.58)/.42));
-        const edge=t*t*(3-2*t);
-        const index=(y*512+x)*4;
-        lensPixels.data[index]=Math.max(0,Math.min(255,128+nx*edge*74));
-        lensPixels.data[index+1]=Math.max(0,Math.min(255,128+ny*edge*74));
-        lensPixels.data[index+2]=128;
-        lensPixels.data[index+3]=255;
-      }
-    }
-    lensMapContext.putImageData(lensPixels,0,0);
-    const lensMapUrl=lensMapCanvas.toDataURL("image/png");
-    const lensSvg=document.createElementNS("http://www.w3.org/2000/svg","svg");
-    lensSvg.setAttribute("aria-hidden","true");
-    lensSvg.setAttribute("width","0");
-    lensSvg.setAttribute("height","0");
-    lensSvg.style.cssText="position:absolute;width:0;height:0;overflow:hidden";
-    lensSvg.innerHTML=`<filter id="cometWindowLens" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
-      <feImage href="${lensMapUrl}" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="edgeMap"/>
-      <feDisplacementMap in="SourceGraphic" in2="edgeMap" scale="38" xChannelSelector="R" yChannelSelector="G" result="bentGlass"/>
-      <feGaussianBlur in="bentGlass" stdDeviation=".18" result="softLens"/>
-      <feColorMatrix in="softLens" type="saturate" values="1.18"/>
-    </filter>`;
-    document.body.appendChild(lensSvg);
+    // Pure GPU backdrop-filter Liquid Glass enabled (removed slow CPU SVG displacement map).
 
     // The previous window styling replaced the lens filter with a 12px blur,
     // while another rule hid the optical canvas. Re-apply the real lens after
@@ -1042,8 +1009,8 @@
           rgba(12,25,42,.12) !important;
         -webkit-backdrop-filter:blur(.65px) saturate(190%) contrast(1.12) !important;
         backdrop-filter:blur(.65px) saturate(190%) contrast(1.12) !important;
-        -webkit-backdrop-filter:url(#cometWindowLens) blur(4px) saturate(190%) contrast(1.12) !important;
-        backdrop-filter:url(#cometWindowLens) blur(4px) saturate(190%) contrast(1.12) !important;
+        -webkit-backdrop-filter:blur(22px) saturate(195%) brightness(1.06) !important;
+        backdrop-filter:blur(22px) saturate(195%) brightness(1.06) !important;
       }
       #appWindowBackdrop .app-window > canvas.comet-optical-glass {
         position:absolute !important;

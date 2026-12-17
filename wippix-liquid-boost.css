@@ -1,0 +1,87 @@
+/* Wippix Desktop — Pure GPU-Accelerated Liquid Glass & macOS-Smooth Motion Boost */
+
+/* 1. Restore true macOS Liquid Glass across primary floating surfaces */
+.dock,
+.menubar,
+.control-panel,
+.control-center-panel,
+.notification-center,
+.spotlight-modal,
+.start-menu,
+.comet-system-menu,
+#settingsBackdrop .settings-modal,
+#appWindowBackdrop .app-window,
+#appWindowBackdrop .app-window.comet-liquid-window {
+  -webkit-backdrop-filter: blur(22px) saturate(195%) brightness(1.06) !important;
+  backdrop-filter: blur(22px) saturate(195%) brightness(1.06) !important;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+#appWindowBackdrop .app-window.comet-liquid-window {
+  background:
+    radial-gradient(125% 110% at 10% -6%, rgba(255, 255, 255, 0.26), transparent 52%),
+    radial-gradient(95% 90% at 100% 100%, rgba(165, 215, 255, 0.08), transparent 60%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04) 55%, rgba(220, 235, 250, 0.08)),
+    rgba(22, 34, 54, 0.22) !important;
+  border: 1px solid rgba(255, 255, 255, 0.46) !important;
+  box-shadow:
+    0 24px 64px rgba(0, 8, 24, 0.34),
+    0 2px 10px rgba(0, 0, 0, 0.14),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.68),
+    inset 1px 0 0 rgba(255, 255, 255, 0.20),
+    inset -1px 0 0 rgba(190, 225, 255, 0.16),
+    inset 0 -1.5px 0 rgba(0, 0, 0, 0.22) !important;
+  contain: layout style;
+}
+
+/* Lighter blur while actively dragging so window movement locks to monitor refresh rate */
+#appWindowBackdrop .app-window:has(.app-window-header.is-dragging) {
+  -webkit-backdrop-filter: blur(12px) saturate(175%) !important;
+  backdrop-filter: blur(12px) saturate(175%) !important;
+  will-change: transform, left, top;
+}
+
+/* Crisp macOS Liquid Glass Dock */
+.dock {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.08)),
+    rgba(28, 38, 56, 0.24) !important;
+  border: 1px solid rgba(255, 255, 255, 0.42) !important;
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.32),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.20) !important;
+  will-change: transform;
+}
+
+/* Eliminate expensive nested backdrop-filter passes inside already-blurred glass containers */
+#appWindowBackdrop .app-window .finder-sidebar,
+#appWindowBackdrop .app-window .finder-folder,
+#appWindowBackdrop .app-window .finder-toolbar,
+#settingsBackdrop .settings-modal .settings-card,
+#settingsBackdrop .settings-modal .settings-nav-item,
+.control-panel .control-tile,
+.control-center-panel .control-tile {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* 2. Snappy macOS spring transitions (GPU transform/opacity only, zero layout thrash) */
+.dock .dock-item,
+.desktop-icons .desktop-icon,
+.app-window,
+.settings-modal,
+.spotlight-modal {
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.dock .dock-item {
+  will-change: transform;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.desktop-icons .desktop-icon {
+  contain: layout style;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease !important;
+}
