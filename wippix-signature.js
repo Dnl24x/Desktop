@@ -390,16 +390,27 @@
     $("#wippixQuickIsland", scratchDrawer)?.classList.toggle("is-active", localStorage.getItem(KEYS.island) !== "off");
   }
 
+  let scratchFocusTimer = 0;
   function toggleScratchpad(open) {
     const next = typeof open === "boolean" ? open : !scratchDrawer.classList.contains("is-open");
     scratchDrawer.classList.toggle("is-open", next);
+    scratchTab.classList.toggle("is-open", next);
+    window.clearTimeout(scratchFocusTimer);
     if (next) {
       syncScratchButtons();
-      window.setTimeout(() => scratchArea?.focus(), 200);
+      scratchFocusTimer = window.setTimeout(() => {
+        try { scratchArea?.focus({ preventScroll: true }); } catch {}
+      }, 360);
     }
   }
 
-  scratchTab.addEventListener("click", () => toggleScratchpad(true));
+  scratchTab.addEventListener("pointerdown", e => {
+    e.stopPropagation();
+  });
+  scratchTab.addEventListener("click", e => {
+    e.stopPropagation();
+    toggleScratchpad();
+  });
   $("#wippixScratchClose", scratchDrawer)?.addEventListener("click", () => toggleScratchpad(false));
   $("#wippixQuickStacks", scratchDrawer)?.addEventListener("click", () => { toggleStacks(); syncScratchButtons(); });
   $("#wippixQuickStage", scratchDrawer)?.addEventListener("click", () => { toggleStageManager(); syncScratchButtons(); });
