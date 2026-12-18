@@ -1,0 +1,5 @@
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+-dontwarn kotlinx.coroutines.**
+-dontwarn org.jetbrains.annotations.**
+-dontwarn androidx.window.**
