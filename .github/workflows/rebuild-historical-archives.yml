@@ -1,0 +1,137 @@
+name: Rebuild Historical Wippix Builds
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wippix-historical-archive
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    name: Build Wippix ${{ matrix.version }} from its original commit
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: "0.1.0"
+            source_ref: "ad57a7065cf907cc32c45f8f29474557840425ca"
+            version_code: 1001
+          - version: "0.2.0"
+            source_ref: "f57bcc28cbe9b764535fd97402b434238a0cde1d"
+            version_code: 1002
+          - version: "0.3.0"
+            source_ref: "202f56324936853609dab12c8d08b0a8ea99c81e"
+            version_code: 1003
+          - version: "0.3.5"
+            source_ref: "22d12c04b80fe2b73f829b3ac332c1a84a21262b"
+            version_code: 1004
+          - version: "0.4.0"
+            source_ref: "fd6d3894b93b91d43afa576518ba47c2724dba2f"
+            version_code: 1005
+          - version: "0.4.1"
+            source_ref: "94196e62f2a64c17616806ea428cf007812b8824"
+            version_code: 1006
+          - version: "0.4.2"
+            source_ref: "3a81cccd5a74a78488c11d9ff923daa8e51e8f7b"
+            version_code: 1007
+          - version: "0.4.3"
+            source_ref: "3683dec052d843289202f52454e51c20b92f42c8"
+            version_code: 1008
+          - version: "0.4.4"
+            source_ref: "0ed32c4beb267819e65d122694171d2e6be8c7c5"
+            version_code: 1009
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - name: Check out the original version source
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ matrix.source_ref }}
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Ensure Android SDK packages
+        run: |
+          if [ ! -d "$ANDROID_HOME/platforms/android-35" ] || [ ! -d "$ANDROID_HOME/build-tools/35.0.0" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+
+      - name: Set up Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Configure the persistent Wippix signing key
+        env:
+          WIPPIX_KEYSTORE_BASE64: ${{ secrets.WIPPIX_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$WIPPIX_KEYSTORE_BASE64" ]; then
+            echo "::error::WIPPIX_KEYSTORE_BASE64 repository secret is missing."
+            exit 1
+          fi
+          echo "$WIPPIX_KEYSTORE_BASE64" | base64 --decode > app/wippix-ci.jks
+
+      - name: Install Wippix app icon & logo for historical commits
+        run: |
+          mkdir -p app/src/main/res/drawable-nodpi
+          if [ -f "Icon (1).png" ]; then
+            cp "Icon (1).png" app/src/main/res/drawable-nodpi/ic_launcher.png
+          else
+            curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/Icon%20(1).png" -o app/src/main/res/drawable-nodpi/ic_launcher.png
+          fi
+          if [ -f "Icon (1)-Photoroom.png" ]; then
+            cp "Icon (1)-Photoroom.png" app/src/main/res/drawable-nodpi/wippix_logo.png
+          else
+            curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/Icon%20(1)-Photoroom.png" -o app/src/main/res/drawable-nodpi/wippix_logo.png
+          fi
+
+      - name: Build the historical APK
+        env:
+          WIPPIX_VERSION_CODE: ${{ matrix.version_code }}
+          WIPPIX_KEYSTORE_PASSWORD: ${{ secrets.WIPPIX_KEYSTORE_PASSWORD }}
+          WIPPIX_KEY_ALIAS: ${{ secrets.WIPPIX_KEY_ALIAS }}
+          WIPPIX_KEY_PASSWORD: ${{ secrets.WIPPIX_KEY_PASSWORD }}
+        run: |
+          gradle --build-cache --parallel assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk unsigned-debug.apk
+
+      - name: Sign APK with the current Wippix release key
+        env:
+          WIPPIX_KEYSTORE_PASSWORD: ${{ secrets.WIPPIX_KEYSTORE_PASSWORD }}
+          WIPPIX_KEY_ALIAS: ${{ secrets.WIPPIX_KEY_ALIAS }}
+          WIPPIX_KEY_PASSWORD: ${{ secrets.WIPPIX_KEY_PASSWORD }}
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+            --ks app/wippix-ci.jks \
+            --ks-key-alias "$WIPPIX_KEY_ALIAS" \
+            --ks-pass env:WIPPIX_KEYSTORE_PASSWORD \
+            --key-pass env:WIPPIX_KEY_PASSWORD \
+            --out Wippix-Launcher.apk unsigned-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose Wippix-Launcher.apk
+
+      - name: Publish archived release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ matrix.version }}-archive
+          name: Wippix Launcher ${{ matrix.version }} · Historical build
+          body: |
+            Rebuilt from the original Wippix Launcher source commit:
+            ${{ matrix.source_ref }}
+
+            This is an archived historical version, not a current update.
+            Installing an older build over a newer version may require uninstalling the newer app first.
+          files: Wippix-Launcher.apk
+          make_latest: false
+          prerelease: true
+          fail_on_unmatched_files: true
