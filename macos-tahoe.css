@@ -1,0 +1,448 @@
+/* =========================================================================
+ * macOS 26 Tahoe Authoritative Polish (v0.8.5)
+ * Loaded LAST in index.html so it beats wippix-liquid-boost.css & glass.js.
+ * Matches real macOS 26.5 Tahoe recordings across all 6 core surfaces:
+ * 1. Control Centre (floating individual pills, zero outer box, blue icon badge)
+ * 2. Dock (crisp un-squished 48×48 icons, zero icon rings, Tahoe glass capsule)
+ * 3. Top Menu Bar (pure borderless, App menus left, Status + Clock far right)
+ * 4. Desktop Widgets (floating translucent Tahoe cards, zero dark sidebar box)
+ * 5. App Library (clean Tahoe Liquid Glass grid & pill search)
+ * 6. Lock Screen (exact Tahoe frosted translucent bold clock & bottom pill)
+ * ========================================================================= */
+
+/* -------------------------------------------------------------------------
+ * 1. Control Centre — exact macOS 26 Tahoe floating pills (NO outer box!)
+ * ------------------------------------------------------------------------- */
+html body #controlCentre,
+html body #controlCentre.control-centre,
+html body #controlCentre.control-centre.glass-panel,
+html body #controlCentre.control-centre.glass-panel.liquid-surface {
+  width: 318px !important;
+  padding: 0 !important;
+  gap: 9px !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  overflow: visible !important;
+}
+
+html body #controlCentre::before,
+html body #controlCentre::after,
+html body #controlCentre > canvas.comet-optical-glass,
+html body #controlCentre .control-centre-heading,
+html body #controlCentre #evolutionNightLightToggle,
+html body #controlCentre #evolutionDndToggle {
+  display: none !important;
+  content: none !important;
+}
+
+html body #controlCentre .control-tiles {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 9px !important;
+}
+
+html body #controlCentre .control-tile {
+  display: grid !important;
+  grid-template-columns: 32px minmax(0, 1fr) !important;
+  grid-template-rows: auto auto !important;
+  align-items: center !important;
+  column-gap: 9px !important;
+  row-gap: 1px !important;
+  min-height: 52px !important;
+  padding: 8px 12px !important;
+  border-radius: 999px !important;
+  text-align: left !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.10) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+  backdrop-filter: blur(28px) saturate(200%) !important;
+  color: #ffffff !important;
+  transition: transform 0.16s cubic-bezier(0.22, 1.3, 0.36, 1), background 0.15s ease !important;
+}
+
+/* Active tile keeps translucent Tahoe glass — ONLY the circular icon badge turns Apple Blue! */
+html body #controlCentre .control-tile.active {
+  background: rgba(255, 255, 255, 0.22) !important;
+  border-color: rgba(255, 255, 255, 0.44) !important;
+}
+
+html body #controlCentre .control-tile:hover {
+  transform: translateY(-1px) !important;
+  background: rgba(255, 255, 255, 0.26) !important;
+}
+
+html body #controlCentre .control-tile > span {
+  grid-column: 1 !important;
+  grid-row: 1 / span 2 !important;
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 50% !important;
+  display: grid !important;
+  place-items: center !important;
+  background: rgba(255, 255, 255, 0.20) !important;
+  color: #ffffff !important;
+}
+
+html body #controlCentre .control-tile.active > span {
+  background: #0a84ff !important;
+  box-shadow: 0 4px 12px rgba(10, 132, 255, 0.48) !important;
+}
+
+html body #controlCentre .control-tile > span svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+
+html body #controlCentre .control-tile strong {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+html body #controlCentre .control-tile small {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  font-size: 10.5px !important;
+  opacity: 0.78 !important;
+}
+
+html body #controlCentre .control-slider {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  padding: 11px 14px !important;
+  border-radius: 22px !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+  backdrop-filter: blur(28px) saturate(200%) !important;
+  color: #ffffff !important;
+}
+
+html body #controlCentre .control-quick-strip {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 8px !important;
+}
+
+html body #controlCentre .control-quick-strip button {
+  height: 30px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.44) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(195%) !important;
+  backdrop-filter: blur(26px) saturate(195%) !important;
+  color: #ffffff !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+
+html body.theme-light #controlCentre .control-tile,
+html body.theme-light #controlCentre .control-slider,
+html body.theme-light #controlCentre .control-quick-strip button {
+  background: rgba(255, 255, 255, 0.62) !important;
+  border-color: rgba(255, 255, 255, 0.80) !important;
+  color: #0f172a !important;
+}
+
+html body.theme-light #controlCentre .control-tile > span {
+  background: rgba(15, 23, 42, 0.10) !important;
+  color: #0f172a !important;
+}
+
+html body.theme-light #controlCentre .control-tile.active > span {
+  background: #0a84ff !important;
+  color: #ffffff !important;
+}
+
+/* -------------------------------------------------------------------------
+ * 2. Dock — exact macOS 26 Tahoe (crisp 48×48 square icons, ZERO icon rings!)
+ * ------------------------------------------------------------------------- */
+html body nav.dock,
+html body nav.dock.glass-panel.liquid-surface {
+  padding: 7px 12px !important;
+  gap: 6px !important;
+  border-radius: 22px !important;
+  background: rgba(255, 255, 255, 0.18) !important;
+  border: 1px solid rgba(255, 255, 255, 0.40) !important;
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.56),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.16) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(200%) !important;
+  backdrop-filter: blur(26px) saturate(200%) !important;
+}
+
+html body.theme-light nav.dock,
+html body.theme-light nav.dock.glass-panel.liquid-surface {
+  background: rgba(255, 255, 255, 0.38) !important;
+  border-color: rgba(255, 255, 255, 0.72) !important;
+}
+
+html body nav.dock .dock-apps {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+html body nav.dock .dock-app,
+html body nav.dock .dock-app.windows-installed-app {
+  width: 48px !important;
+  min-width: 48px !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  flex: 0 0 48px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  display: grid !important;
+  place-items: center !important;
+  transition: transform 0.22s cubic-bezier(0.22, 1.35, 0.36, 1) !important;
+}
+
+html body nav.dock .dock-app:hover {
+  transform: translateY(-9px) scale(1.22) !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html body nav.dock .dock-app .windows-app-art,
+html body nav.dock .dock-app .wippix-icon {
+  width: 46px !important;
+  height: 46px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+}
+
+html body nav.dock .dock-app img.dock-app-icon,
+html body nav.dock .dock-app svg {
+  width: 44px !important;
+  height: 44px !important;
+  object-fit: contain !important;
+  border-radius: 11px !important;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.26)) !important;
+}
+
+html body nav.dock .dock-app::before,
+html body nav.dock .dock-app::after {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html body[data-dock-size="compact"] nav.dock .dock-app { width: 40px !important; min-width: 40px !important; height: 40px !important; min-height: 40px !important; flex: 0 0 40px !important; }
+html body[data-dock-size="large"] nav.dock .dock-app { width: 56px !important; min-width: 56px !important; height: 56px !important; min-height: 56px !important; flex: 0 0 56px !important; }
+
+/* -------------------------------------------------------------------------
+ * 3. Top Menu Bar — pure borderless macOS 26 Tahoe
+ * ------------------------------------------------------------------------- */
+html body .topbar {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 12px !important;
+  background: rgba(12, 16, 26, 0.14) !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+}
+
+html body .topbar .top-island,
+html body .topbar .brand-island,
+html body .topbar .date-island,
+html body .topbar .network-status-island,
+html body .topbar .control-trigger,
+html body .topbar .settings-island,
+html body .topbar .wippix-ai-trigger,
+html body .topbar .notification-centre-trigger,
+html body .topbar .wippix-bar-stats,
+html body .topbar .wippix-bar-media,
+html body .topbar .wippix-bar-util-btn {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-radius: 5px !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  padding: 0 7px !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35) !important;
+}
+
+html body .topbar .top-island:hover,
+html body .topbar button:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+}
+
+/* -------------------------------------------------------------------------
+ * 4. Desktop Widgets on Left — exact macOS Tahoe floating glass cards (NO dark box!)
+ * ------------------------------------------------------------------------- */
+html body #widgetSidebar,
+html body #widgetSidebar.widget-sidebar {
+  width: 276px !important;
+  padding: 8px !important;
+  gap: 10px !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html body #widgetSidebar .sidebar-heading {
+  opacity: 0.88 !important;
+  padding: 0 4px !important;
+}
+
+html body #widgetSidebar .sidebar-heading h2 {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  opacity: 0.72 !important;
+}
+
+html body #widgetSidebar .clock-widget,
+html body #widgetSidebar .widget-studio-item {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  border-radius: 22px !important;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(190%) !important;
+  backdrop-filter: blur(26px) saturate(190%) !important;
+}
+
+html body #widgetSidebar .widget-studio-item:hover {
+  background: rgba(255, 255, 255, 0.22) !important;
+}
+
+html body.theme-light #widgetSidebar .clock-widget,
+html body.theme-light #widgetSidebar .widget-studio-item {
+  background: rgba(255, 255, 255, 0.58) !important;
+  border-color: rgba(255, 255, 255, 0.80) !important;
+  color: #0f172a !important;
+}
+
+/* -------------------------------------------------------------------------
+ * 5. App Library — sleek macOS Tahoe Launchpad / Apps Sheet
+ * ------------------------------------------------------------------------- */
+html body #appWindowBackdrop .app-window {
+  border-radius: 26px !important;
+  background: rgba(18, 24, 38, 0.68) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.34) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(200%) !important;
+  backdrop-filter: blur(36px) saturate(200%) !important;
+}
+
+html body.theme-light #appWindowBackdrop .app-window {
+  background: rgba(246, 249, 255, 0.86) !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+}
+
+html body #appWindowBackdrop .app-library-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)) !important;
+  gap: 14px !important;
+  padding: 12px 4px !important;
+}
+
+html body #appWindowBackdrop .app-library-item,
+html body #appWindowBackdrop .app-library-card {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  padding: 12px 8px !important;
+  border-radius: 18px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid transparent !important;
+  transition: transform 0.18s cubic-bezier(0.22, 1.32, 0.36, 1), background 0.15s ease !important;
+}
+
+html body #appWindowBackdrop .app-library-item:hover,
+html body #appWindowBackdrop .app-library-card:hover {
+  transform: translateY(-3px) scale(1.04) !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+}
+
+html body #appWindowBackdrop .app-library-item img,
+html body #appWindowBackdrop .app-library-card img {
+  width: 48px !important;
+  height: 48px !important;
+  object-fit: contain !important;
+  border-radius: 12px !important;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.28)) !important;
+}
+
+html body #appWindowBackdrop .app-library-search,
+html body #appWindowBackdrop input[type="search"] {
+  height: 38px !important;
+  padding: 0 16px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+}
+
+/* -------------------------------------------------------------------------
+ * 6. Lock Screen — exact macOS 26 Tahoe translucent bold clock (IMG20261219142119)
+ * ------------------------------------------------------------------------- */
+html body #lockScreen .lock-date {
+  font-size: 21px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  color: rgba(255, 255, 255, 0.90) !important;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.22) !important;
+}
+
+html body #lockScreen[data-clock-look="liquid-glass"] .lock-time {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Display", "Outfit", sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.03em !important;
+  color: rgba(255, 255, 255, 0.78) !important;
+  filter: none !important;
+  text-shadow: 0 4px 28px rgba(0, 0, 0, 0.16) !important;
+}
+
+html body #lockScreen .lock-account {
+  gap: 8px !important;
+}
+
+html body #lockScreen .lock-avatar {
+  width: 48px !important;
+  height: 48px !important;
+  font-size: 18px !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.48) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28) !important;
+}

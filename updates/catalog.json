@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.8.5",
+    "date": "2026-12-19",
+    "title": "Wippix Desktop 0.8.5 — True macOS 26 Tahoe Rebuild",
+    "summary": "Fixed override conflict so Control Centre, Dock, Top Menu Bar, Desktop Widgets, App Library, and Lock Screen truly match real macOS 26 Tahoe.",
+    "notes": [
+      "Control Centre: removed the outer box AND deduplicated duplicate Appearance/Focus/Night Shift tiles — every tile is now a floating translucent Tahoe pill with a circular Apple-blue active badge.",
+      "Dock: fixed squished icons and removed ugly icon rings — crisp 48×48 square icons inside one luminous translucent Tahoe glass capsule.",
+      "Top Menu Bar: moved Date & Time to the far right (exact macOS order) and removed all pill outlines.",
+      "Desktop Widgets: removed the heavy dark outer sidebar box so widgets float directly on your wallpaper like real macOS Tahoe.",
+      "App Library & Lock Screen: spacious Tahoe Liquid Glass App Library grid and crisp translucent frosted-glass Lock Screen clock."
+    ]
+  },
+  {
     "version": "0.8.4",
     "date": "2026-12-19",
     "title": "Wippix Desktop 0.8.4 — macOS 26 Tahoe Visual Overhaul",

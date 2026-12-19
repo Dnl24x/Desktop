@@ -513,9 +513,34 @@
     showIslandToast
   };
 
+  /* Deduplicate Control Centre tiles & align macOS Tahoe Top Bar (Clock on far right) */
+  function alignMacOsTahoeChrome() {
+    const cc = $("#controlCentre .control-tiles");
+    if (cc) {
+      const seen = new Set();
+      cc.querySelectorAll(".control-tile").forEach(tile => {
+        const title = (tile.querySelector("strong")?.textContent || "").trim().toLowerCase();
+        const key = title === "night light" ? "night shift" : title === "do not disturb" ? "focus" : title;
+        if (!key || seen.has(key)) {
+          tile.hidden = true;
+          tile.style.display = "none";
+        } else {
+          seen.add(key);
+        }
+      });
+    }
+    const rightCluster = document.querySelector(".topbar .top-cluster:last-of-type");
+    const dateIsland = document.querySelector(".topbar .date-island");
+    if (rightCluster && dateIsland && dateIsland.parentElement !== rightCluster) {
+      rightCluster.appendChild(dateIsland);
+    }
+  }
+
   window.setTimeout(() => {
     injectSignatureSettings();
     renderStacks();
     renderStageManager();
+    alignMacOsTahoeChrome();
   }, 1600);
+  window.setTimeout(alignMacOsTahoeChrome, 3200);
 })();
