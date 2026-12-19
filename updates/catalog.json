@@ -1,8 +1,8 @@
 [
   {
-    "version": "0.9.0",
+    "version": "0.8.4",
     "date": "2026-12-19",
-    "title": "Wippix Desktop 0.9.0 — macOS 26 Tahoe Visual Overhaul",
+    "title": "Wippix Desktop 0.8.4 — macOS 26 Tahoe Visual Overhaul",
     "summary": "Matched directly to real macOS 26 Tahoe: floating individual-pill Control Centre (no outer box), pure borderless Top Menu Bar, and crystal-clear Liquid Glass Dock.",
     "notes": [
       "macOS 26 Tahoe Control Centre: removed the heavy outer box so every toggle pill, Display/Sound slider capsule, and quick action floats independently in crystal-clear Liquid Glass directly over your wallpaper.",
