@@ -3044,7 +3044,7 @@ try {
     liquidIconsToggle.checked = savedAppearance.liquidIcons !== false;
     liquidIconsToggle.dispatchEvent(new Event("change", { bubbles: true }));
     if (Number.isFinite(Number(savedAppearance.desktopIconScale))) $("#desktopIconScale").value = String(Math.max(75, Math.min(125, Number(savedAppearance.desktopIconScale))));
-    if (Number.isFinite(Number(savedAppearance.dockScale))) $("#dockScale").value = String(Math.max(80, Math.min(120, Number(savedAppearance.dockScale))));
+    if (Number.isFinite(Number(savedAppearance.dockScale))) $("#dockScale").value = String(Math.max(68, Math.min(140, Number(savedAppearance.dockScale))));
     $("#dockMagnificationToggle").checked = savedAppearance.dockMagnification !== false;
     applyDesktopSizing();
     if (["silver", "midnight", "custom"].includes(savedAppearance.wallpaper)) {
@@ -3061,8 +3061,15 @@ try {
 }
 function applyDesktopSizing() {
   document.documentElement.style.setProperty("--desktop-icon-scale", String(Number($("#desktopIconScale").value || 100) / 100));
-  document.documentElement.style.setProperty("--dock-scale", String(Number($("#dockScale").value || 100) / 100));
-  document.body.classList.toggle("dock-magnification-off", !$("#dockMagnificationToggle").checked);
+  const dockScalePct = Math.max(68, Math.min(140, Number($("#dockScale").value || 100)));
+  const dockIconPx = Math.round(54 * (dockScalePct / 100));
+  document.documentElement.style.setProperty("--dock-scale", String(dockScalePct / 100));
+  document.documentElement.style.setProperty("--tahoe-dock-icon-size", `${dockIconPx}px`);
+  const dockScaleOut = $("#dockScaleOutput");
+  if (dockScaleOut) dockScaleOut.textContent = `${dockIconPx} px`;
+  const magOn = $("#dockMagnificationToggle").checked;
+  document.body.classList.toggle("dock-magnification-off", !magOn);
+  window.dispatchEvent(new CustomEvent("wippix:dock-prefs-sync", { detail: { iconPx: dockIconPx, scalePct: dockScalePct, magnification: magOn } }));
 }
 $("#desktopIconScale").addEventListener("input", () => { applyDesktopSizing(); saveAppearance(); });
 $("#dockScale").addEventListener("input", () => { applyDesktopSizing(); saveAppearance(); });

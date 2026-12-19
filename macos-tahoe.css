@@ -1,35 +1,110 @@
 /* =========================================================================
- * macOS 26.5 Tahoe Complete UI Stylesheet (v0.8.7)
- * Loaded LAST in index.html to style the rebuilt HTML & JS components:
- * 1. Rebuilt Top Menu Bar (.tahoe-topbar)
- * 2. Rebuilt Modular Floating-Pill Control Centre (.tahoe-cc)
- * 3. Rebuilt Live Desktop Widgets (.tahoe-desktop-widgets)
- * 4. Rebuilt Parabolic-Magnification Dock + Pill Tooltips (.tahoe-dock)
- * 5. Rebuilt Tahoe Applications / Launchpad Sheet (.tahoe-apps-sheet)
- * 6. Tahoe Lock Screen Clock & Avatar Polish
+ * macOS 26 / 27 Tahoe Complete UI & Authentic Figma Liquid Glass (v0.8.8)
+ * Ported directly from Figma Resource Pack (GaqMVIBHQ2m8z8Gl0g0a87) +
+ * iOS/macOS 27 Liquid Glass Material (vaqibzXNoqaQpDomDVPOt1 node 2:2) +
+ * real macOS 26.5 Tahoe desktop & Dock magnification recordings.
+ *
+ * Covers:
+ * 1. Unified 8-Layer Optical Liquid Glass Tokens (Crystal & Elevated)
+ * 2. Borderless macOS Tahoe Top Menu Bar & Apple-Blue Glass Dropdown Menus
+ * 3. Modular Floating-Capsule Control Centre & Liquid Glass Pill Sliders
+ * 4. Live Desktop Widgets (Calendar, Sky-Adaptive Weather/Clock, Reminders)
+ * 5. Horizontally-Extending Cosine-Wave Dock + Baseline Icon Emergence
+ * 6. Tahoe Applications Sheet, Windows, Settings, Spotlight, Popovers & Notifications
+ * 7. Tahoe Lock Screen Liquid Glass Surfaces & Notifications Stack
  * ========================================================================= */
 
 :root {
-  --tahoe-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Manrope", system-ui, sans-serif;
-  --tahoe-glass-bg: rgba(245, 250, 255, 0.18);
-  --tahoe-glass-border: rgba(255, 255, 255, 0.38);
-  --tahoe-glass-shadow:
-    0 16px 40px rgba(0, 0, 0, 0.26),
-    inset 0 1px 0 rgba(255, 255, 255, 0.56),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.14);
-  --tahoe-blur: blur(28px) saturate(195%);
+  --tahoe-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Plus Jakarta Sans", "Inter", "Manrope", system-ui, sans-serif;
+  --tahoe-dock-icon-size: 54px;
+
+  /* 1A. Crystal Floating Liquid Glass (Dock, Control Centre capsules, Widgets, Lock pills, Notifications)
+   * Direct port of Figma node 2:2 + 4358:11547/11548 curved specular lens layers */
+  --lg27-crystal-bg:
+    linear-gradient(180deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(244, 248, 255, 0.12) 48%,
+      rgba(255, 255, 255, 0.17) 100%);
+  --lg27-crystal-hover-bg:
+    linear-gradient(180deg,
+      rgba(255, 255, 255, 0.29) 0%,
+      rgba(246, 250, 255, 0.18) 50%,
+      rgba(255, 255, 255, 0.24) 100%);
+  --lg27-crystal-border: rgba(255, 255, 255, 0.44);
+  --lg27-crystal-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.22),
+    0 14px 42px rgba(0, 0, 0, 0.28),
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.64),
+    inset 0 -1.5px 0 0 rgba(255, 255, 255, 0.36),
+    inset 1.25px 0 0 -0.5px rgba(255, 255, 255, 0.42),
+    inset -1.25px 0 0 -0.5px rgba(255, 255, 255, 0.42),
+    inset 0 12px 18px -8px rgba(255, 255, 255, 0.34),
+    inset 0 -12px 18px -8px rgba(255, 255, 255, 0.22),
+    inset -12px 0 26px 0 rgba(0, 0, 0, 0.10),
+    inset 12px 0 26px 0 rgba(0, 0, 0, 0.10);
+  --lg27-crystal-blur: blur(22px) saturate(210%) brightness(1.06) contrast(1.03);
+
+  /* 1B. Elevated Readable Liquid Glass (Menus, Context Menus, Popovers, Spotlight, Windows, Settings)
+   * Direct port of Figma Examples/Menubar node 483:8811 */
+  --lg27-elevated-bg:
+    linear-gradient(180deg,
+      rgba(38, 46, 64, 0.62) 0%,
+      rgba(22, 28, 42, 0.56) 100%);
+  --lg27-elevated-border: rgba(255, 255, 255, 0.34);
+  --lg27-elevated-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.32),
+    0 18px 54px rgba(0, 0, 0, 0.40),
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.52),
+    inset 0 -1.2px 0 0 rgba(255, 255, 255, 0.24),
+    inset 1px 0 0 -0.5px rgba(255, 255, 255, 0.30),
+    inset -1px 0 0 -0.5px rgba(255, 255, 255, 0.30),
+    inset 0 14px 24px -10px rgba(255, 255, 255, 0.18),
+    inset 0 -14px 28px -10px rgba(255, 255, 255, 0.10);
+  --lg27-elevated-blur: blur(32px) saturate(210%) brightness(1.04);
+
+  /* Legacy aliases */
+  --tahoe-glass-bg: var(--lg27-crystal-bg);
+  --tahoe-glass-border: var(--lg27-crystal-border);
+  --tahoe-glass-shadow: var(--lg27-crystal-shadow);
+  --tahoe-blur: var(--lg27-crystal-blur);
 }
 
 body.theme-light {
-  --tahoe-glass-bg: rgba(255, 255, 255, 0.66);
-  --tahoe-glass-border: rgba(255, 255, 255, 0.86);
-  --tahoe-glass-shadow:
-    0 14px 36px rgba(15, 23, 42, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --lg27-crystal-bg:
+    linear-gradient(180deg,
+      rgba(255, 255, 255, 0.68) 0%,
+      rgba(245, 249, 255, 0.52) 50%,
+      rgba(255, 255, 255, 0.62) 100%);
+  --lg27-crystal-hover-bg:
+    linear-gradient(180deg,
+      rgba(255, 255, 255, 0.80) 0%,
+      rgba(248, 251, 255, 0.66) 100%);
+  --lg27-crystal-border: rgba(255, 255, 255, 0.88);
+  --lg27-crystal-shadow:
+    0 0 0 0.5px rgba(15, 23, 42, 0.10),
+    0 12px 38px rgba(15, 23, 42, 0.16),
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1.5px 0 0 rgba(255, 255, 255, 0.62),
+    inset 1.25px 0 0 -0.5px rgba(255, 255, 255, 0.78),
+    inset -1.25px 0 0 -0.5px rgba(255, 255, 255, 0.78),
+    inset 0 12px 18px -8px rgba(255, 255, 255, 0.55),
+    inset -10px 0 22px 0 rgba(15, 23, 42, 0.05),
+    inset 10px 0 22px 0 rgba(15, 23, 42, 0.05);
+
+  --lg27-elevated-bg:
+    linear-gradient(180deg,
+      rgba(250, 252, 255, 0.80) 0%,
+      rgba(238, 243, 252, 0.72) 100%);
+  --lg27-elevated-border: rgba(255, 255, 255, 0.92);
+  --lg27-elevated-shadow:
+    0 0 0 0.5px rgba(15, 23, 42, 0.12),
+    0 16px 48px rgba(15, 23, 42, 0.18),
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1.2px 0 0 rgba(255, 255, 255, 0.68);
 }
 
 /* =========================================================================
- * 1. Rebuilt macOS 26 Tahoe Top Menu Bar
+ * 2. Rebuilt macOS 26/27 Tahoe Top Menu Bar & Borderless Items
  * ========================================================================= */
 html body header.topbar.tahoe-topbar {
   position: fixed !important;
@@ -42,17 +117,17 @@ html body header.topbar.tahoe-topbar {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  background: rgba(10, 14, 24, 0.14) !important;
+  background: linear-gradient(180deg, rgba(8, 12, 22, 0.22) 0%, rgba(8, 12, 22, 0.08) 100%) !important;
   border: 0 !important;
   box-shadow: none !important;
-  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-  backdrop-filter: blur(20px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(185%) !important;
+  backdrop-filter: blur(18px) saturate(185%) !important;
   font-family: var(--tahoe-font) !important;
   z-index: 9950 !important;
 }
 
 html body.theme-light header.topbar.tahoe-topbar {
-  background: rgba(255, 255, 255, 0.28) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.16) 100%) !important;
 }
 
 html body .tahoe-topbar .tahoe-top-left,
@@ -70,12 +145,15 @@ html body .tahoe-topbar .tahoe-status-group {
 }
 
 html body .tahoe-topbar .tahoe-top-right {
-  gap: 4px !important;
+  gap: 3px !important;
 }
 
 html body .tahoe-topbar .tahoe-menubar-btn,
 html body .tahoe-topbar .tahoe-menubar-icon,
-html body .tahoe-topbar .tahoe-menubar-clock {
+html body .tahoe-topbar .tahoe-menubar-clock,
+html body .tahoe-topbar .wippix-bar-util-btn,
+html body .tahoe-topbar .wippix-bar-stats,
+html body .tahoe-topbar .wippix-bar-media {
   height: 22px !important;
   min-height: 22px !important;
   padding: 0 8px !important;
@@ -88,7 +166,7 @@ html body .tahoe-topbar .tahoe-menubar-clock {
   color: #ffffff !important;
   font-family: var(--tahoe-font) !important;
   font-size: 13px !important;
-  font-weight: 550 !important;
+  font-weight: 560 !important;
   letter-spacing: -0.01em !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -101,13 +179,26 @@ html body .tahoe-topbar .tahoe-menubar-clock {
 
 html body.theme-light .tahoe-topbar .tahoe-menubar-btn,
 html body.theme-light .tahoe-topbar .tahoe-menubar-icon,
-html body.theme-light .tahoe-topbar .tahoe-menubar-clock {
+html body.theme-light .tahoe-topbar .tahoe-menubar-clock,
+html body.theme-light .tahoe-topbar .wippix-bar-util-btn,
+html body.theme-light .tahoe-topbar .wippix-bar-stats,
+html body.theme-light .tahoe-topbar .wippix-bar-media {
   color: #0f172a !important;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.45) !important;
 }
 
+/* Keep top menu bar ultra-clean like real macOS Tahoe (Spotlight & Stats available via icons/Control Centre/Island) */
+html body .tahoe-topbar #wippixStatsPill,
+html body .tahoe-topbar #wippixMediaPill,
+html body .tahoe-topbar #wippixClipBarBtn,
+html body .tahoe-topbar #wippixShotBarBtn,
+html body .tahoe-topbar #wippixWorkspaceTrigger,
+html body .tahoe-topbar .evolution-workspace-trigger {
+  display: none !important;
+}
+
 html body .tahoe-topbar .tahoe-apple-btn strong {
-  font-weight: 700 !important;
+  font-weight: 720 !important;
 }
 
 html body .tahoe-topbar .comet-mark {
@@ -122,13 +213,15 @@ html body .tahoe-topbar .comet-mark img {
   object-fit: contain !important;
 }
 
-html body .tahoe-topbar .tahoe-menubar-icon {
+html body .tahoe-topbar .tahoe-menubar-icon,
+html body .tahoe-topbar #wippixSpotlightBarBtn {
   width: 28px !important;
   min-width: 28px !important;
   padding: 0 !important;
 }
 
-html body .tahoe-topbar .tahoe-menubar-icon svg {
+html body .tahoe-topbar .tahoe-menubar-icon svg,
+html body .tahoe-topbar #wippixSpotlightBarBtn svg {
   width: 15.5px !important;
   height: 15.5px !important;
   stroke: currentColor;
@@ -145,13 +238,15 @@ html body .tahoe-topbar #wippixAIButton svg {
 
 html body .tahoe-topbar .tahoe-menubar-btn:hover,
 html body .tahoe-topbar .tahoe-menubar-icon:hover,
+html body .tahoe-topbar #wippixSpotlightBarBtn:hover,
 html body .tahoe-topbar .tahoe-menubar-btn[aria-expanded="true"],
 html body .tahoe-topbar .tahoe-menubar-icon[aria-expanded="true"] {
   background: rgba(255, 255, 255, 0.18) !important;
 }
 
 html body.theme-light .tahoe-topbar .tahoe-menubar-btn:hover,
-html body.theme-light .tahoe-topbar .tahoe-menubar-icon:hover {
+html body.theme-light .tahoe-topbar .tahoe-menubar-icon:hover,
+html body.theme-light .tahoe-topbar #wippixSpotlightBarBtn:hover {
   background: rgba(15, 23, 42, 0.10) !important;
 }
 
@@ -163,15 +258,68 @@ html body .tahoe-topbar .tahoe-menubar-clock {
   white-space: nowrap !important;
 }
 
-/* Hide legacy cluttered workspace/stats injections unless needed */
-html body .tahoe-topbar #wippixWorkspaceTrigger,
-html body .tahoe-topbar .evolution-workspace-trigger {
-  display: none !important;
+/* =========================================================================
+ * 2B. Authentic Figma macOS 27 Menus & Context Menus (node 483:8811)
+ * ========================================================================= */
+html body .desktop-menubar-dropdown,
+html body .wippix-item-menu,
+html body #desktopContextMenu,
+html body .desktop-context-menu,
+html body .start-menu,
+html body #startMenu,
+html body .wippix-bar-popover {
+  background: var(--lg27-elevated-bg) !important;
+  border: 1px solid var(--lg27-elevated-border) !important;
+  border-radius: 13px !important;
+  box-shadow: var(--lg27-elevated-shadow) !important;
+  -webkit-backdrop-filter: var(--lg27-elevated-blur) !important;
+  backdrop-filter: var(--lg27-elevated-blur) !important;
+  font-family: var(--tahoe-font) !important;
+  padding: 5px !important;
+}
+
+html body .desktop-menubar-item,
+html body .wippix-item-menu button,
+html body #desktopContextMenu button,
+html body .desktop-context-menu button {
+  min-height: 25px !important;
+  padding: 4px 10px !important;
+  border-radius: 7px !important;
+  border: 0 !important;
+  background: transparent !important;
+  font-family: var(--tahoe-font) !important;
+  font-size: 13px !important;
+  font-weight: 510 !important;
+  transition: background 0.08s ease, color 0.08s ease !important;
+}
+
+html body .desktop-menubar-item:hover,
+html body .desktop-menubar-item:focus-visible,
+html body .wippix-item-menu button:hover,
+html body #desktopContextMenu button:hover,
+html body .desktop-context-menu button:hover {
+  background: #0a84ff !important;
+  color: #ffffff !important;
+}
+
+html body .desktop-menubar-item:hover .menu-shortcut,
+html body #desktopContextMenu button:hover kbd,
+html body #desktopContextMenu button:hover small {
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+
+html body .desktop-menubar-separator {
+  height: 1px !important;
+  margin: 5px 8px !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+}
+
+html body.theme-light .desktop-menubar-separator {
+  background: rgba(15, 23, 42, 0.10) !important;
 }
 
 /* =========================================================================
- * 2. Rebuilt Modular Floating-Pill macOS 26 Tahoe Control Centre
- * Exact match to real macOS Tahoe recording (long_05.jpg & long_07.jpg)
+ * 3. Rebuilt Modular Floating-Capsule Control Centre (Figma Liquid Glass)
  * ========================================================================= */
 html body #controlCentre.tahoe-cc[hidden] {
   display: none !important;
@@ -183,7 +331,7 @@ html body #controlCentre.tahoe-cc {
   right: 12px !important;
   left: auto !important;
   z-index: 9960 !important;
-  width: 316px !important;
+  width: 318px !important;
   padding: 0 !important;
   display: flex !important;
   flex-direction: column !important;
@@ -196,6 +344,12 @@ html body #controlCentre.tahoe-cc {
   backdrop-filter: none !important;
   font-family: var(--tahoe-font) !important;
   overflow: visible !important;
+  animation: tahoeCcDropIn 0.2s cubic-bezier(0.2, 0.9, 0.28, 1) both;
+}
+
+@keyframes tahoeCcDropIn {
+  from { opacity: 0; transform: translateY(-8px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 html body #controlCentre.tahoe-cc::before,
@@ -205,10 +359,9 @@ html body #controlCentre.tahoe-cc > canvas.comet-optical-glass {
   content: none !important;
 }
 
-/* Top 2-column grid */
 .tahoe-cc-top {
   display: grid;
-  grid-template-columns: 153px 153px;
+  grid-template-columns: 154px 154px;
   gap: 10px;
 }
 
@@ -219,19 +372,19 @@ html body #controlCentre.tahoe-cc > canvas.comet-optical-glass {
   gap: 10px;
 }
 
-/* Shared Tahoe Floating Liquid Glass Surface */
+/* Shared 8-Layer Figma Crystal Liquid Glass Surface across all CC modules */
 .tahoe-cc-pill,
 .tahoe-cc-circle,
 .tahoe-cc-media,
 .tahoe-cc-slider,
 .tahoe-cc-foot button {
-  background: var(--tahoe-glass-bg) !important;
-  border: 1px solid var(--tahoe-glass-border) !important;
-  box-shadow: var(--tahoe-glass-shadow) !important;
-  -webkit-backdrop-filter: var(--tahoe-blur) !important;
-  backdrop-filter: var(--tahoe-blur) !important;
+  background: var(--lg27-crystal-bg) !important;
+  border: 1px solid var(--lg27-crystal-border) !important;
+  box-shadow: var(--lg27-crystal-shadow) !important;
+  -webkit-backdrop-filter: var(--lg27-crystal-blur) !important;
+  backdrop-filter: var(--lg27-crystal-blur) !important;
   color: #ffffff !important;
-  transition: transform 0.16s cubic-bezier(0.22, 1.3, 0.36, 1), background 0.15s ease !important;
+  transition: transform 0.16s cubic-bezier(0.22, 1.3, 0.36, 1), background 0.15s ease, box-shadow 0.15s ease !important;
 }
 
 body.theme-light .tahoe-cc-pill,
@@ -243,7 +396,7 @@ body.theme-light .tahoe-cc-foot button {
 }
 
 .tahoe-cc-pill {
-  height: 50px;
+  height: 52px;
   padding: 0 12px 0 9px;
   border-radius: 999px;
   display: flex;
@@ -255,32 +408,39 @@ body.theme-light .tahoe-cc-foot button {
 }
 
 .tahoe-cc-pill:hover,
-.tahoe-cc-circle:hover {
-  transform: scale(1.02);
-  background: rgba(255, 255, 255, 0.25) !important;
+.tahoe-cc-circle:hover,
+.tahoe-cc-foot button:hover {
+  transform: translateY(-1px) scale(1.015);
+  background: var(--lg27-crystal-hover-bg) !important;
+}
+
+.tahoe-cc-pill:active,
+.tahoe-cc-circle:active {
+  transform: scale(0.97);
 }
 
 .tahoe-cc-badge {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   flex-shrink: 0;
   display: grid;
   place-items: center;
   background: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
   color: #ffffff;
   transition: background 0.18s ease, box-shadow 0.18s ease;
 }
 
 body.theme-light .tahoe-cc-badge {
-  background: rgba(15, 23, 42, 0.10);
+  background: rgba(15, 23, 42, 0.08);
   color: #0f172a;
 }
 
 .tahoe-cc-pill.active .tahoe-cc-badge {
-  background: #0a84ff !important;
+  background: linear-gradient(180deg, #2e9bff 0%, #0a84ff 100%) !important;
   color: #ffffff !important;
-  box-shadow: 0 4px 12px rgba(10, 132, 255, 0.45);
+  box-shadow: 0 4px 14px rgba(10, 132, 255, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.48);
 }
 
 .tahoe-cc-badge svg,
@@ -298,12 +458,12 @@ body.theme-light .tahoe-cc-badge {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  line-height: 1.2;
+  line-height: 1.22;
 }
 
 .tahoe-cc-copy strong {
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 660;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -311,34 +471,64 @@ body.theme-light .tahoe-cc-badge {
 
 .tahoe-cc-copy small {
   font-size: 10.5px;
-  opacity: 0.76;
+  opacity: 0.78;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Right column: Now Playing Square + 2 Circles */
+/* Right column: Now Playing Square + 2 Circular Toggles */
 .tahoe-cc-media {
-  height: 110px;
-  padding: 12px 13px;
-  border-radius: 24px;
+  height: 114px;
+  padding: 11px 12px;
+  border-radius: 25px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
 }
 
-.tahoe-cc-media strong {
+.tahoe-cc-media-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.tahoe-cc-media-art {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, rgba(255, 55, 95, 0.85), rgba(191, 90, 242, 0.85));
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+}
+
+.tahoe-cc-media-art svg {
+  width: 17px;
+  height: 17px;
+}
+
+.tahoe-cc-media-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.tahoe-cc-media-meta strong {
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 660;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.tahoe-cc-media small {
-  font-size: 11px;
-  opacity: 0.7;
-  margin-top: -6px;
+.tahoe-cc-media-meta small {
+  font-size: 10.5px;
+  opacity: 0.74;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -347,25 +537,35 @@ body.theme-light .tahoe-cc-badge {
 .tahoe-cc-media-btns {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 4px;
+  justify-content: space-around;
+  padding: 2px 2px 0;
 }
 
 .tahoe-cc-media-btns button {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   border: 0;
-  background: transparent;
+  background: rgba(255, 255, 255, 0.10);
   color: inherit;
-  font-size: 14px;
   cursor: pointer;
   display: grid;
   place-items: center;
+  transition: background 0.14s ease, transform 0.12s ease;
+}
+
+body.theme-light .tahoe-cc-media-btns button {
+  background: rgba(15, 23, 42, 0.06);
+}
+
+.tahoe-cc-media-btns button svg {
+  width: 15px;
+  height: 15px;
 }
 
 .tahoe-cc-media-btns button:hover {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.24);
+  transform: scale(1.06);
 }
 
 .tahoe-cc-pair {
@@ -375,7 +575,7 @@ body.theme-light .tahoe-cc-badge {
 }
 
 .tahoe-cc-circle {
-  height: 50px;
+  height: 52px;
   border-radius: 999px;
   display: grid;
   place-items: center;
@@ -383,22 +583,22 @@ body.theme-light .tahoe-cc-badge {
 }
 
 .tahoe-cc-circle.active {
-  background: #0a84ff !important;
-  border-color: rgba(255, 255, 255, 0.45) !important;
+  background: linear-gradient(180deg, #2e9bff 0%, #0a84ff 100%) !important;
+  border-color: rgba(255, 255, 255, 0.55) !important;
   color: #ffffff !important;
+  box-shadow: 0 8px 22px rgba(10, 132, 255, 0.42), inset 0 1.5px 0 rgba(255, 255, 255, 0.58) !important;
 }
 
-/* Middle row: 2 circles + Focus pill */
 .tahoe-cc-mid {
   display: grid;
-  grid-template-columns: 50px 50px 1fr;
+  grid-template-columns: 52px 52px 1fr;
   gap: 10px;
 }
 
-/* Display & Sound floating slider capsules */
+/* Authentic macOS 26 Tahoe Thick Capsule Display & Sound Sliders */
 .tahoe-cc-slider {
   padding: 11px 14px 13px;
-  border-radius: 22px;
+  border-radius: 23px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -409,43 +609,75 @@ body.theme-light .tahoe-cc-badge {
   align-items: center;
   justify-content: space-between;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 660;
 }
 
 .tahoe-cc-slider-head output {
   font-size: 11px;
-  opacity: 0.78;
+  opacity: 0.80;
   font-variant-numeric: tabular-nums;
 }
 
 .tahoe-cc-slider-track {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
 }
 
 .tahoe-cc-slider-track svg {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   stroke: currentColor;
   fill: none;
   stroke-width: 1.9;
-  opacity: 0.86;
+  opacity: 0.90;
   flex-shrink: 0;
 }
 
 .tahoe-cc-slider-track input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
   flex: 1;
-  height: 6px;
-  accent-color: #ffffff;
+  height: 20px;
+  border-radius: 999px;
+  outline: none;
   cursor: pointer;
+  background:
+    linear-gradient(90deg,
+      rgba(255, 255, 255, 0.94) 0%,
+      rgba(255, 255, 255, 0.94) var(--tahoe-slider-pct, 75%),
+      rgba(0, 0, 0, 0.24) var(--tahoe-slider-pct, 75%),
+      rgba(0, 0, 0, 0.24) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.30) !important;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.24), 0 1px 0 rgba(255, 255, 255, 0.16) !important;
 }
 
 body.theme-light .tahoe-cc-slider-track input[type="range"] {
-  accent-color: #0a84ff;
+  background:
+    linear-gradient(90deg,
+      #0a84ff 0%,
+      #0a84ff var(--tahoe-slider-pct, 75%),
+      rgba(15, 23, 42, 0.12) var(--tahoe-slider-pct, 75%),
+      rgba(15, 23, 42, 0.12) 100%) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
 }
 
-/* Bottom centered floating pills */
+.tahoe-cc-slider-track input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28), inset 0 1px 0 #ffffff;
+  transition: transform 0.12s ease;
+}
+
+.tahoe-cc-slider-track input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.08);
+}
+
 .tahoe-cc-foot {
   display: flex;
   justify-content: center;
@@ -453,24 +685,19 @@ body.theme-light .tahoe-cc-slider-track input[type="range"] {
 }
 
 .tahoe-cc-foot button {
-  height: 28px;
+  height: 29px;
   padding: 0 14px;
   border-radius: 999px;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 620;
   cursor: pointer;
 }
 
-.tahoe-cc-foot button:hover {
-  background: rgba(255, 255, 255, 0.26) !important;
-}
-
 /* =========================================================================
- * 3. Rebuilt macOS 26 Tahoe Live Desktop Widgets (top-left, NO outer box!)
- * Exact match to real macOS Tahoe recording (short_00.jpg & long_03.jpg)
+ * 4. Rebuilt macOS 26/27 Tahoe Live Desktop Widgets (Figma Liquid Glass)
  * ========================================================================= */
 html body aside#widgetSidebar.tahoe-desktop-widgets {
-  width: 344px !important;
+  width: 348px !important;
   height: auto !important;
   max-height: calc(100vh - 90px) !important;
   align-self: start !important;
@@ -498,25 +725,27 @@ html body aside#widgetSidebar.tahoe-desktop-widgets > canvas.comet-optical-glass
 
 .tahoe-widgets-grid {
   display: grid;
-  grid-template-columns: 162px 162px;
+  grid-template-columns: 164px 164px;
   gap: 12px;
 }
 
-.tahoe-widget {
+.tahoe-widget,
+html body .placed-widget {
   padding: 14px;
-  border-radius: 22px;
-  background: var(--tahoe-glass-bg);
-  border: 1px solid var(--tahoe-glass-border);
-  box-shadow: var(--tahoe-glass-shadow);
-  -webkit-backdrop-filter: var(--tahoe-blur);
-  backdrop-filter: var(--tahoe-blur);
+  border-radius: 24px !important;
+  background: var(--lg27-crystal-bg) !important;
+  border: 1px solid var(--lg27-crystal-border) !important;
+  box-shadow: var(--lg27-crystal-shadow) !important;
+  -webkit-backdrop-filter: var(--lg27-crystal-blur) !important;
+  backdrop-filter: var(--lg27-crystal-blur) !important;
   color: #ffffff;
   display: flex;
   flex-direction: column;
-  transition: transform 0.2s cubic-bezier(0.22, 1.3, 0.36, 1), background 0.2s ease;
+  transition: transform 0.22s cubic-bezier(0.22, 1.3, 0.36, 1), box-shadow 0.22s ease;
 }
 
-body.theme-light .tahoe-widget {
+body.theme-light .tahoe-widget,
+html body.theme-light .placed-widget {
   color: #0f172a;
 }
 
@@ -526,22 +755,23 @@ body.theme-light .tahoe-widget {
 
 .tahoe-widget-calendar,
 .tahoe-widget-weather {
-  width: 162px;
-  height: 162px;
+  width: 164px;
+  height: 164px;
 }
 
 .tahoe-widget-wide {
   grid-column: 1 / span 2;
-  width: 336px;
+  width: 340px;
 }
 
 /* Calendar Widget */
 .tahoe-cal-month {
   font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
   color: #ff453a;
   margin-bottom: 6px;
+  text-shadow: 0 1px 6px rgba(255, 69, 58, 0.25);
 }
 
 .tahoe-cal-weekdays,
@@ -555,12 +785,12 @@ body.theme-light .tahoe-widget {
 .tahoe-cal-weekdays span {
   font-size: 9px;
   font-weight: 700;
-  opacity: 0.56;
+  opacity: 0.58;
 }
 
 .tahoe-cal-days span {
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 620;
   width: 18px;
   height: 18px;
   margin: 0 auto;
@@ -570,17 +800,30 @@ body.theme-light .tahoe-widget {
 }
 
 .tahoe-cal-days span.is-today {
-  background: #ff453a;
+  background: linear-gradient(180deg, #ff5e54 0%, #ff3b30 100%);
   color: #ffffff !important;
   font-weight: 800;
+  box-shadow: 0 2px 8px rgba(255, 59, 48, 0.48);
 }
 
-/* Weather & Clock Widget */
+/* Sky-Adaptive Weather & Clock Widget with Liquid Glass refraction */
 .tahoe-widget-weather {
   justify-content: space-between;
   background:
-    linear-gradient(160deg, rgba(56, 189, 248, 0.24), rgba(29, 78, 216, 0.16)),
-    var(--tahoe-glass-bg);
+    linear-gradient(160deg, rgba(56, 189, 248, 0.28) 0%, rgba(37, 99, 235, 0.16) 100%),
+    var(--lg27-crystal-bg) !important;
+}
+
+.tahoe-widget-weather[data-sky-phase="dusk"] {
+  background:
+    linear-gradient(160deg, rgba(251, 146, 60, 0.26) 0%, rgba(168, 85, 247, 0.20) 100%),
+    var(--lg27-crystal-bg) !important;
+}
+
+.tahoe-widget-weather[data-sky-phase="night"] {
+  background:
+    linear-gradient(160deg, rgba(59, 130, 246, 0.22) 0%, rgba(49, 46, 129, 0.26) 100%),
+    var(--lg27-crystal-bg) !important;
 }
 
 .tahoe-wx-top {
@@ -592,12 +835,20 @@ body.theme-light .tahoe-widget {
 .tahoe-wx-city {
   font-size: 12.5px;
   font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tahoe-wx-city:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .tahoe-wx-temp {
-  font-size: 36px;
+  font-size: 37px;
   font-weight: 300;
-  line-height: 1.05;
+  line-height: 1.04;
   letter-spacing: -0.04em;
 }
 
@@ -610,8 +861,8 @@ body.theme-light .tahoe-widget {
 
 .tahoe-wx-cond {
   font-size: 11px;
-  font-weight: 500;
-  opacity: 0.85;
+  font-weight: 550;
+  opacity: 0.88;
 }
 
 /* Reminders Wide Widget */
@@ -624,7 +875,7 @@ body.theme-light .tahoe-widget {
 
 .tahoe-rem-head strong {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 720;
   color: #38bdf8;
 }
 
@@ -635,14 +886,14 @@ body.theme-light .tahoe-rem-head strong {
 .tahoe-rem-count {
   font-size: 13px;
   font-weight: 800;
-  opacity: 0.85;
+  opacity: 0.86;
 }
 
 .tahoe-rem-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: 86px;
+  max-height: 88px;
   overflow-y: auto;
 }
 
@@ -667,14 +918,22 @@ body.theme-light .tahoe-rem-head strong {
 }
 
 .tahoe-rem-circle {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.55);
-  background: transparent;
+  border: 1.5px solid rgba(255, 255, 255, 0.58);
+  background: rgba(255, 255, 255, 0.06);
   padding: 0;
   cursor: pointer;
   flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+.tahoe-rem-circle svg {
+  width: 10px;
+  height: 10px;
 }
 
 body.theme-light .tahoe-rem-circle {
@@ -684,6 +943,7 @@ body.theme-light .tahoe-rem-circle {
 .tahoe-rem-row.is-done .tahoe-rem-circle {
   background: #0a84ff;
   border-color: #0a84ff;
+  box-shadow: 0 2px 6px rgba(10, 132, 255, 0.40);
 }
 
 .tahoe-rem-del {
@@ -697,13 +957,17 @@ body.theme-light .tahoe-rem-circle {
 }
 
 .tahoe-rem-row:hover .tahoe-rem-del {
-  opacity: 0.7;
+  opacity: 0.72;
 }
 
 .tahoe-rem-form {
   margin-top: 8px;
   padding-top: 6px;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+body.theme-light .tahoe-rem-form {
+  border-top-color: rgba(15, 23, 42, 0.10);
 }
 
 .tahoe-rem-form input {
@@ -717,10 +981,9 @@ body.theme-light .tahoe-rem-circle {
 
 .tahoe-rem-form input::placeholder {
   color: inherit;
-  opacity: 0.52;
+  opacity: 0.54;
 }
 
-/* Subtle hover-only Edit/Hide pills below widgets */
 .tahoe-widgets-actions {
   display: flex;
   gap: 8px;
@@ -734,45 +997,49 @@ html body aside#widgetSidebar.tahoe-desktop-widgets:hover .tahoe-widgets-actions
   transform: translateY(0);
 }
 
-.tahoe-edit-widgets-pill {
-  height: 26px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: var(--tahoe-glass-bg);
-  border: 1px solid var(--tahoe-glass-border);
-  -webkit-backdrop-filter: var(--tahoe-blur);
-  backdrop-filter: var(--tahoe-blur);
+.tahoe-edit-widgets-pill,
+html body #showWidgetsButton {
+  height: 27px;
+  padding: 0 13px;
+  border-radius: 999px !important;
+  background: var(--lg27-crystal-bg) !important;
+  border: 1px solid var(--lg27-crystal-border) !important;
+  box-shadow: var(--lg27-crystal-shadow) !important;
+  -webkit-backdrop-filter: var(--lg27-crystal-blur) !important;
+  backdrop-filter: var(--lg27-crystal-blur) !important;
   color: inherit;
   font: 600 11px var(--tahoe-font);
   cursor: pointer;
 }
 
 /* =========================================================================
- * 4. Rebuilt macOS 26 Tahoe Dock + Parabolic Magnification + Pill Tooltips
- * Exact match to short_00.jpg & long_08.jpg
+ * 5. Horizontally-Extending macOS 26/27 Tahoe Dock + Upward Icon Emergence
+ * Exact physics & visual match to dock_closeup.jpg from user's macOS video:
+ * - Constant bottom-anchored Liquid Glass bar height: iconSize + 16px
+ * - Slot widths dynamically expand (`iconSize * --dock-item-scale`), extending
+ *   the entire Liquid Glass Dock capsule outward left & right without overlap
+ * - Magnified icons stay planted on the baseline while emerging above the rim
  * ========================================================================= */
-html body .desktop-shell .dock-area nav.dock.tahoe-dock {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 7px !important;
-  height: auto !important;
-  min-height: 64px !important;
-  padding: 7px 11px !important;
-  border-radius: 21px !important;
-  background: rgba(245, 250, 255, 0.20) !important;
-  border: 1px solid rgba(255, 255, 255, 0.44) !important;
-  box-shadow:
-    0 20px 48px rgba(0, 0, 0, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.66),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.16) !important;
-  -webkit-backdrop-filter: blur(26px) saturate(195%) !important;
-  backdrop-filter: blur(26px) saturate(195%) !important;
+html body .desktop-shell .dock-area {
   overflow: visible !important;
 }
 
-html body.theme-light .desktop-shell .dock-area nav.dock.tahoe-dock {
-  background: rgba(255, 255, 255, 0.44) !important;
-  border-color: rgba(255, 255, 255, 0.80) !important;
+html body .desktop-shell .dock-area nav.dock.tahoe-dock {
+  display: inline-flex !important;
+  align-items: flex-end !important;
+  gap: 7px !important;
+  height: calc(var(--tahoe-dock-icon-size, 54px) + 16px) !important;
+  min-height: calc(var(--tahoe-dock-icon-size, 54px) + 16px) !important;
+  max-height: calc(var(--tahoe-dock-icon-size, 54px) + 16px) !important;
+  padding: 8px 13px !important;
+  border-radius: 23px !important;
+  background: var(--lg27-crystal-bg) !important;
+  border: 1px solid var(--lg27-crystal-border) !important;
+  box-shadow: var(--lg27-crystal-shadow) !important;
+  -webkit-backdrop-filter: var(--lg27-crystal-blur) !important;
+  backdrop-filter: var(--lg27-crystal-blur) !important;
+  overflow: visible !important;
+  transform: none !important;
 }
 
 html body .desktop-shell .dock-area nav.dock.tahoe-dock > canvas.comet-optical-glass,
@@ -784,67 +1051,72 @@ html body .desktop-shell .dock-area nav.dock.tahoe-dock::after {
 
 html body .desktop-shell .dock-area nav.dock.tahoe-dock .dock-apps {
   display: inline-flex !important;
-  align-items: center !important;
+  align-items: flex-end !important;
   gap: 7px !important;
+  height: var(--tahoe-dock-icon-size, 54px) !important;
   padding: 0 !important;
   margin: 0 !important;
   max-width: none !important;
   overflow: visible !important;
 }
 
-/* Uses dock.js's real parabolic cursor wave (--dock-lift & --dock-scale)! */
+/* Expanding slot width extends the Dock capsule horizontally; height stays steady at baseline */
 html body .desktop-shell .dock-area nav.dock.tahoe-dock .dock-app,
 html body .desktop-shell .dock-area nav.dock.tahoe-dock .dock-apps > .dock-app {
+  --dock-item-scale: 1;
   position: relative !important;
-  width: 48px !important;
-  min-width: 48px !important;
-  max-width: 48px !important;
-  height: 48px !important;
-  min-height: 48px !important;
-  max-height: 48px !important;
-  flex: 0 0 48px !important;
+  width: calc(var(--tahoe-dock-icon-size, 54px) * var(--dock-item-scale, 1)) !important;
+  min-width: calc(var(--tahoe-dock-icon-size, 54px) * var(--dock-item-scale, 1)) !important;
+  max-width: calc(var(--tahoe-dock-icon-size, 54px) * var(--dock-item-scale, 1)) !important;
+  flex: 0 0 calc(var(--tahoe-dock-icon-size, 54px) * var(--dock-item-scale, 1)) !important;
+  height: var(--tahoe-dock-icon-size, 54px) !important;
+  min-height: var(--tahoe-dock-icon-size, 54px) !important;
+  max-height: var(--tahoe-dock-icon-size, 54px) !important;
   padding: 0 !important;
   margin: 0 !important;
   border: 0 !important;
-  border-radius: 12px !important;
+  border-radius: 14px !important;
   background: transparent !important;
   box-shadow: none !important;
-  display: grid !important;
-  place-items: center !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
   overflow: visible !important;
-  transform-origin: center bottom !important;
-  transform: translate3d(0, var(--dock-lift, 0px), 0) scale(var(--dock-scale, 1)) !important;
-  transition: transform 0.09s cubic-bezier(0.2, 0.85, 0.3, 1) !important;
+  transform: none !important;
+  transition: none !important;
+  cursor: pointer !important;
 }
 
 html body .desktop-shell .dock-area nav.dock.tahoe-dock .dock-app::before {
   display: none !important;
 }
 
-/* Subtle macOS white/dark running indicator dot beneath open apps */
+/* Subtle macOS running indicator dot pinned to the bottom glass shelf */
 html body .desktop-shell .dock-area nav.dock.tahoe-dock .dock-app.is-running::after {
   content: "" !important;
   position: absolute !important;
   left: 50% !important;
-  bottom: -5px !important;
+  bottom: -6px !important;
   width: 4.5px !important;
   height: 4.5px !important;
   border-radius: 50% !important;
-  background: rgba(255, 255, 255, 0.88) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45) !important;
+  background: rgba(255, 255, 255, 0.90) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.48) !important;
   transform: translateX(-50%) !important;
 }
 
 html body.theme-light .desktop-shell .dock-area nav.dock.tahoe-dock .dock-app.is-running::after {
-  background: rgba(15, 23, 42, 0.78) !important;
+  background: rgba(15, 23, 42, 0.80) !important;
 }
 
+/* Icon art grows upward from the bottom baseline right out of the top rim of the Liquid Glass Dock! */
 html body .desktop-shell .dock-area nav.dock.tahoe-dock .dock-app .windows-app-art,
 html body .desktop-shell .dock-area nav.dock.tahoe-dock .dock-app .wippix-icon {
-  width: 46px !important;
-  height: 46px !important;
-  min-width: 46px !important;
-  min-height: 46px !important;
+  width: calc((var(--tahoe-dock-icon-size, 54px) - 2px) * var(--dock-item-scale, 1)) !important;
+  height: calc((var(--tahoe-dock-icon-size, 54px) - 2px) * var(--dock-item-scale, 1)) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  flex-shrink: 0 !important;
   padding: 0 !important;
   margin: 0 !important;
   border: 0 !important;
@@ -853,53 +1125,71 @@ html body .desktop-shell .dock-area nav.dock.tahoe-dock .dock-app .wippix-icon {
   display: grid !important;
   place-items: center !important;
   overflow: visible !important;
+  transform-origin: center bottom !important;
+  transform: translate3d(0, calc((var(--dock-item-scale, 1) - 1) * -3px), 0) !important;
 }
 
-/* Non-square Windows .exe icons automatically get a clean macOS squircle plate so they never look skinny! */
+/* Non-square Windows .exe icons automatically get a clean macOS squircle plate */
 html body .desktop-shell .dock-area nav.dock.tahoe-dock .dock-app .windows-app-art.has-squircle-plate {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(226, 236, 248, 0.90)) !important;
-  border-radius: 11px !important;
-  padding: 5px !important;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25), inset 0 1px 0 #ffffff !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(226, 236, 248, 0.92)) !important;
+  border-radius: calc(12px * var(--dock-item-scale, 1)) !important;
+  padding: calc(5px * var(--dock-item-scale, 1)) !important;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.26), inset 0 1px 0 #ffffff !important;
 }
 
 html body .desktop-shell .dock-area nav.dock.tahoe-dock .dock-app img,
 html body .desktop-shell .dock-area nav.dock.tahoe-dock .dock-app svg {
-  width: 45px !important;
-  height: 45px !important;
+  width: 100% !important;
+  height: 100% !important;
   max-width: 100% !important;
   max-height: 100% !important;
   object-fit: contain !important;
-  border-radius: 11px !important;
+  border-radius: 22% !important;
   padding: 0 !important;
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.26)) !important;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.28)) !important;
 }
 
 html body .desktop-shell .dock-area nav.dock.tahoe-dock .dock-divider {
+  align-self: center !important;
   width: 1px !important;
-  height: 36px !important;
+  height: calc(var(--tahoe-dock-icon-size, 54px) * 0.72) !important;
   margin: 0 3px !important;
-  background: rgba(255, 255, 255, 0.32) !important;
+  background: rgba(255, 255, 255, 0.36) !important;
 }
 
-/* Floating Frosted Pill Tooltip above hovered Dock icon (exact long_08.jpg Safari pill!) */
+html body.theme-light .desktop-shell .dock-area nav.dock.tahoe-dock .dock-divider {
+  background: rgba(15, 23, 42, 0.22) !important;
+}
+
+/* Floating Frosted Liquid Glass Pill Tooltip above magnified Dock icon */
 .tahoe-dock-tooltip {
   position: fixed;
   z-index: 10050;
-  transform: translate(-50%, -100%) scale(0.94);
-  padding: 4px 12px;
+  transform: translate(-50%, -100%) scale(0.95);
+  padding: 4.5px 13px;
   border-radius: 999px;
-  background: rgba(245, 249, 255, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  background: rgba(245, 249, 255, 0.80);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  -webkit-backdrop-filter: blur(22px) saturate(195%);
+  backdrop-filter: blur(22px) saturate(195%);
   color: #0f172a;
-  font: 600 12px/1.2 var(--tahoe-font);
+  font: 620 12px/1.2 var(--tahoe-font);
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.12s ease, transform 0.14s ease;
+  transition: opacity 0.11s ease;
+}
+
+body:not(.theme-light) .tahoe-dock-tooltip {
+  background: rgba(32, 40, 56, 0.68);
+  border-color: rgba(255, 255, 255, 0.38);
+  color: #ffffff;
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.52);
 }
 
 .tahoe-dock-tooltip.is-visible {
@@ -907,31 +1197,37 @@ html body .desktop-shell .dock-area nav.dock.tahoe-dock .dock-divider {
   transform: translate(-50%, -100%) scale(1);
 }
 
-html body[data-dock-size="compact"] .desktop-shell .dock-area nav.dock.tahoe-dock .dock-app {
-  width: 40px !important; min-width: 40px !important; max-width: 40px !important;
-  height: 40px !important; min-height: 40px !important; max-height: 40px !important; flex: 0 0 40px !important;
-}
-html body[data-dock-size="large"] .desktop-shell .dock-area nav.dock.tahoe-dock .dock-app {
-  width: 56px !important; min-width: 56px !important; max-width: 56px !important;
-  height: 56px !important; min-height: 56px !important; max-height: 56px !important; flex: 0 0 56px !important;
+/* Dock Right-Click Liquid Glass Settings Popover & Background Apps Popover */
+html body #dockSettingsPanel.dock-settings-panel,
+html body #backgroundAppsPanel.background-apps-panel,
+html body #widgetStudioManager.widget-studio-manager {
+  background: var(--lg27-elevated-bg) !important;
+  border: 1px solid var(--lg27-elevated-border) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--lg27-elevated-shadow) !important;
+  -webkit-backdrop-filter: var(--lg27-elevated-blur) !important;
+  backdrop-filter: var(--lg27-elevated-blur) !important;
+  font-family: var(--tahoe-font) !important;
 }
 
 /* =========================================================================
- * 5. Rebuilt macOS 26 Tahoe Applications / Launchpad Sheet
+ * 6. Tahoe Applications Sheet, Windows, Settings, Spotlight & AI Liquid Glass
  * ========================================================================= */
-html body #appWindowBackdrop .app-window {
+html body #appWindowBackdrop .app-window,
+html body #settingsBackdrop .settings-modal,
+html body .wippix-spotlight-backdrop > *,
+html body #wippixAIPanel.wippix-ai-panel {
   border-radius: 26px !important;
-  background: rgba(18, 25, 40, 0.66) !important;
-  border: 1px solid rgba(255, 255, 255, 0.28) !important;
-  box-shadow: 0 34px 96px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
-  -webkit-backdrop-filter: blur(36px) saturate(200%) !important;
-  backdrop-filter: blur(36px) saturate(200%) !important;
+  background: var(--lg27-elevated-bg) !important;
+  border: 1px solid var(--lg27-elevated-border) !important;
+  box-shadow: var(--lg27-elevated-shadow) !important;
+  -webkit-backdrop-filter: var(--lg27-elevated-blur) !important;
+  backdrop-filter: var(--lg27-elevated-blur) !important;
 }
 
-html body.theme-light #appWindowBackdrop .app-window {
-  background: rgba(246, 249, 255, 0.84) !important;
+html body.theme-light #appWindowBackdrop .app-window,
+html body.theme-light #settingsBackdrop .settings-modal {
   color: #0f172a !important;
-  border-color: rgba(255, 255, 255, 0.9) !important;
 }
 
 .tahoe-apps-sheet {
@@ -950,20 +1246,16 @@ html body.theme-light #appWindowBackdrop .app-window {
 }
 
 .tahoe-apps-search-wrap {
-  width: min(380px, 100%);
+  width: min(384px, 100%);
   height: 38px;
   padding: 0 14px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: var(--lg27-crystal-bg);
+  border: 1px solid var(--lg27-crystal-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
   display: flex;
   align-items: center;
   gap: 9px;
-}
-
-body.theme-light .tahoe-apps-search-wrap {
-  background: rgba(15, 23, 42, 0.06);
-  border-color: rgba(15, 23, 42, 0.14);
 }
 
 .tahoe-apps-search-wrap svg {
@@ -972,7 +1264,7 @@ body.theme-light .tahoe-apps-search-wrap {
   stroke: currentColor;
   fill: none;
   stroke-width: 2;
-  opacity: 0.7;
+  opacity: 0.72;
 }
 
 .tahoe-apps-search {
@@ -995,7 +1287,7 @@ body.theme-light .tahoe-apps-search-wrap {
   padding: 2px 8px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
-  opacity: 0.82;
+  opacity: 0.85;
 }
 
 .tahoe-apps-cats {
@@ -1009,12 +1301,13 @@ body.theme-light .tahoe-apps-search-wrap {
   height: 28px;
   padding: 0 13px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
   color: inherit;
   font: 600 12px var(--tahoe-font);
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, transform 0.12s ease;
 }
 
 body.theme-light .tahoe-apps-cats button {
@@ -1023,14 +1316,15 @@ body.theme-light .tahoe-apps-cats button {
 }
 
 .tahoe-apps-cats button.is-active {
-  background: #0a84ff !important;
-  border-color: #0a84ff !important;
+  background: linear-gradient(180deg, #2e9bff 0%, #0a84ff 100%) !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
   color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(10, 132, 255, 0.40) !important;
 }
 
 .tahoe-apps-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(106px, 1fr));
   gap: 14px 10px;
   padding: 4px 2px;
 }
@@ -1042,7 +1336,7 @@ body.theme-light .tahoe-apps-cats button {
 }
 
 .tahoe-app-tile:hover {
-  background: rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.12);
   transform: translateY(-3px);
 }
 
@@ -1064,8 +1358,8 @@ body.theme-light .tahoe-app-tile:hover {
 }
 
 .tahoe-app-icon {
-  width: 56px;
-  height: 56px;
+  width: 58px;
+  height: 58px;
   border-radius: 14px;
   display: grid;
   place-items: center;
@@ -1075,16 +1369,16 @@ body.theme-light .tahoe-app-tile:hover {
 }
 
 .tahoe-app-icon img {
-  width: 54px;
-  height: 54px;
+  width: 56px;
+  height: 56px;
   object-fit: contain;
-  border-radius: 12px;
+  border-radius: 13px;
   filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.28));
 }
 
 .tahoe-app-name {
   font-size: 12px;
-  font-weight: 550;
+  font-weight: 560;
   line-height: 1.25;
   max-width: 96px;
   text-align: center;
@@ -1103,8 +1397,8 @@ body.theme-light .tahoe-app-tile:hover {
   height: 22px;
   border-radius: 50%;
   border: 0;
-  background: rgba(0, 0, 0, 0.36);
-  color: rgba(255, 255, 255, 0.85);
+  background: rgba(0, 0, 0, 0.38);
+  color: rgba(255, 255, 255, 0.88);
   font-size: 12px;
   cursor: pointer;
   opacity: 0;
@@ -1125,13 +1419,32 @@ body.theme-light .tahoe-app-tile:hover {
   margin-top: auto;
   text-align: center;
   font-size: 11.5px;
-  opacity: 0.6;
+  opacity: 0.62;
   padding-top: 6px;
 }
 
 /* =========================================================================
- * 6. macOS 26 Tahoe Lock Screen Typography & Proportions
+ * 7. Notifications, Toasts & Tahoe Lock Screen Liquid Glass (node 4358:11430)
  * ========================================================================= */
+html body #toast.toast,
+html body #lockScreen .lock-notifications,
+html body #lockScreen .lock-notification-card,
+html body #lockScreen .lock-account,
+html body #lockScreen .lock-account-switch,
+html body #lockScreen .lock-account-menu,
+html body #lockScreen .lock-widget,
+html body #lockScreen #lockPinPanel {
+  background: var(--lg27-crystal-bg) !important;
+  border: 1px solid var(--lg27-crystal-border) !important;
+  box-shadow: var(--lg27-crystal-shadow) !important;
+  -webkit-backdrop-filter: var(--lg27-crystal-blur) !important;
+  backdrop-filter: var(--lg27-crystal-blur) !important;
+}
+
+html body #toast.toast {
+  border-radius: 20px !important;
+}
+
 html body #lockScreen .lock-date {
   font-size: 21px !important;
   font-weight: 600 !important;
@@ -1144,7 +1457,7 @@ html body #lockScreen[data-clock-look="liquid-glass"] .lock-time {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Display", "Outfit", sans-serif !important;
   font-weight: 700 !important;
   letter-spacing: -0.03em !important;
-  color: rgba(255, 255, 255, 0.80) !important;
+  color: rgba(255, 255, 255, 0.82) !important;
   filter: none !important;
   text-shadow: 0 4px 28px rgba(0, 0, 0, 0.16) !important;
 }
@@ -1153,6 +1466,6 @@ html body #lockScreen .lock-avatar {
   width: 48px !important;
   height: 48px !important;
   font-size: 18px !important;
-  border: 1.5px solid rgba(255, 255, 255, 0.50) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.55) !important;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28) !important;
 }

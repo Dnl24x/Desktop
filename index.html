@@ -9,10 +9,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600;700&family=Manrope:wght@300;400;500;600;700;800&family=Outfit:wght@200;300;400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261212-beta060-r2">
-  <link rel="stylesheet" href="liquid-glass.css?v=0.8.7">
-  <link rel="stylesheet" href="welcome.css?v=0.8.7">
-  <link rel="stylesheet" href="dock.css?v=20261212-beta060-r2">
-  <link rel="stylesheet" href="ai-assistant.css?v=0.8.7">
+  <link rel="stylesheet" href="liquid-glass.css?v=0.8.8">
+  <link rel="stylesheet" href="welcome.css?v=0.8.8">
+  <link rel="stylesheet" href="dock.css?v=0.8.8">
+  <link rel="stylesheet" href="ai-assistant.css?v=0.8.8">
   <link rel="stylesheet" href="menubar.css?v=20261201-3">
   <link rel="stylesheet" href="mobile.css?v=20261204-macos-lock-rebuild-1">
   <link rel="stylesheet" href="update-system.css?v=20261207-updater-053">
@@ -21,15 +21,15 @@
   <link rel="stylesheet" href="native-finder.css?v=20261207-1">
   <link rel="stylesheet" href="system-preferences.css?v=20261207-settings-fix-2">
   <script src="glass.js?v=20261212-beta060-r2" defer></script>
-  <script src="app.js?v=0.8.7" defer></script>
+  <script src="app.js?v=0.8.8" defer></script>
   <script src="native-finder.js?v=20261207-1" defer></script>
-  <script src="windows-app-dock.js?v=0.8.7" defer></script>
+  <script src="windows-app-dock.js?v=0.8.8" defer></script>
   <script src="system-preferences.js?v=20261208-059-settings-deduped" defer></script>
-  <script src="dock.js?v=20261212-beta060-r2" defer></script>
+  <script src="dock.js?v=0.8.8" defer></script>
   <script src="menubar.js?v=20261201-3" defer></script>
-  <script src="welcome.js?v=0.8.7" defer></script>
+  <script src="welcome.js?v=0.8.8" defer></script>
   <script src="mobile.js?v=20261203-pass1-1" defer></script>
-  <script src="update-system.js?v=0.8.7" defer></script>
+  <script src="update-system.js?v=0.8.8" defer></script>
   <script src="workspace-suite.js?v=20261211-2" defer></script>
   <link rel="stylesheet" href="experience.css?v=20261204-0.4.4">
   <script src="experience.js?v=20261208-059-startup-input-stability" defer></script>
@@ -40,20 +40,20 @@
   <link rel="stylesheet" href="refinement-wave.css?v=20261211-2">
   <link rel="stylesheet" href="experience-overhaul.css?v=20261204-0.4.5">
   <link rel="stylesheet" href="experience-completion.css?v=20261204-0.5.0">
-  <link rel="stylesheet" href="lock-screen.css?v=0.8.7">
-  <link rel="stylesheet" href="windows-desktop-sync.css?v=0.8.7">
-  <link rel="stylesheet" href="spotlight-utilities.css?v=0.8.7">
-  <link rel="stylesheet" href="wippix-signature.css?v=0.8.7">
-  <link rel="stylesheet" href="wippix-liquid-boost.css?v=0.8.7">
-  <link rel="stylesheet" href="macos-tahoe.css?v=0.8.7">
+  <link rel="stylesheet" href="lock-screen.css?v=0.8.8">
+  <link rel="stylesheet" href="windows-desktop-sync.css?v=0.8.8">
+  <link rel="stylesheet" href="spotlight-utilities.css?v=0.8.8">
+  <link rel="stylesheet" href="wippix-signature.css?v=0.8.8">
+  <link rel="stylesheet" href="wippix-liquid-boost.css?v=0.8.8">
+  <link rel="stylesheet" href="macos-tahoe.css?v=0.8.8">
   <script src="evolution-wave.js?v=20261211-2" defer></script>
-  <script src="experience-overhaul.js?v=0.8.7" defer></script>
+  <script src="experience-overhaul.js?v=0.8.8" defer></script>
   <script src="experience-051.js?v=20261207-057-lock-settings" defer></script>
-  <script src="windows-desktop-sync.js?v=0.8.7" defer></script>
-  <script src="spotlight-utilities.js?v=0.8.7" defer></script>
-  <script src="wippix-ai.js?v=0.8.7" defer></script>
-  <script src="wippix-signature.js?v=0.8.7" defer></script>
-  <script src="macos-tahoe.js?v=0.8.7" defer></script>
+  <script src="windows-desktop-sync.js?v=0.8.8" defer></script>
+  <script src="spotlight-utilities.js?v=0.8.8" defer></script>
+  <script src="wippix-ai.js?v=0.8.8" defer></script>
+  <script src="wippix-signature.js?v=0.8.8" defer></script>
+  <script src="macos-tahoe.js?v=0.8.8" defer></script>
 </head>
 <body>
   <canvas id="wallpaperCanvas" aria-hidden="true"></canvas>
@@ -203,23 +203,40 @@
     </button>
     <button class="dock-app" type="button" data-open="App Library" data-dock-label="Apps" aria-label="Open Apps">
       <span class="wippix-icon wippix-icon-launchpad" role="img" aria-label="Apps">
-        <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="54" height="54" aria-hidden="true">
           <defs>
-            <linearGradient id="tahoeAppsBg" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#f8fafc"/>
-              <stop offset="100%" stop-color="#dbeafe"/>
+            <linearGradient id="tahoeAppsPlate" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="52%" stop-color="#eef4fb"/>
+              <stop offset="100%" stop-color="#d7e3f4"/>
+            </linearGradient>
+            <linearGradient id="tahoeTileBlue" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#0a84ff"/>
+            </linearGradient>
+            <linearGradient id="tahoeTileOrange" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#fbbf24"/>
+              <stop offset="100%" stop-color="#ff6b2c"/>
+            </linearGradient>
+            <linearGradient id="tahoeTileGreen" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#4ade80"/>
+              <stop offset="100%" stop-color="#16a34a"/>
+            </linearGradient>
+            <linearGradient id="tahoeTilePurple" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#a855f7"/>
+              <stop offset="100%" stop-color="#5e5ce6"/>
             </linearGradient>
           </defs>
-          <rect x="2" y="2" width="44" height="44" rx="11" fill="url(#tahoeAppsBg)" stroke="rgba(255,255,255,0.75)" stroke-width="1"/>
-          <rect x="9" y="9" width="8.5" height="8.5" rx="2.5" fill="#0A84FF"/>
-          <rect x="19.75" y="9" width="8.5" height="8.5" rx="2.5" fill="#30D158"/>
-          <rect x="30.5" y="9" width="8.5" height="8.5" rx="2.5" fill="#FF9F0A"/>
-          <rect x="9" y="19.75" width="8.5" height="8.5" rx="2.5" fill="#FF375F"/>
-          <rect x="19.75" y="19.75" width="8.5" height="8.5" rx="2.5" fill="#5E5CE6"/>
-          <rect x="30.5" y="19.75" width="8.5" height="8.5" rx="2.5" fill="#64D2FF"/>
-          <rect x="9" y="30.5" width="8.5" height="8.5" rx="2.5" fill="#BF5AF2"/>
-          <rect x="19.75" y="30.5" width="8.5" height="8.5" rx="2.5" fill="#FFD60A"/>
-          <rect x="30.5" y="30.5" width="8.5" height="8.5" rx="2.5" fill="#FF6961"/>
+          <rect x="4" y="4" width="56" height="56" rx="14.5" fill="url(#tahoeAppsPlate)" stroke="rgba(255,255,255,0.92)" stroke-width="1.2"/>
+          <rect x="12.5" y="12.5" width="17" height="17" rx="5" fill="url(#tahoeTileBlue)"/>
+          <path d="M21 16.5 24.4 25h-2.1l-.6-1.6h-1.5l-.6 1.6h-2.1L21 16.5Z" fill="#fff" opacity=".95"/>
+          <rect x="34.5" y="12.5" width="17" height="17" rx="5" fill="url(#tahoeTileOrange)"/>
+          <circle cx="43" cy="21" r="4.2" fill="#fff" opacity=".92"/>
+          <rect x="12.5" y="34.5" width="17" height="17" rx="5" fill="url(#tahoeTileGreen)"/>
+          <rect x="16.8" y="39.2" width="8.4" height="7.6" rx="2" fill="#fff" opacity=".92"/>
+          <rect x="34.5" y="34.5" width="17" height="17" rx="5" fill="url(#tahoeTilePurple)"/>
+          <circle cx="42.2" cy="42.2" r="3.4" fill="none" stroke="#fff" stroke-width="2"/>
+          <path d="m44.8 44.8 2.6 2.6" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
         </svg>
       </span>
     </button>
@@ -276,12 +293,25 @@
       <!-- Right column: Now Playing card + 2 circular toggles -->
       <div class="tahoe-cc-col-right">
         <div class="tahoe-cc-media" id="tahoeCcMediaCard">
-          <strong id="tahoeCcMediaTitle">Not Playing</strong>
-          <small id="tahoeCcMediaSub">Media</small>
+          <div class="tahoe-cc-media-top">
+            <span class="tahoe-cc-media-art" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg>
+            </span>
+            <div class="tahoe-cc-media-meta">
+              <strong id="tahoeCcMediaTitle">Not Playing</strong>
+              <small id="tahoeCcMediaSub">Media</small>
+            </div>
+          </div>
           <div class="tahoe-cc-media-btns">
-            <button type="button" data-cc-media="prev" aria-label="Previous">⏮</button>
-            <button type="button" data-cc-media="toggle" aria-label="Play or Pause">▶</button>
-            <button type="button" data-cc-media="next" aria-label="Next">⏭</button>
+            <button type="button" data-cc-media="prev" aria-label="Previous">
+              <svg viewBox="0 0 24 24"><path d="M19 18 10 12l9-6v12ZM10 18 3 12l7-6v12Z" fill="currentColor"/></svg>
+            </button>
+            <button type="button" data-cc-media="toggle" id="tahoeCcMediaPlayBtn" aria-label="Play or Pause">
+              <svg viewBox="0 0 24 24"><path d="M7 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
+            </button>
+            <button type="button" data-cc-media="next" aria-label="Next">
+              <svg viewBox="0 0 24 24"><path d="m5 6 9 6-9 6V6Zm9 0 7 6-7 6V6Z" fill="currentColor"/></svg>
+            </button>
           </div>
         </div>
         <div class="tahoe-cc-pair">
@@ -493,12 +523,16 @@
         <input id="desktopIconScale" type="range" min="75" max="125" step="5" value="100">
       </label>
       <label class="setting-row">
-        <span><strong>Dock size</strong><small>Adjust the dock's overall scale</small></span>
-        <input id="dockScale" type="range" min="80" max="120" step="5" value="100">
+        <span><strong>Dock icon size</strong><small>Adjust Dock icon size (<output id="dockScaleOutput">54 px</output>)</small></span>
+        <input id="dockScale" type="range" min="68" max="140" step="2" value="100">
       </label>
       <label class="setting-row">
-        <span><strong>Dock magnification</strong><small>Enlarge icons as you move over them</small></span>
+        <span><strong>Dock magnification</strong><small>Expand Dock &amp; enlarge icons on hover</small></span>
         <input id="dockMagnificationToggle" type="checkbox" checked>
+      </label>
+      <label class="setting-row" id="dockMagnificationStrengthRow">
+        <span><strong>Magnification zoom</strong><small>Peak wave zoom (<output id="dockMagStrengthOutput">1.68×</output>)</small></span>
+        <input id="dockMagnificationStrength" type="range" min="20" max="100" step="5" value="68">
       </label>
       <label class="setting-row">
         <span><strong>Wallpaper</strong><small>Choose a Desktop background style</small></span>

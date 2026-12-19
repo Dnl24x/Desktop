@@ -1,8 +1,9 @@
 /* =========================================================================
- * macOS 26 Tahoe Native Controller (v0.8.7)
+ * macOS 26/27 Tahoe Native Controller (v0.8.8)
  * Powers the remade Tahoe Top Bar Clock, Live Desktop Widgets
- * (Month Calendar + Clock/Weather + Interactive Reminders),
- * Control Centre Now Playing card, and Dock Floating Pill Tooltips.
+ * (Month Calendar + Interactive City Weather/Clock + Interactive Reminders),
+ * Control Centre Now Playing + Liquid Glass Capsule Sliders, and
+ * 60fps Magnification-Tracking Dock Pill Tooltips.
  * ========================================================================= */
 (() => {
   "use strict";
@@ -10,9 +11,11 @@
   const $ = (s, r = document) => r.querySelector(s);
   const bridge = () => window.chrome?.webview?.hostObjects?.wippixSystem || null;
 
-  /* 1. Top Menu Bar Clock (`Sat 19 Dec  15:40` — exact macOS Tahoe format) + Widget Time */
+  /* 1. Top Menu Bar Clock (`Sat 19 Dec  15:40` — exact macOS Tahoe format) + Widget Time & Mood */
   const menuClockEl = $("#tahoeMenuClock");
   const wxTimeEl = $("#tahoeWxTime");
+  const wxWidgetEl = $("#tahoeWeatherWidget");
+  const wxCondEl = $("#tahoeWxCond");
   const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short" });
 
   function updateTahoeClocks() {
@@ -21,9 +24,38 @@
     const timePart = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
     if (menuClockEl) menuClockEl.textContent = `${datePart}  ${timePart}`;
     if (wxTimeEl) wxTimeEl.textContent = timePart;
+
+    if (wxWidgetEl) {
+      const hr = now.getHours();
+      const skyPhase = (hr >= 6 && hr < 17) ? "day" : (hr >= 17 && hr < 20) ? "dusk" : "night";
+      wxWidgetEl.dataset.skyPhase = skyPhase;
+      if (wxCondEl && (!wxCondEl.dataset.live || wxCondEl.dataset.live === "false")) {
+        wxCondEl.textContent = skyPhase === "night" ? "Clear Night" : skyPhase === "dusk" ? "Clear Evening" : "Mostly Clear";
+      }
+    }
   }
   updateTahoeClocks();
   window.setInterval(updateTahoeClocks, 10000);
+
+  /* Editable Weather Widget City (persisted in localStorage) */
+  const WX_CITY_KEY = "desktop.tahoe-weather-city.v1";
+  const wxCityEl = $("#tahoeWxCity");
+  if (wxCityEl) {
+    try {
+      const savedCity = localStorage.getItem(WX_CITY_KEY);
+      if (savedCity && savedCity.trim()) wxCityEl.textContent = savedCity.trim();
+    } catch {}
+    wxCityEl.title = "Click to change city";
+    wxCityEl.style.cursor = "pointer";
+    wxCityEl.addEventListener("click", () => {
+      const current = wxCityEl.textContent || "My Location";
+      const next = window.prompt("Weather widget city:", current);
+      if (next && next.trim()) {
+        wxCityEl.textContent = next.trim();
+        try { localStorage.setItem(WX_CITY_KEY, next.trim()); } catch {}
+      }
+    });
+  }
 
   /* 2. Live Month Calendar Desktop Widget (exact macOS Tahoe 7-col grid with red today circle) */
   function renderTahoeCalendar() {
@@ -83,6 +115,9 @@
       check.type = "button";
       check.className = "tahoe-rem-circle";
       check.setAttribute("aria-label", "Complete reminder");
+      if (item.done) {
+        check.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 6.2 2.3 2.3 4.7-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      }
       check.addEventListener("click", () => {
         item.done = !item.done;
         saveReminders();
@@ -122,10 +157,38 @@
     if (mgrBtn) mgrBtn.click();
   });
 
-  /* 4. Tahoe Control Centre Live Media Card */
+  /* 4. Tahoe Control Centre Live Media Card & Liquid Glass Slider Fill Sync */
   const ccMediaCard = $("#tahoeCcMediaCard");
   const ccMediaTitle = $("#tahoeCcMediaTitle");
   const ccMediaSub = $("#tahoeCcMediaSub");
+  const ccMediaPlayBtn = $("#tahoeCcMediaPlayBtn");
+  const PLAY_SVG = '<svg viewBox="0 0 24 24"><path d="M7 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>';
+  const PAUSE_SVG = '<svg viewBox="0 0 24 24"><rect x="6.5" y="5.5" width="4" height="13" rx="1.2" fill="currentColor"/><rect x="13.5" y="5.5" width="4" height="13" rx="1.2" fill="currentColor"/></svg>';
+
+  const syncRangeFill = slider => {
+    if (!slider) return;
+    const min = Number(slider.min || 0);
+    const max = Number(slider.max || 100);
+    const val = Number(slider.value || 0);
+    const pct = Math.max(0, Math.min(100, ((val - min) / Math.max(1, max - min)) * 100));
+    slider.style.setProperty("--tahoe-slider-pct", `${pct.toFixed(1)}%`);
+  };
+
+  ["#brightnessSlider", "#soundSlider"].forEach(sel => {
+    const el = $(sel);
+    if (!el) return;
+    syncRangeFill(el);
+    el.addEventListener("input", () => syncRangeFill(el));
+    el.addEventListener("change", () => syncRangeFill(el));
+  });
+
+  /* Re-sync slider fills whenever Control Centre opens */
+  $("#controlCentreButton")?.addEventListener("click", () => {
+    window.requestAnimationFrame(() => {
+      syncRangeFill($("#brightnessSlider"));
+      syncRangeFill($("#soundSlider"));
+    });
+  });
 
   ccMediaCard?.addEventListener("click", async e => {
     const act = e.target.closest("[data-cc-media]")?.dataset.ccMedia;
@@ -145,14 +208,16 @@
       if (m && m.title) {
         if (ccMediaTitle) ccMediaTitle.textContent = m.title;
         if (ccMediaSub) ccMediaSub.textContent = m.artist || (m.isPlaying ? "Playing" : "Paused");
+        if (ccMediaPlayBtn) ccMediaPlayBtn.innerHTML = m.isPlaying ? PAUSE_SVG : PLAY_SVG;
       } else {
         if (ccMediaTitle) ccMediaTitle.textContent = "Not Playing";
         if (ccMediaSub) ccMediaSub.textContent = "Media";
+        if (ccMediaPlayBtn) ccMediaPlayBtn.innerHTML = PLAY_SVG;
       }
     } catch {}
   }, 4500);
 
-  /* 5. Authentic macOS Tahoe Floating Frosted Pill Tooltip above Dock Icons */
+  /* 5. Authentic macOS Tahoe Floating Liquid Glass Pill Tooltip above Magnified Dock Icons */
   const dock = $(".desktop-shell .dock");
   if (dock) {
     const tip = document.createElement("div");
@@ -162,13 +227,18 @@
 
     let activeBtn = null;
     const positionTip = btn => {
-      const label = btn.dataset.dockLabel || btn.getAttribute("aria-label")?.replace(/^Launch\s+/i, "") || "";
+      if (!btn || !btn.isConnected) {
+        tip.classList.remove("is-visible");
+        return;
+      }
+      const label = btn.dataset.dockLabel || btn.getAttribute("aria-label")?.replace(/^(Launch|Open)\s+/i, "") || "";
       if (!label) { tip.classList.remove("is-visible"); return; }
       if (btn.hasAttribute("title")) btn.removeAttribute("title");
       tip.textContent = label;
-      const r = btn.getBoundingClientRect();
+      const art = btn.querySelector(".windows-app-art, .wippix-icon") || btn;
+      const r = art.getBoundingClientRect();
       tip.style.left = `${Math.round(r.left + r.width / 2)}px`;
-      tip.style.top = `${Math.round(r.top - 12)}px`;
+      tip.style.top = `${Math.round(r.top - 10)}px`;
       tip.classList.add("is-visible");
     };
 
@@ -178,12 +248,18 @@
       activeBtn = btn;
       positionTip(btn);
     });
-    dock.addEventListener("pointermove", () => {
+    dock.addEventListener("pointermove", e => {
+      const btn = e.target.closest(".dock-app");
+      if (btn && btn !== activeBtn) activeBtn = btn;
       if (activeBtn) positionTip(activeBtn);
     }, { passive: true });
     dock.addEventListener("pointerleave", () => {
       activeBtn = null;
       tip.classList.remove("is-visible");
+    });
+    /* Follow the 60fps upward emergence & decay of the magnified icon smoothly */
+    window.addEventListener("wippix:dock-frame", () => {
+      if (activeBtn) positionTip(activeBtn);
     });
   }
 })();

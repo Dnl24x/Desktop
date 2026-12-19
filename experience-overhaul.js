@@ -118,7 +118,7 @@
       ["widgets", "Widgets & Control", "Tray, alerts & controls"],
       ["security", "Security & Privacy", "Defender & Windows privacy"],
       ["shortcuts", "Shortcuts", "Keyboard navigation"],
-      ["about", "About Wippix", "v0.8.7 & updates"]
+      ["about", "About Wippix", "v0.8.8 & updates"]
     ];
     const navMarks = ["◈","▦","◷","⚙","▧","⛨","⌘","✦"];
     const panels = {};
@@ -170,7 +170,7 @@
       if (node.classList.contains("preferences-quick-tools")) return "desktop";
       const ids = [...node.querySelectorAll("[id]"), ...(node.id ? [node] : [])].map(el => el.id);
       if (ids.some(id => ["startupLockToggle","alwaysOnLockToggle","lockDepthToggle","lockWidgetsToggle","lockNotificationsToggle","lockWallpaperSelect","lockWallpaperUpload","lockGreetingInput","lockAccountInput","lockCredentialType","lockCustomizePanel"].includes(id)) || node.classList.contains("lock-settings-group")) return "lock";
-      if (ids.some(id => ["desktopIconScale","dockScale","dockMagnificationToggle","wallpaperSelect","desktopWallpaperUpload","clearDesktopWallpaper"].includes(id))) return "desktop";
+      if (ids.some(id => ["desktopIconScale","dockScale","dockMagnificationToggle","dockMagnificationStrength","wallpaperSelect","desktopWallpaperUpload","clearDesktopWallpaper"].includes(id))) return "desktop";
       if (ids.some(id => ["glassSlider","motionToggle","liquidIconsToggle","soundEffectsToggle","soundEffectsVolume"].includes(id))) return "appearance";
       if (node.classList.contains("evolution-settings-section")) return "desktop";
       if (node.classList.contains("settings-credits") || node.classList.contains("settings-note")) return "about";
@@ -297,7 +297,7 @@
 
     const aboutCard = document.createElement("section");
     aboutCard.className = "experience-settings-card";
-    const liveVersion = String(window.WIPPIX_VERSION || "0.8.7").replace(/^v/i, "");
+    const liveVersion = String(window.WIPPIX_VERSION || "0.8.8").replace(/^v/i, "");
     aboutCard.innerHTML = '<div class="experience-card-heading"><div><span class="eyebrow">WIPPIX DESKTOP</span><h3>About this build</h3><p>Unified Windows 10/11 desktop skin and Liquid Glass shell.</p></div></div><div class="experience-about-version"><strong>Wippix Desktop ' + liveVersion + '</strong><span>Liquid Glass &amp; Windows Sync</span></div><button type="button" class="experience-action-button" id="replaySetupWizardBtn">Replay Setup Wizard <span>↺</span></button><p class="experience-settings-hint">Created and developed by Dnl24x.</p>';
     panels.about.prepend(aboutCard);
     $("#replaySetupWizardBtn", aboutCard)?.addEventListener("click", () => {

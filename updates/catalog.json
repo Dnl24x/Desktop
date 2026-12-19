@@ -1,5 +1,43 @@
 [
   {
+    "version": "0.8.8",
+    "date": "2026-12-19",
+    "title": "Wippix Desktop 0.8.8 — Authentic macOS 27 Liquid Glass & Expanding Dock Physics",
+    "summary": "Unified 8-layer Figma macOS 27 Liquid Glass across every surface, horizontally-extending Dock magnification physics with cursor-down bloom, and live Dock icon size controls in Settings.",
+    "sections": [
+      {
+        "title": "Unified macOS 27 Figma Liquid Glass Across Every Surface",
+        "items": [
+          "Applied the 8-layer curved optical refraction & specular rim material from the macOS 27 resource pack across the Dock, Control Centre capsules & thick pill sliders, Live Desktop Widgets, Menus, Context Menus, Spotlight, Settings, Windows, Notifications, and Lock Screen."
+        ]
+      },
+      {
+        "title": "Horizontally-Extending Dock Physics & Cursor-Down Bloom",
+        "items": [
+          "Rebuilt Dock magnification physics to match real macOS Tahoe: magnified icons expand their layout slots so the Liquid Glass Dock capsule smoothly extends wider left & right without icon overlap, icons rise above the top glass rim from a steady bottom baseline, and moving the cursor down into the Dock swells and widens the wave at 60fps."
+        ]
+      },
+      {
+        "title": "Larger Default Dock Icons & Live Size Control in Settings",
+        "items": [
+          "Upgraded default Dock icon size to 54 px (adjustable live from 36 px to 76 px in Settings → Desktop & Dock or right-click Dock Options, plus a dedicated Magnification Zoom slider) and refined the Tahoe Apps squircle icon."
+        ]
+      },
+      {
+        "title": "Refined Widgets & Control Centre Capsule Sliders",
+        "items": [
+          "Added thick macOS Tahoe glowing capsule Display & Sound sliders, SF-style Now Playing media controls with album badge, clickable city customisation & sky-phase tinting on the Weather widget, and crisp SVG checkmarks on Reminders."
+        ]
+      }
+    ],
+    "notes": [
+      "Unified 8-layer Figma macOS 27 Liquid Glass across Dock, Control Centre, Live Widgets, Menus, Context Menus, Spotlight, Settings, Notifications, and Lock Screen.",
+      "True macOS Tahoe Dock expansion physics: horizontally-extending Liquid Glass capsule, bottom-baseline upward icon emergence, and 60fps cursor-down wave bloom.",
+      "Larger 54 px default Dock icons + live Dock Icon Size (36–76 px) and Magnification Zoom sliders in Settings → Desktop & Dock.",
+      "Thick macOS Tahoe Display & Sound capsule sliders, SF-style Now Playing transport icons, and sky-adaptive customizable Weather & Reminders widgets."
+    ]
+  },
+  {
     "version": "0.8.7",
     "date": "2026-12-19",
     "title": "Wippix Desktop 0.8.7 — Complete macOS 26 Tahoe Rebuild",
