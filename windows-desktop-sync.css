@@ -1605,3 +1605,239 @@ body.theme-light #settingsBackdrop select {
 body.wippix-hide-live-stats #wippixLiveStatsPill {
   display: none !important;
 }
+
+/* =========================================================================
+ * macOS 26 Tahoe Fidelity Overhaul (v0.9.0 — matched to real Tahoe recordings)
+ * 1. Floating Individual-Pill Control Centre (zero outer box!)
+ * 2. Pure Borderless Top Menu Bar
+ * 3. Crystal-Clear Liquid Glass Dock Capsule
+ * ========================================================================= */
+
+/* 1. Control Centre: NO outer dark box — each tile & slider floats independently */
+#controlCentre.control-centre,
+body.theme-light #controlCentre.control-centre {
+  width: 326px !important;
+  padding: 0 !important;
+  gap: 10px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  overflow: visible !important;
+}
+
+#controlCentre.control-centre::before,
+#controlCentre.control-centre::after,
+#controlCentre.control-centre > canvas.comet-optical-glass {
+  display: none !important;
+  content: none !important;
+}
+
+#controlCentre .control-centre-heading {
+  display: none !important;
+}
+
+#controlCentre .control-tiles {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+
+#controlCentre .control-tile {
+  display: grid !important;
+  grid-template-columns: 34px minmax(0, 1fr) !important;
+  grid-template-rows: auto auto !important;
+  align-items: center !important;
+  column-gap: 10px !important;
+  row-gap: 1px !important;
+  min-height: 54px !important;
+  padding: 9px 12px !important;
+  border-radius: 999px !important;
+  text-align: left !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+  backdrop-filter: blur(28px) saturate(200%) !important;
+  color: #ffffff !important;
+  transition: transform 0.18s cubic-bezier(0.22, 1.32, 0.36, 1), background 0.16s ease !important;
+}
+
+#controlCentre .control-tile:hover {
+  transform: translateY(-1px) scale(1.015) !important;
+  background: rgba(255, 255, 255, 0.24) !important;
+}
+
+#controlCentre .control-tile > span {
+  grid-column: 1 !important;
+  grid-row: 1 / span 2 !important;
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 50% !important;
+  display: grid !important;
+  place-items: center !important;
+  background: rgba(255, 255, 255, 0.20) !important;
+  color: #ffffff !important;
+  transition: background 0.18s ease !important;
+}
+
+#controlCentre .control-tile.active > span {
+  background: #0a84ff !important;
+  box-shadow: 0 4px 12px rgba(10, 132, 255, 0.45) !important;
+}
+
+#controlCentre .control-tile > span svg {
+  width: 17px !important;
+  height: 17px !important;
+}
+
+#controlCentre .control-tile strong {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  font-size: 12.5px !important;
+  font-weight: 650 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+#controlCentre .control-tile small {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  font-size: 10.5px !important;
+  opacity: 0.78 !important;
+  line-height: 1.2 !important;
+}
+
+#controlCentre .control-slider {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  padding: 11px 15px 12px !important;
+  border-radius: 22px !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+  backdrop-filter: blur(28px) saturate(200%) !important;
+  color: #ffffff !important;
+}
+
+#controlCentre .control-slider > span {
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+}
+
+#controlCentre .control-slider > span output {
+  margin-left: auto !important;
+  font-size: 11px !important;
+  opacity: 0.76 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+#controlCentre .control-slider input[type="range"] {
+  width: 100% !important;
+  height: 6px !important;
+  accent-color: #ffffff !important;
+}
+
+#controlCentre .control-quick-strip {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 8px !important;
+  margin-top: 2px !important;
+}
+
+#controlCentre .control-quick-strip button {
+  height: 32px !important;
+  padding: 0 10px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(195%) !important;
+  backdrop-filter: blur(26px) saturate(195%) !important;
+  color: #ffffff !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+}
+
+#controlCentre .control-quick-strip button:hover {
+  background: rgba(255, 255, 255, 0.28) !important;
+}
+
+body.theme-light #controlCentre .control-tile,
+body.theme-light #controlCentre .control-slider,
+body.theme-light #controlCentre .control-quick-strip button {
+  background: rgba(255, 255, 255, 0.58) !important;
+  border-color: rgba(255, 255, 255, 0.76) !important;
+  color: #0f172a !important;
+}
+
+body.theme-light #controlCentre .control-tile > span {
+  background: rgba(15, 23, 42, 0.10) !important;
+  color: #0f172a !important;
+}
+
+body.theme-light #controlCentre .control-tile.active > span {
+  background: #0a84ff !important;
+  color: #ffffff !important;
+}
+
+/* 2. Top Menu Bar: pure borderless macOS 26 Tahoe (zero pill outlines around right icons) */
+.topbar .top-island,
+.topbar .top-island.glass-panel,
+.topbar .top-island.liquid-surface,
+.topbar .control-trigger,
+.topbar .settings-island,
+.topbar .wippix-ai-trigger,
+.topbar .date-island,
+.topbar .network-status-island,
+.topbar .notification-centre-trigger {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-radius: 6px !important;
+}
+
+.topbar .top-island:hover,
+.topbar .control-trigger:hover,
+.topbar .settings-island:hover,
+.topbar .wippix-ai-trigger:hover,
+.topbar .date-island:hover,
+.topbar .notification-centre-trigger:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+}
+
+/* 3. Dock: crystal-clear macOS 26 Tahoe Liquid Glass capsule */
+.desktop-shell .dock {
+  background: rgba(255, 255, 255, 0.17) !important;
+  border: 1px solid rgba(255, 255, 255, 0.38) !important;
+  border-radius: 24px !important;
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.56),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.14) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+  backdrop-filter: blur(28px) saturate(200%) !important;
+}
+
+body.theme-light .desktop-shell .dock {
+  background: rgba(255, 255, 255, 0.36) !important;
+  border-color: rgba(255, 255, 255, 0.68) !important;
+}

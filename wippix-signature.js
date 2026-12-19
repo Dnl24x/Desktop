@@ -138,8 +138,8 @@
 
   // Wire volume & brightness sliders to morph the Dynamic Island HUD live
   document.addEventListener("input", e => {
-    if (e.target?.id === "volumeSlider") showIslandHud("🔊", "Volume", e.target.value);
-    else if (e.target?.id === "brightnessSlider") showIslandHud("☀", "Brightness", e.target.value);
+    if (e.target?.id === "volumeSlider" || e.target?.id === "soundSlider") showIslandHud("🔊", "Sound", e.target.value);
+    else if (e.target?.id === "brightnessSlider") showIslandHud("☀", "Display", e.target.value);
   });
 
   // Poll media & update active timer cleanly (pauses when hidden)
