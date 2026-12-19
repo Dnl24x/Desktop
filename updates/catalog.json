@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.8.6",
+    "date": "2026-12-19",
+    "title": "Wippix Desktop 0.8.6 — Real Optical Liquid Glass Refraction",
+    "summary": "Real SVG feDisplacementMap optical Liquid Glass refraction, un-squished 48×48 Dock icons, clean macOS Tahoe Top Bar, and hover-reveal floating Widgets.",
+    "notes": [
+      "Real Optical Liquid Glass: added an SVG feDisplacementMap refraction filter combined with low-blur high-saturation backdrop glass and dual specular highlights so the Dock and Control Centre genuinely refract the wallpaper behind them.",
+      "Fixed squished Dock icons: beat legacy dock.css specificity with full selector cascade so every Dock icon stays a crisp un-squished 48×48 square.",
+      "Clean macOS Tahoe Top Bar: moved Wi-Fi/Bluetooth & Background Apps to the right cluster and hid verbose Control Centre / Desktop 1 text labels.",
+      "Clean Floating Desktop Widgets: hid the WIDGETS / GALLERY / Save / Edit header chrome at rest (appears smoothly on hover) so only clean glass widgets float on your desktop."
+    ]
+  },
+  {
     "version": "0.8.5",
     "date": "2026-12-19",
     "title": "Wippix Desktop 0.8.5 — True macOS 26 Tahoe Rebuild",

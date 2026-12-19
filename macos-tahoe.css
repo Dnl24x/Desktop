@@ -56,14 +56,16 @@ html body #controlCentre .control-tile {
   padding: 8px 12px !important;
   border-radius: 999px !important;
   text-align: left !important;
-  background: rgba(255, 255, 255, 0.16) !important;
-  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.06) 50%, rgba(255, 255, 255, 0.14) 100%),
+    rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.36) !important;
   box-shadow:
-    0 12px 30px rgba(0, 0, 0, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.48),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.10) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
-  backdrop-filter: blur(28px) saturate(200%) !important;
+    0 14px 34px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.62),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.18) !important;
+  -webkit-backdrop-filter: url(#wippixLiquidGlassFilter) blur(8px) saturate(215%) brightness(1.08) !important;
+  backdrop-filter: url(#wippixLiquidGlassFilter) blur(8px) saturate(215%) brightness(1.08) !important;
   color: #ffffff !important;
   transition: transform 0.16s cubic-bezier(0.22, 1.3, 0.36, 1), background 0.15s ease !important;
 }
@@ -173,42 +175,63 @@ html body.theme-light #controlCentre .control-tile.active > span {
 }
 
 /* -------------------------------------------------------------------------
- * 2. Dock — exact macOS 26 Tahoe (crisp 48×48 square icons, ZERO icon rings!)
+ * 2. Dock — Real Optical Liquid Glass Capsule & Un-squished 48×48 Icons
+ * Uses full specificity `html body .desktop-shell .dock-area nav.dock` to beat dock.css!
  * ------------------------------------------------------------------------- */
-html body nav.dock,
-html body nav.dock.glass-panel.liquid-surface {
-  padding: 7px 12px !important;
-  gap: 6px !important;
-  border-radius: 22px !important;
-  background: rgba(255, 255, 255, 0.18) !important;
-  border: 1px solid rgba(255, 255, 255, 0.40) !important;
+html body .desktop-shell .dock-area nav.dock,
+html body .desktop-shell .dock-area nav.dock.glass-panel.liquid-surface {
+  padding: 7px 13px !important;
+  gap: 8px !important;
+  height: auto !important;
+  min-height: 62px !important;
+  border-radius: 23px !important;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.06) 44%, rgba(255, 255, 255, 0.16) 100%),
+    rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.42) !important;
   box-shadow:
-    0 20px 50px rgba(0, 0, 0, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.56),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.16) !important;
-  -webkit-backdrop-filter: blur(26px) saturate(200%) !important;
-  backdrop-filter: blur(26px) saturate(200%) !important;
+    0 22px 54px rgba(0, 0, 0, 0.38),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.14) !important;
+  -webkit-backdrop-filter: url(#wippixLiquidGlassFilter) blur(7px) saturate(220%) brightness(1.10) !important;
+  backdrop-filter: url(#wippixLiquidGlassFilter) blur(7px) saturate(220%) brightness(1.10) !important;
 }
 
-html body.theme-light nav.dock,
-html body.theme-light nav.dock.glass-panel.liquid-surface {
-  background: rgba(255, 255, 255, 0.38) !important;
-  border-color: rgba(255, 255, 255, 0.72) !important;
+html body.wippix-eco-mode .desktop-shell .dock-area nav.dock,
+html body.wippix-eco-mode #controlCentre .control-tile,
+html body.wippix-eco-mode #widgetSidebar .clock-widget {
+  -webkit-backdrop-filter: blur(16px) saturate(170%) !important;
+  backdrop-filter: blur(16px) saturate(170%) !important;
 }
 
-html body nav.dock .dock-apps {
+html body.theme-light .desktop-shell .dock-area nav.dock {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.24) 55%, rgba(255, 255, 255, 0.40) 100%) !important;
+  border-color: rgba(255, 255, 255, 0.78) !important;
+}
+
+html body .desktop-shell .dock-area nav.dock .dock-apps {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 6px !important;
+  gap: 8px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  max-width: none !important;
+  overflow: visible !important;
 }
 
-html body nav.dock .dock-app,
-html body nav.dock .dock-app.windows-installed-app {
+html body .desktop-shell .dock-area nav.dock .dock-app,
+html body .desktop-shell .dock-area nav.dock .dock-apps > .dock-app,
+html body .desktop-shell .dock-area nav.dock .dock-app.windows-installed-app {
   width: 48px !important;
   min-width: 48px !important;
+  max-width: 48px !important;
   height: 48px !important;
   min-height: 48px !important;
+  max-height: 48px !important;
   flex: 0 0 48px !important;
+  aspect-ratio: 1 / 1 !important;
   padding: 0 !important;
   margin: 0 !important;
   border: 0 !important;
@@ -217,45 +240,80 @@ html body nav.dock .dock-app.windows-installed-app {
   box-shadow: none !important;
   display: grid !important;
   place-items: center !important;
+  overflow: visible !important;
   transition: transform 0.22s cubic-bezier(0.22, 1.35, 0.36, 1) !important;
 }
 
-html body nav.dock .dock-app:hover {
+html body .desktop-shell .dock-area nav.dock .dock-app:hover,
+html body .desktop-shell .dock-area nav.dock .dock-apps > .dock-app:hover {
   transform: translateY(-9px) scale(1.22) !important;
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
 }
 
-html body nav.dock .dock-app .windows-app-art,
-html body nav.dock .dock-app .wippix-icon {
+html body .desktop-shell .dock-area nav.dock .dock-app .windows-app-art,
+html body .desktop-shell .dock-area nav.dock .dock-app .wippix-icon {
   width: 46px !important;
   height: 46px !important;
+  min-width: 46px !important;
+  min-height: 46px !important;
   border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
   padding: 0 !important;
+  margin: 0 !important;
   display: grid !important;
   place-items: center !important;
+  overflow: visible !important;
 }
 
-html body nav.dock .dock-app img.dock-app-icon,
-html body nav.dock .dock-app svg {
+html body .desktop-shell .dock-area nav.dock .dock-app img,
+html body .desktop-shell .dock-area nav.dock .dock-app svg {
   width: 44px !important;
   height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  max-width: 44px !important;
+  max-height: 44px !important;
   object-fit: contain !important;
   border-radius: 11px !important;
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.26)) !important;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.28)) !important;
 }
 
-html body nav.dock .dock-app::before,
-html body nav.dock .dock-app::after {
+html body .desktop-shell .dock-area nav.dock .dock-app::before,
+html body .desktop-shell .dock-area nav.dock .dock-app::after {
   border: 0 !important;
   box-shadow: none !important;
 }
 
-html body[data-dock-size="compact"] nav.dock .dock-app { width: 40px !important; min-width: 40px !important; height: 40px !important; min-height: 40px !important; flex: 0 0 40px !important; }
-html body[data-dock-size="large"] nav.dock .dock-app { width: 56px !important; min-width: 56px !important; height: 56px !important; min-height: 56px !important; flex: 0 0 56px !important; }
+html body[data-dock-size="compact"] .desktop-shell .dock-area nav.dock .dock-app { width: 40px !important; min-width: 40px !important; max-width: 40px !important; height: 40px !important; min-height: 40px !important; max-height: 40px !important; flex: 0 0 40px !important; }
+html body[data-dock-size="large"] .desktop-shell .dock-area nav.dock .dock-app { width: 56px !important; min-width: 56px !important; max-width: 56px !important; height: 56px !important; min-height: 56px !important; max-height: 56px !important; flex: 0 0 56px !important; }
+
+/* Hide verbose text labels in Top Bar so it stays crisp and airy like macOS Tahoe */
+html body .topbar .control-trigger > span:not(:first-child),
+html body .topbar #wippixWorkspaceTrigger,
+html body .topbar .evolution-workspace-trigger {
+  display: none !important;
+}
+
+/* Hover-reveal widget gallery controls so at rest only clean floating Tahoe widgets appear */
+html body #widgetSidebar .sidebar-heading,
+html body #widgetSidebar .widget-studio-toolbar {
+  opacity: 0 !important;
+  max-height: 0 !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transition: opacity 0.2s ease, max-height 0.22s ease !important;
+}
+
+html body #widgetSidebar:hover .sidebar-heading,
+html body #widgetSidebar:hover .widget-studio-toolbar {
+  opacity: 1 !important;
+  max-height: 36px !important;
+  padding: 2px 4px !important;
+}
 
 /* -------------------------------------------------------------------------
  * 3. Top Menu Bar — pure borderless macOS 26 Tahoe
