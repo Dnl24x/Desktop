@@ -50,7 +50,7 @@ jobs:
           } elseif ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -and '${{ inputs.publish_release }}' -eq 'true') {
             $version = '${{ inputs.release_version }}'
           } else {
-            $version = "0.8.6.${{ github.run_number }}"
+            $version = "0.8.7.${{ github.run_number }}"
           }
           if ($version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') { throw "Invalid Wippix version: $version" }
           "version=$version" >> $env:GITHUB_OUTPUT
@@ -127,19 +127,24 @@ jobs:
           $shortVer = ($version -split '\.')[0..2] -join '.'
           $releaseNotes = $catalog | Where-Object { $_.version -eq $version -or $_.version -eq $shortVer } | Select-Object -First 1
           if (-not $releaseNotes -and $catalog.Count -gt 0) { $releaseNotes = $catalog[0] }
-          $sections = if ($releaseNotes) { $releaseNotes.sections } else { @() }
+          $sections = if ($releaseNotes -and $releaseNotes.sections) { $releaseNotes.sections } else { @() }
           $notes = "Wippix Desktop $version"
           if ($releaseNotes) {
-            $notes = ($releaseNotes.sections | ForEach-Object {
-              "## $($_.title)" + [Environment]::NewLine + (($_.items | ForEach-Object { "- $_" }) -join [Environment]::NewLine)
-            }) -join ([Environment]::NewLine + [Environment]::NewLine)
+            if ($releaseNotes.sections -and $releaseNotes.sections.Count -gt 0) {
+              $notes = ($releaseNotes.sections | ForEach-Object {
+                "## $($_.title)" + [Environment]::NewLine + (($_.items | ForEach-Object { "- $_" }) -join [Environment]::NewLine)
+              }) -join ([Environment]::NewLine + [Environment]::NewLine)
+            } elseif ($releaseNotes.notes -and $releaseNotes.notes.Count -gt 0) {
+              $hdr = if ($releaseNotes.summary) { "$($releaseNotes.summary)" + [Environment]::NewLine + [Environment]::NewLine } else { "" }
+              $notes = $hdr + "## What's New in $shortVer" + [Environment]::NewLine + (($releaseNotes.notes | ForEach-Object { "- $_" }) -join [Environment]::NewLine)
+            }
           }
           $manifest = [ordered]@{
             product = 'Wippix Desktop'
             version = $version
             minimumSupportedVersion = '0.1.0'
             publishedAt = (Get-Date).ToUniversalTime().ToString('o')
-            installerUrl = "https://github.com/Dnl24x/Desktop/releases/download/v$version/Wippix-Desktop-Setup.exe"
+            installerUrl = "https://github.com/Dnl24x/WippixDesktop/releases/download/v$version/Wippix-Desktop-Setup.exe"
             sha256 = $hash
             notes = $notes
             sections = $sections

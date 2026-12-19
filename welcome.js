@@ -537,6 +537,18 @@
             const summary = Array.isArray(sec.items) && sec.items.length ? sec.items[0] : "";
             highlightTiles.push({ title: sec.title || "What’s New", detail: summary });
           }
+        } else if (Array.isArray(entry?.notes) && entry.notes.length) {
+          for (const note of entry.notes.slice(0, 4)) {
+            const colonIdx = String(note).indexOf(":");
+            if (colonIdx > 0 && colonIdx < 48) {
+              highlightTiles.push({
+                title: String(note).slice(0, colonIdx).trim(),
+                detail: String(note).slice(colonIdx + 1).trim()
+              });
+            } else {
+              highlightTiles.push({ title: entry.title || `New in ${displayVer}`, detail: String(note) });
+            }
+          }
         }
       }
     } catch {}

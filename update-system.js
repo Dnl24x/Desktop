@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const CURRENT_VERSION = "0.8.6";
+  const CURRENT_VERSION = "0.8.7";
   window.WIPPIX_VERSION = CURRENT_VERSION;
   const RELEASE_API = "https://api.github.com/repos/Dnl24x/WippixDesktop/releases/latest";
   const RAW = "https://raw.githubusercontent.com/Dnl24x/WippixDesktop/main/updates";
@@ -231,19 +231,31 @@
     $("#wippixUpdateTitle", modal).textContent = title;
     $(".wippix-update-subtitle", modal).textContent = subtitle;
     $(".wippix-update-body", modal).innerHTML = body;
-    $(".wippix-update-version", modal).textContent = "Wippix Beta " + CURRENT_VERSION;
+    $(".wippix-update-version", modal).textContent = "Wippix Desktop " + CURRENT_VERSION;
     modal.hidden = false;
     requestAnimationFrame(() => modal.classList.add("is-visible"));
   }
 
   async function whatsNew() {
     let list = [];
-    try { list = await json(RAW + "/catalog.json"); } catch {}
-    const item = Array.isArray(list) ? (list.find(x => x.version === CURRENT_VERSION) || list[0]) : null;
-    const body = item?.sections?.length
-      ? item.sections.map(s => '<section class="wippix-release-section"><h3>' + safe(s.title) + '</h3><ul>' + (s.items || []).map(x => '<li>' + safe(x) + '</li>').join("") + '</ul></section>').join("")
-      : '<div class="wippix-update-empty"><strong>Wippix Beta ' + CURRENT_VERSION + '</strong><p>Your desktop is up to date.</p></div>';
-    modalShow("What’s New", "Highlights in Wippix Beta " + CURRENT_VERSION, body);
+    try {
+      const localRes = await fetch("updates/catalog.json?v=" + encodeURIComponent(CURRENT_VERSION), { cache: "no-store" });
+      if (localRes.ok) list = await localRes.json();
+    } catch {}
+    if (!Array.isArray(list) || !list.length) {
+      try { list = await json(RAW + "/catalog.json"); } catch {}
+    }
+    const shortVer = String(CURRENT_VERSION).split(".").slice(0, 3).join(".");
+    const item = Array.isArray(list) ? (list.find(x => x.version === CURRENT_VERSION || x.version === shortVer) || list[0]) : null;
+    let body = "";
+    if (item?.sections?.length) {
+      body = item.sections.map(s => '<section class="wippix-release-section"><h3>' + safe(s.title) + '</h3><ul>' + (s.items || []).map(x => '<li>' + safe(x) + '</li>').join("") + '</ul></section>').join("");
+    } else if (Array.isArray(item?.notes) && item.notes.length) {
+      body = '<section class="wippix-release-section"><h3>' + safe(item.title || ("New in Wippix " + shortVer)) + '</h3>' + (item.summary ? '<p style="opacity:.8;margin:4px 0 10px;">' + safe(item.summary) + '</p>' : '') + '<ul>' + item.notes.map(x => '<li>' + safe(x) + '</li>').join("") + '</ul></section>';
+    } else {
+      body = '<div class="wippix-update-empty"><strong>Wippix Desktop ' + safe(shortVer) + '</strong><p>Your desktop is up to date.</p></div>';
+    }
+    modalShow("What’s New in Wippix " + shortVer, item?.summary || ("Highlights in Wippix Desktop " + shortVer), body);
   }
 
   document.addEventListener("click", e => {

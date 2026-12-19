@@ -1,5 +1,43 @@
 [
   {
+    "version": "0.8.7",
+    "date": "2026-12-19",
+    "title": "Wippix Desktop 0.8.7 — Complete macOS 26 Tahoe Rebuild",
+    "summary": "From-scratch HTML/CSS/JS rebuild of the Top Bar, Control Centre, Live Desktop Widgets, Dock, App Library, and Updater.",
+    "sections": [
+      {
+        "title": "Modular macOS 26 Tahoe Control Centre",
+        "items": [
+          "Rebuilt from scratch into floating Liquid Glass capsules & circles: Wi-Fi, Bluetooth, and Desktop pills on the left; live Now Playing card + Appearance & Night Shift circles on the right; Mute, Screenshot & Focus row; and Display & Sound sliders."
+        ]
+      },
+      {
+        "title": "Rebuilt Tahoe Dock & Parabolic Magnification",
+        "items": [
+          "Finder placed far-left, Apps second, Pinned Windows apps middle, Trash far-right — with 60fps parabolic cursor wave magnification, automatic squircle plates for non-square Windows icons, and floating frosted pill tooltips."
+        ]
+      },
+      {
+        "title": "Live macOS Tahoe Desktop Widgets & Top Bar",
+        "items": [
+          "Replaced the old widget gallery list with real live Tahoe widgets (Month Calendar with red today circle, Live Clock & Weather, and Interactive Reminders) plus a pure borderless 28px Top Menu Bar."
+        ]
+      },
+      {
+        "title": "Rebuilt Applications Sheet & Fixed Updater Notes",
+        "items": [
+          "Clean 6-column Tahoe Applications grid with pill search and star-to-dock pinning, fixed the hardcoded '0.7' installer prompt, and restored full What's New release notes across the updater and post-update splash."
+        ]
+      }
+    ],
+    "notes": [
+      "Modular macOS 26 Tahoe Control Centre: floating capsules & circles, live Now Playing card, Display & Sound sliders.",
+      "Rebuilt Tahoe Dock: Finder far-left, 60fps parabolic wave magnification, auto squircle plates for skinny icons, and floating frosted pill tooltips.",
+      "Live Tahoe Desktop Widgets: real Month Calendar, Clock/Weather, and Interactive Reminders floating directly on top-left.",
+      "Rebuilt Tahoe Applications Sheet & Fixed Updater: clean 6-column icon grid, fixed installer '0.7' prompt, and restored full What's New notes."
+    ]
+  },
+  {
     "version": "0.8.6",
     "date": "2026-12-19",
     "title": "Wippix Desktop 0.8.6 — Real Optical Liquid Glass Refraction",

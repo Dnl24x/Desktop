@@ -31,7 +31,7 @@
     button.type = "button";
     button.className = "dock-app windows-installed-app is-entering" + (running.has(app.id) ? " is-running" : "");
     button.dataset.windowsAppId = app.id;
-    button.title = app.name + (pinned.includes(app.id) ? " · Right-click to remove from Wippix dock" : " · Currently running");
+    button.dataset.dockLabel = app.name;
     button.setAttribute("aria-label", "Launch " + app.name);
     const art = document.createElement("span");
     art.className = "windows-app-art";
@@ -41,6 +41,14 @@
       img.src = app.icon;
       img.alt = "";
       img.draggable = false;
+      img.onload = () => {
+        const w = img.naturalWidth || 48;
+        const h = img.naturalHeight || 48;
+        const ratio = w / Math.max(1, h);
+        if (ratio < 0.72 || ratio > 1.38) {
+          art.classList.add("has-squircle-plate");
+        }
+      };
       img.onerror = () => { img.remove(); art.innerHTML = fallbackIcon(app.name); };
       art.append(img);
     } else art.innerHTML = fallbackIcon(app.name);
@@ -140,7 +148,8 @@
       const button = existing.get(id);
       if (button) {
         button.classList.toggle("is-running", running.has(id));
-        button.title = app.name + " · Right-click to remove from Wippix dock";
+        button.dataset.dockLabel = app.name;
+        button.removeAttribute("title");
       } else {
         dock.append(makeButton(app));
       }
@@ -158,7 +167,8 @@
       const button = existing.get(id);
       if (button) {
         button.classList.add("is-running");
-        button.title = app.name + " · Currently running";
+        button.dataset.dockLabel = app.name;
+        button.removeAttribute("title");
         dock.append(button);
       } else {
         dock.append(makeButton(app));

@@ -513,64 +513,9 @@
     showIslandToast
   };
 
-  /* Inject real SVG feDisplacementMap optical Liquid Glass refraction filter */
-  function ensureRealLiquidGlassSvg() {
-    if ($("#wippixLiquidGlassSvg")) return;
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.id = "wippixLiquidGlassSvg";
-    svg.setAttribute("aria-hidden", "true");
-    svg.style.cssText = "position:fixed;width:0;height:0;pointer-events:none;overflow:hidden;";
-    svg.innerHTML =
-      '<defs>' +
-        '<filter id="wippixLiquidGlassFilter" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">' +
-          '<feTurbulence type="fractalNoise" baseFrequency="0.012 0.012" numOctaves="2" seed="7" result="noise"/>' +
-          '<feGaussianBlur in="noise" stdDeviation="2.5" result="softNoise"/>' +
-          '<feDisplacementMap in="SourceGraphic" in2="softNoise" scale="12" xChannelSelector="R" yChannelSelector="G"/>' +
-        '</filter>' +
-      '</defs>';
-    document.body.appendChild(svg);
-  }
-  ensureRealLiquidGlassSvg();
-
-  /* Deduplicate Control Centre tiles & align macOS Tahoe Top Bar (exact macOS left/right split) */
-  function alignMacOsTahoeChrome() {
-    const cc = $("#controlCentre .control-tiles");
-    if (cc) {
-      const seen = new Set();
-      cc.querySelectorAll(".control-tile").forEach(tile => {
-        const title = (tile.querySelector("strong")?.textContent || "").trim().toLowerCase();
-        const key = title === "night light" ? "night shift" : title === "do not disturb" ? "focus" : title;
-        if (!key || seen.has(key)) {
-          tile.hidden = true;
-          tile.style.display = "none";
-        } else {
-          seen.add(key);
-        }
-      });
-    }
-    const rightCluster = document.querySelector(".topbar .top-cluster:last-of-type");
-    if (rightCluster) {
-      // Move Wi-Fi/Bluetooth & Background Apps from left cluster to right cluster (exact macOS layout)
-      const netIsland = document.querySelector(".topbar .network-status-island");
-      const bgBtn = document.querySelector("#backgroundAppsTrigger");
-      const dateIsland = document.querySelector(".topbar .date-island");
-      if (netIsland && netIsland.parentElement !== rightCluster) {
-        rightCluster.insertBefore(netIsland, rightCluster.firstChild);
-      }
-      if (bgBtn && bgBtn.parentElement !== rightCluster) {
-        rightCluster.insertBefore(bgBtn, rightCluster.firstChild);
-      }
-      if (dateIsland && dateIsland.parentElement !== rightCluster) {
-        rightCluster.appendChild(dateIsland);
-      }
-    }
-  }
-
   window.setTimeout(() => {
     injectSignatureSettings();
     renderStacks();
     renderStageManager();
-    alignMacOsTahoeChrome();
   }, 1600);
-  window.setTimeout(alignMacOsTahoeChrome, 3200);
 })();

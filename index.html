@@ -9,10 +9,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600;700&family=Manrope:wght@300;400;500;600;700;800&family=Outfit:wght@200;300;400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261212-beta060-r2">
-  <link rel="stylesheet" href="liquid-glass.css?v=0.8.6">
-  <link rel="stylesheet" href="welcome.css?v=0.8.6">
+  <link rel="stylesheet" href="liquid-glass.css?v=0.8.7">
+  <link rel="stylesheet" href="welcome.css?v=0.8.7">
   <link rel="stylesheet" href="dock.css?v=20261212-beta060-r2">
-  <link rel="stylesheet" href="ai-assistant.css?v=0.8.6">
+  <link rel="stylesheet" href="ai-assistant.css?v=0.8.7">
   <link rel="stylesheet" href="menubar.css?v=20261201-3">
   <link rel="stylesheet" href="mobile.css?v=20261204-macos-lock-rebuild-1">
   <link rel="stylesheet" href="update-system.css?v=20261207-updater-053">
@@ -21,88 +21,98 @@
   <link rel="stylesheet" href="native-finder.css?v=20261207-1">
   <link rel="stylesheet" href="system-preferences.css?v=20261207-settings-fix-2">
   <script src="glass.js?v=20261212-beta060-r2" defer></script>
-  <script src="app.js?v=0.8.6" defer></script>
+  <script src="app.js?v=0.8.7" defer></script>
   <script src="native-finder.js?v=20261207-1" defer></script>
-  <script src="windows-app-dock.js?v=0.8.6" defer></script>
+  <script src="windows-app-dock.js?v=0.8.7" defer></script>
   <script src="system-preferences.js?v=20261208-059-settings-deduped" defer></script>
   <script src="dock.js?v=20261212-beta060-r2" defer></script>
   <script src="menubar.js?v=20261201-3" defer></script>
-  <script src="welcome.js?v=0.8.6" defer></script>
+  <script src="welcome.js?v=0.8.7" defer></script>
   <script src="mobile.js?v=20261203-pass1-1" defer></script>
-  <script src="update-system.js?v=0.8.6" defer></script>
+  <script src="update-system.js?v=0.8.7" defer></script>
   <script src="workspace-suite.js?v=20261211-2" defer></script>
   <link rel="stylesheet" href="experience.css?v=20261204-0.4.4">
   <script src="experience.js?v=20261208-059-startup-input-stability" defer></script>
-  <link rel="stylesheet" href="widget-studio.css?v=0.8.6">
-  <script src="widget-studio.js?v=0.8.6" defer></script>
+  <link rel="stylesheet" href="widget-studio.css?v=0.8.7">
+  <script src="widget-studio.js?v=0.8.7" defer></script>
   <link rel="stylesheet" href="polish-wave.css?v=20261204-0.4.4">
   <link rel="stylesheet" href="evolution-wave.css?v=20261211-2">
   <link rel="stylesheet" href="refinement-wave.css?v=20261211-2">
   <link rel="stylesheet" href="experience-overhaul.css?v=20261204-0.4.5">
   <link rel="stylesheet" href="experience-completion.css?v=20261204-0.5.0">
-  <link rel="stylesheet" href="lock-screen.css?v=0.8.6">
-  <link rel="stylesheet" href="windows-desktop-sync.css?v=0.8.6">
-  <link rel="stylesheet" href="spotlight-utilities.css?v=0.8.6">
-  <link rel="stylesheet" href="wippix-signature.css?v=0.8.6">
-  <link rel="stylesheet" href="wippix-liquid-boost.css?v=0.8.6">
-  <link rel="stylesheet" href="macos-tahoe.css?v=0.8.6">
+  <link rel="stylesheet" href="lock-screen.css?v=0.8.7">
+  <link rel="stylesheet" href="windows-desktop-sync.css?v=0.8.7">
+  <link rel="stylesheet" href="spotlight-utilities.css?v=0.8.7">
+  <link rel="stylesheet" href="wippix-signature.css?v=0.8.7">
+  <link rel="stylesheet" href="wippix-liquid-boost.css?v=0.8.7">
+  <link rel="stylesheet" href="macos-tahoe.css?v=0.8.7">
   <script src="evolution-wave.js?v=20261211-2" defer></script>
-  <script src="experience-overhaul.js?v=0.8.6" defer></script>
+  <script src="experience-overhaul.js?v=0.8.7" defer></script>
   <script src="experience-051.js?v=20261207-057-lock-settings" defer></script>
-  <script src="windows-desktop-sync.js?v=0.8.6" defer></script>
-  <script src="spotlight-utilities.js?v=0.8.6" defer></script>
-  <script src="wippix-ai.js?v=0.8.6" defer></script>
-  <script src="wippix-signature.js?v=0.8.6" defer></script>
+  <script src="windows-desktop-sync.js?v=0.8.7" defer></script>
+  <script src="spotlight-utilities.js?v=0.8.7" defer></script>
+  <script src="wippix-ai.js?v=0.8.7" defer></script>
+  <script src="wippix-signature.js?v=0.8.7" defer></script>
+  <script src="macos-tahoe.js?v=0.8.7" defer></script>
 </head>
 <body>
   <canvas id="wallpaperCanvas" aria-hidden="true"></canvas>
   <div class="vignette" aria-hidden="true"></div>
 
-  <header class="topbar" data-tauri-drag-region>
-    <div class="top-cluster" data-tauri-drag-region>
-      <div class="top-island wippix-shell-controls glass-panel liquid-surface" id="wippixShellControls" aria-label="Wippix window controls">
+  <header class="topbar tahoe-topbar" data-tauri-drag-region>
+    <div class="top-cluster tahoe-top-left" data-tauri-drag-region>
+      <div class="top-island wippix-shell-controls" id="wippixShellControls" aria-label="Wippix window controls">
         <button class="window-control window-close" type="button" data-shell-action="close" aria-label="Close window" title="Close"></button>
         <button class="window-control window-minimize" type="button" data-shell-action="minimize" aria-label="Minimize window" title="Minimize"></button>
         <button class="window-control window-maximize" type="button" data-shell-action="maximize" aria-label="Toggle full screen" aria-pressed="false" title="Full screen"></button>
       </div>
-      <button class="top-island brand-island glass-panel liquid-surface" id="brandButton" type="button">
+      <button class="tahoe-menubar-btn tahoe-apple-btn brand-island" id="brandButton" type="button" aria-label="Wippix menu">
         <span class="comet-mark" aria-hidden="true"><img src="Icon%20(1)-Photoroom.png" alt=""></span>
-        <span>Wippix</span>
-        <span class="tiny-chevron" aria-hidden="true">⌄</span>
+        <strong>Wippix</strong>
       </button>
-      <nav class="desktop-menu-bar" id="desktopMenuBar" role="menubar" aria-label="Desktop menus">
-        <div class="desktop-menu-item"><button class="desktop-menu-trigger" type="button" role="menuitem" data-desktop-menu="File" aria-haspopup="true" aria-expanded="false">File</button></div>
-        <div class="desktop-menu-item"><button class="desktop-menu-trigger" id="editButton" type="button" role="menuitem" data-desktop-menu="Edit" aria-haspopup="true" aria-expanded="false">Edit</button></div>
-        <div class="desktop-menu-item"><button class="desktop-menu-trigger" type="button" role="menuitem" data-desktop-menu="View" aria-haspopup="true" aria-expanded="false">View</button></div>
-        <div class="desktop-menu-item"><button class="desktop-menu-trigger" type="button" role="menuitem" data-desktop-menu="Go" aria-haspopup="true" aria-expanded="false">Go</button></div>
-        <div class="desktop-menu-item"><button class="desktop-menu-trigger" type="button" role="menuitem" data-desktop-menu="Window" aria-haspopup="true" aria-expanded="false">Window</button></div>
-        <div class="desktop-menu-item"><button class="desktop-menu-trigger" type="button" role="menuitem" data-desktop-menu="Help" aria-haspopup="true" aria-expanded="false">Help</button></div>
+      <nav class="desktop-menu-bar tahoe-app-menus" id="desktopMenuBar" role="menubar" aria-label="Desktop menus">
+        <div class="desktop-menu-item"><button class="desktop-menu-trigger tahoe-menubar-btn" type="button" role="menuitem" data-desktop-menu="File" aria-haspopup="true" aria-expanded="false">File</button></div>
+        <div class="desktop-menu-item"><button class="desktop-menu-trigger tahoe-menubar-btn" id="editButton" type="button" role="menuitem" data-desktop-menu="Edit" aria-haspopup="true" aria-expanded="false">Edit</button></div>
+        <div class="desktop-menu-item"><button class="desktop-menu-trigger tahoe-menubar-btn" type="button" role="menuitem" data-desktop-menu="View" aria-haspopup="true" aria-expanded="false">View</button></div>
+        <div class="desktop-menu-item"><button class="desktop-menu-trigger tahoe-menubar-btn" type="button" role="menuitem" data-desktop-menu="Go" aria-haspopup="true" aria-expanded="false">Go</button></div>
+        <div class="desktop-menu-item"><button class="desktop-menu-trigger tahoe-menubar-btn" type="button" role="menuitem" data-desktop-menu="Window" aria-haspopup="true" aria-expanded="false">Window</button></div>
+        <div class="desktop-menu-item"><button class="desktop-menu-trigger tahoe-menubar-btn" type="button" role="menuitem" data-desktop-menu="Help" aria-haspopup="true" aria-expanded="false">Help</button></div>
       </nav>
-      <div class="top-island date-island glass-panel liquid-surface">
-      <span class="status-dot" aria-hidden="true"></span>
-      <span id="topDate">Friday, Nov 27</span>
-      <span class="island-divider"></span>
-      <span id="topTime">12:00</span><span class="island-divider"></span><span id="windowsLanguage" title="Windows input language">EN</span><span id="windowsBattery" title="Windows battery" hidden></span>
-    </div>
-      <div class="network-status-island top-island glass-panel liquid-surface" id="networkStatusIsland" aria-label="Connection status">
-        <button class="network-status-icon" id="wifiButton" type="button" aria-pressed="true" aria-label="Open network settings" title="Wi-Fi">
-          <svg class="wifi-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5a14 14 0 0 1 18 0M6.5 13a8.5 8.5 0 0 1 11 0M10 16.5a3.2 3.2 0 0 1 4 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg>
-        </button>
-        <button class="network-status-icon" id="bluetoothStatusButton" type="button" aria-pressed="true" aria-label="Open Bluetooth settings" title="Bluetooth">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg>
-        </button>
-        <button class="network-status-icon bg-tray-trigger" id="backgroundAppsButton" type="button" aria-expanded="false" aria-controls="backgroundAppsPanel" aria-label="Show running background apps" title="Background apps">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>
-        </button>
-      </div>
     </div>
 
-    <div class="top-cluster top-right-cluster">
-      <button class="top-island control-trigger glass-panel liquid-surface" id="controlCentreButton" type="button" aria-expanded="false" aria-controls="controlCentre">
-        <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="#d9efff"/><circle cx="15" cy="12" r="2" fill="#d9efff"/><circle cx="8" cy="18" r="2" fill="#d9efff"/></svg></span><span>Control Centre</span>
+    <div class="top-cluster top-right-cluster tahoe-top-right">
+      <div class="network-status-island tahoe-status-group" id="networkStatusIsland" aria-label="Connection status">
+        <button class="tahoe-menubar-icon bg-tray-trigger" id="backgroundAppsButton" type="button" aria-expanded="false" aria-controls="backgroundAppsPanel" aria-label="Show running background apps" title="Background Apps">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>
+        </button>
+        <button class="tahoe-menubar-icon" id="wifiButton" type="button" aria-pressed="true" aria-label="Wi-Fi" title="Wi-Fi">
+          <svg class="wifi-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5a14 14 0 0 1 18 0M6.5 13a8.5 8.5 0 0 1 11 0M10 16.5a3.2 3.2 0 0 1 4 0"/><circle cx="12" cy="20" r="1.2" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button class="tahoe-menubar-icon" id="bluetoothStatusButton" type="button" aria-pressed="true" aria-label="Bluetooth" title="Bluetooth" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg>
+        </button>
+      </div>
+      <button class="tahoe-menubar-icon settings-island" id="openSettings" type="button" aria-label="System Settings" title="System Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
       </button>
-      <button class="top-island settings-island glass-panel liquid-surface" id="openSettings" type="button" aria-label="Open Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg></button>
-      <button class="top-island wippix-ai-trigger glass-panel liquid-surface" id="wippixAIButton" type="button" aria-label="Open Wippix AI" title="Wippix AI"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2L12 2Z" fill="currentColor"/><path d="m19 2 .8 2.2L22 5l-2.2.8L19 8l-.8-2.2L16 5l2.2-.8L19 2Z" fill="currentColor" opacity=".7"/></svg></button>
+      <button class="tahoe-menubar-icon control-trigger" id="controlCentreButton" type="button" aria-expanded="false" aria-controls="controlCentre" aria-label="Control Centre" title="Control Centre">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="4.5" width="18" height="6" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/>
+          <circle cx="16.5" cy="7.5" r="2" fill="currentColor" stroke="none"/>
+          <rect x="3" y="13.5" width="18" height="6" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/>
+          <circle cx="7.5" cy="16.5" r="2" fill="currentColor" stroke="none"/>
+        </svg>
+      </button>
+      <button class="tahoe-menubar-icon wippix-ai-trigger" id="wippixAIButton" type="button" aria-label="Wippix Intelligence" title="Wippix Intelligence">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2L12 2Z" fill="currentColor"/><path d="m19 2 .8 2.2L22 5l-2.2.8L19 8l-.8-2.2L16 5l2.2-.8L19 2Z" fill="currentColor" opacity=".75"/></svg>
+      </button>
+      <div class="date-island tahoe-menubar-clock">
+        <span id="windowsBattery" title="Battery" hidden></span>
+        <span id="windowsLanguage" hidden>EN</span>
+        <span id="topDate" hidden>Sat 19 Dec</span>
+        <span id="topTime" hidden>12:00</span>
+        <span id="tahoeMenuClock">Sat 19 Dec 12:00</span>
+      </div>
     </div>
   </header>
 
@@ -120,69 +130,52 @@
   </div>
 
   <main class="desktop-shell">
-    <aside class="widget-sidebar glass-panel" id="widgetSidebar">
-      <div class="sidebar-heading">
-        <div>
-          <span class="eyebrow">YOUR SPACE</span>
-          <h2>Widgets</h2>
-        </div>
-        <button class="sidebar-hide-button" id="hideWidgetsButton" type="button" aria-label="Hide widgets" title="Hide widgets">‹</button>
+    <aside class="widget-sidebar tahoe-desktop-widgets" id="widgetSidebar" aria-label="Desktop Widgets">
+      <div class="tahoe-widgets-grid">
+        <!-- 1. macOS Tahoe Month Calendar Widget (162×162) -->
+        <article class="tahoe-widget tahoe-widget-calendar" id="tahoeCalendarWidget">
+          <div class="tahoe-cal-month" id="tahoeCalMonth">DECEMBER</div>
+          <div class="tahoe-cal-weekdays"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+          <div class="tahoe-cal-days" id="tahoeCalDays"></div>
+        </article>
+
+        <!-- 2. macOS Tahoe Live Clock & Weather Widget (162×162) -->
+        <article class="tahoe-widget tahoe-widget-weather" id="tahoeWeatherWidget">
+          <div class="tahoe-wx-top">
+            <span class="tahoe-wx-city" id="tahoeWxCity">Chișinău</span>
+            <span class="tahoe-wx-temp" id="tahoeWxTemp">18°</span>
+          </div>
+          <div class="tahoe-wx-bottom">
+            <div class="tahoe-wx-time" id="tahoeWxTime">12:00</div>
+            <div class="tahoe-wx-cond" id="tahoeWxCond">☼ Partly Cloudy</div>
+          </div>
+        </article>
+
+        <!-- 3. macOS Tahoe Wide Reminders / Tasks Widget (336×148) -->
+        <article class="tahoe-widget tahoe-widget-reminders tahoe-widget-wide" id="tahoeRemindersWidget">
+          <div class="tahoe-rem-head">
+            <strong>Reminders</strong>
+            <span class="tahoe-rem-count" id="tahoeRemCount">3</span>
+          </div>
+          <div class="tahoe-rem-list" id="tahoeRemList"></div>
+          <form class="tahoe-rem-form" id="tahoeRemForm">
+            <input type="text" id="tahoeRemInput" maxlength="80" placeholder="+ New reminder…" autocomplete="off">
+          </form>
+        </article>
       </div>
 
-      <section class="clock-widget">
-        <div class="clock-meta">
-          <span id="clockDate">Nov 27</span>
-          <span class="weather-label"><span aria-hidden="true">☼</span> Chișinău</span>
-        </div>
-
-        <div class="analog-clock" id="analogClock" aria-label="Local time">
-          <div class="clock-numbers" id="clockNumbers"></div>
-          <div class="clock-ticks" id="clockTicks"></div>
-          <div class="clock-hand hour-hand" id="hourHand"></div>
-          <div class="clock-hand minute-hand" id="minuteHand"></div>
-          <div class="clock-hand second-hand" id="secondHand"></div>
-          <div class="clock-pin"></div>
-        </div>
-
-        <div class="digital-time" id="digitalTime">12:00</div>
-      </section>
-
-      <div class="sidebar-rule"></div>
-
-      <div class="widget-list-heading">
-        <span class="eyebrow">WIDGET TRAY</span>
-        <span class="tray-hint" id="trayHint">Drag a widget onto your desktop</span>
+      <div class="tahoe-widgets-actions">
+        <button type="button" class="tahoe-edit-widgets-pill" id="tahoeEditWidgetsBtn">Edit Widgets…</button>
+        <button type="button" class="tahoe-edit-widgets-pill" id="hideWidgetsButton" title="Hide Widgets">Hide</button>
       </div>
 
-      <section class="widget-tray" id="widgetTray" aria-label="Widgets to place on desktop">
-        <article class="tray-card glass-card" draggable="false" data-widget="focus">
-          <span class="tray-icon"><svg viewBox="0 0 24 24"><path d="m12 2 2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2L12 2Z"/></svg></span>
-          <span><strong>Focus</strong><small>Focus card</small></span>
-          <span class="drag-grip" aria-hidden="true">⠿</span>
-        </article>
-
-        <article class="tray-card glass-card" draggable="false" data-widget="tasks">
-          <span class="tray-icon"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8 12 2.5 2.5L16.5 8.5"/></svg></span>
-          <span><strong>Quick tasks</strong><small>Three reminders</small></span>
-          <span class="drag-grip" aria-hidden="true">⠿</span>
-        </article>
-
-        <article class="tray-card glass-card" draggable="false" data-widget="schedule">
-          <span class="tray-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>
-          <span><strong>Schedule</strong><small>Upcoming events</small></span>
-          <span class="drag-grip" aria-hidden="true">⠿</span>
-        </article>
-
-        <article class="tray-card glass-card" draggable="false" data-widget="stocks">
-          <span class="tray-icon"><svg viewBox="0 0 24 24"><path d="M4 18V6m0 12 5-6 4 3 7-9"/><path d="M15 6h5v5"/></svg></span>
-          <span><strong>Activity</strong><small>Sample chart</small></span>
-          <span class="drag-grip" aria-hidden="true">⠿</span>
-        </article>
-      </section>
-
-      <div class="sidebar-footer">
-        <span class="footer-orb"></span>
-        <span>Drag a card onto your desktop</span>
+      <!-- Hidden compatibility nodes so legacy app.js / widget-studio.js hooks never throw -->
+      <div hidden aria-hidden="true">
+        <span id="clockDate"></span>
+        <div id="analogClock"><div id="clockNumbers"></div><div id="clockTicks"></div><div id="hourHand"></div><div id="minuteHand"></div><div id="secondHand"></div></div>
+        <div id="digitalTime"></div>
+        <span id="trayHint"></span>
+        <section id="widgetTray"></section>
       </div>
     </aside>
 
@@ -204,22 +197,38 @@
       <div class="placed-widgets" id="placedWidgets"></div>
 
 <div class="dock-area">
-  <nav class="dock glass-panel liquid-surface" aria-label="Apps">
-    <div class="dock-apps">
-      <button class="dock-app" type="button" data-open="App Library" title="App Library" aria-label="Open App Library">
-        <span class="wippix-icon wippix-icon-launchpad" role="img" aria-label="App Library"><svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true"><defs><linearGradient id="lpBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#26334d"/><stop offset="100%" stop-color="#111827"/></linearGradient></defs><rect x="2" y="2" width="44" height="44" rx="11" fill="url(#lpBg)" stroke="rgba(255,255,255,0.28)" stroke-width="1.2"/><rect x="8.5" y="8.5" width="8.5" height="8.5" rx="2.4" fill="#0A84FF"/><rect x="19.75" y="8.5" width="8.5" height="8.5" rx="2.4" fill="#AF52DE"/><rect x="31" y="8.5" width="8.5" height="8.5" rx="2.4" fill="#FF375F"/><rect x="8.5" y="19.75" width="8.5" height="8.5" rx="2.4" fill="#30D158"/><rect x="19.75" y="19.75" width="8.5" height="8.5" rx="2.4" fill="#FF9F0A"/><rect x="31" y="19.75" width="8.5" height="8.5" rx="2.4" fill="#64D2FF"/><rect x="8.5" y="31" width="8.5" height="8.5" rx="2.4" fill="#FFD60A"/><rect x="19.75" y="31" width="8.5" height="8.5" rx="2.4" fill="#5E5CE6"/><rect x="31" y="31" width="8.5" height="8.5" rx="2.4" fill="#FF6961"/></svg></span>
-      </button>
-    </div>
-    <button class="dock-app start-menu-launcher" id="startMenuButton" type="button" aria-label="Open Windows files" title="Finder · Windows files">
+  <nav class="dock tahoe-dock" aria-label="Dock">
+    <button class="dock-app start-menu-launcher" id="startMenuButton" type="button" data-dock-label="Finder" aria-label="Finder">
       <span class="wippix-icon wippix-icon-finder" role="img" aria-label="Finder"><img class="dock-app-icon" src="assets/icons/desktop-finder.png?v=20261203-dock-1" alt="" draggable="false"></span>
     </button>
-    <span class="dock-divider" aria-hidden="true"></span>
-    <button class="dock-app dock-bin" id="dockBinButton" type="button" title="Trash" aria-label="Open Recycling Bin">
-      <span class="wippix-icon wippix-icon-trash-empty" role="img" aria-label="Trash"><img class="dock-app-icon" src="assets/icons/desktop-trash-empty.png?v=20261203-dock-1" alt="" draggable="false"></span>
+    <button class="dock-app" type="button" data-open="App Library" data-dock-label="Apps" aria-label="Open Apps">
+      <span class="wippix-icon wippix-icon-launchpad" role="img" aria-label="Apps">
+        <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
+          <defs>
+            <linearGradient id="tahoeAppsBg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f8fafc"/>
+              <stop offset="100%" stop-color="#dbeafe"/>
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="44" height="44" rx="11" fill="url(#tahoeAppsBg)" stroke="rgba(255,255,255,0.75)" stroke-width="1"/>
+          <rect x="9" y="9" width="8.5" height="8.5" rx="2.5" fill="#0A84FF"/>
+          <rect x="19.75" y="9" width="8.5" height="8.5" rx="2.5" fill="#30D158"/>
+          <rect x="30.5" y="9" width="8.5" height="8.5" rx="2.5" fill="#FF9F0A"/>
+          <rect x="9" y="19.75" width="8.5" height="8.5" rx="2.5" fill="#FF375F"/>
+          <rect x="19.75" y="19.75" width="8.5" height="8.5" rx="2.5" fill="#5E5CE6"/>
+          <rect x="30.5" y="19.75" width="8.5" height="8.5" rx="2.5" fill="#64D2FF"/>
+          <rect x="9" y="30.5" width="8.5" height="8.5" rx="2.5" fill="#BF5AF2"/>
+          <rect x="19.75" y="30.5" width="8.5" height="8.5" rx="2.5" fill="#FFD60A"/>
+          <rect x="30.5" y="30.5" width="8.5" height="8.5" rx="2.5" fill="#FF6961"/>
+        </svg>
+      </span>
     </button>
-
+    <div class="dock-apps"></div>
+    <span class="dock-divider" aria-hidden="true"></span>
+    <button class="dock-app dock-bin" id="dockBinButton" type="button" data-dock-label="Bin" aria-label="Open Bin">
+      <span class="wippix-icon wippix-icon-trash-empty" role="img" aria-label="Bin"><img class="dock-app-icon" src="assets/icons/desktop-trash-empty.png?v=20261203-dock-1" alt="" draggable="false"></span>
+    </button>
   </nav>
-  
 </div>
 
 </div>
@@ -246,25 +255,89 @@
     </div>
   </section>
 
-  <div class="control-centre glass-panel liquid-surface" id="controlCentre" hidden>
-    <div class="control-centre-heading"><strong>Control Centre</strong><span>Wippix</span></div>
-    <div class="control-tiles">
-      <button class="control-tile active" id="controlThemeToggle" type="button" aria-pressed="true"><span><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg></span><strong>Appearance</strong><small id="controlThemeLabel">Dark</small></button>
-      <button class="control-tile" id="controlDndToggle" type="button" aria-pressed="false"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg></span><strong>Focus</strong><small id="controlDndLabel">Off</small></button>
-      <button class="control-tile" id="controlMuteToggle" type="button" aria-pressed="false"><span><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="m17 9 5 6m0-6-5 6"/></svg></span><strong>Mute</strong><small id="controlMuteLabel">Sound On</small></button>
-      <button class="control-tile active" id="controlIconsToggle" type="button" aria-pressed="true"><span><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg></span><strong>Desktop Icons</strong><small id="controlIconsLabel">Shown</small></button>
-      <button class="control-tile" id="controlNightShiftToggle" type="button" aria-pressed="false"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2"/></svg></span><strong>Night Shift</strong><small id="controlNightShiftLabel">Off</small></button>
-      <button class="control-tile active" id="controlTodToggle" type="button" aria-pressed="true"><span><svg viewBox="0 0 24 24"><path d="M3 17h18M5 13a7 7 0 0 1 14 0"/><path d="M12 3v3"/></svg></span><strong>Dynamic Tint</strong><small id="controlTodLabel">On</small></button>
-      <button class="control-tile active" id="controlWifiToggle" type="button" aria-pressed="true" hidden><span><svg viewBox="0 0 24 24"><path d="M3 9.5a14 14 0 0 1 18 0M6.5 13a8.5 8.5 0 0 1 11 0M10 16.5a3.2 3.2 0 0 1 4 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg></span><strong>Wi-Fi</strong><small id="controlWifiLabel">Connected</small></button>
-      <button class="control-tile active" id="bluetoothToggle" type="button" aria-pressed="true" hidden><span><svg viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg></span><strong>Bluetooth</strong><small id="bluetoothLabel">On</small></button>
+  <div class="control-centre tahoe-cc" id="controlCentre" hidden>
+    <div class="tahoe-cc-top">
+      <!-- Left column: 3 stacked floating connectivity/desktop pills -->
+      <div class="tahoe-cc-col-left">
+        <button class="tahoe-cc-pill active" id="controlWifiToggle" type="button" aria-pressed="true">
+          <span class="tahoe-cc-badge"><svg viewBox="0 0 24 24"><path d="M3 9.5a14 14 0 0 1 18 0M6.5 13a8.5 8.5 0 0 1 11 0M10 16.5a3.2 3.2 0 0 1 4 0"/><circle cx="12" cy="20" r="1.2" fill="currentColor" stroke="none"/></svg></span>
+          <span class="tahoe-cc-copy"><strong>Wi-Fi</strong><small id="controlWifiLabel">Connected</small></span>
+        </button>
+        <button class="tahoe-cc-pill active" id="bluetoothToggle" type="button" aria-pressed="true">
+          <span class="tahoe-cc-badge"><svg viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg></span>
+          <span class="tahoe-cc-copy"><strong>Bluetooth</strong><small id="bluetoothLabel">On</small></span>
+        </button>
+        <button class="tahoe-cc-pill active" id="controlIconsToggle" type="button" aria-pressed="true">
+          <span class="tahoe-cc-badge"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg></span>
+          <span class="tahoe-cc-copy"><strong>Desktop</strong><small id="controlIconsLabel">Icons Shown</small></span>
+        </button>
+      </div>
+
+      <!-- Right column: Now Playing card + 2 circular toggles -->
+      <div class="tahoe-cc-col-right">
+        <div class="tahoe-cc-media" id="tahoeCcMediaCard">
+          <strong id="tahoeCcMediaTitle">Not Playing</strong>
+          <small id="tahoeCcMediaSub">Media</small>
+          <div class="tahoe-cc-media-btns">
+            <button type="button" data-cc-media="prev" aria-label="Previous">⏮</button>
+            <button type="button" data-cc-media="toggle" aria-label="Play or Pause">▶</button>
+            <button type="button" data-cc-media="next" aria-label="Next">⏭</button>
+          </div>
+        </div>
+        <div class="tahoe-cc-pair">
+          <button class="tahoe-cc-circle active" id="controlThemeToggle" type="button" aria-pressed="true" title="Appearance (Dark / Light)">
+            <svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg>
+            <small id="controlThemeLabel" hidden>Dark</small>
+          </button>
+          <button class="tahoe-cc-circle" id="controlNightShiftToggle" type="button" aria-pressed="false" title="Night Shift">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2"/></svg>
+            <small id="controlNightShiftLabel" hidden>Off</small>
+          </button>
+        </div>
+      </div>
     </div>
-    <label class="control-slider"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><b>Brightness</b><output id="brightnessPercentLabel">100%</output></span><input id="brightnessSlider" type="range" min="10" max="100" value="100"></label>
-    <label class="control-slider"><span><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M17 9a5 5 0 0 1 0 6m2.5-8.5a8.5 8.5 0 0 1 0 11"/></svg><b>Sound</b><output id="soundPercentLabel">72%</output></span><input id="soundSlider" type="range" min="0" max="100" value="72"></label>
-    <div class="control-quick-strip">
-      <button type="button" id="ccQuickShot">Screenshot</button>
+
+    <!-- Middle row: 2 circles + Focus capsule (exact macOS Tahoe row) -->
+    <div class="tahoe-cc-mid">
+      <button class="tahoe-cc-circle" id="controlMuteToggle" type="button" aria-pressed="false" title="Mute Audio">
+        <svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="m17 9 5 6m0-6-5 6"/></svg>
+        <small id="controlMuteLabel" hidden>Sound On</small>
+      </button>
+      <button class="tahoe-cc-circle" id="ccQuickShot" type="button" title="Screenshot">
+        <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><circle cx="12" cy="12.5" r="3"/><path d="M8 6l1.5-2h5L16 6"/></svg>
+      </button>
+      <button class="tahoe-cc-pill" id="controlDndToggle" type="button" aria-pressed="false">
+        <span class="tahoe-cc-badge"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg></span>
+        <span class="tahoe-cc-copy"><strong>Focus</strong><small id="controlDndLabel">Off</small></span>
+      </button>
+    </div>
+
+    <!-- Floating Display & Sound capsules -->
+    <label class="tahoe-cc-slider">
+      <div class="tahoe-cc-slider-head"><b>Display</b><output id="brightnessPercentLabel">100%</output></div>
+      <div class="tahoe-cc-slider-track">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <input id="brightnessSlider" type="range" min="10" max="100" value="100">
+      </div>
+    </label>
+
+    <label class="tahoe-cc-slider">
+      <div class="tahoe-cc-slider-head"><b>Sound</b><output id="soundPercentLabel">72%</output></div>
+      <div class="tahoe-cc-slider-track">
+        <svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M17 9a5 5 0 0 1 0 6m2.5-8.5a8.5 8.5 0 0 1 0 11"/></svg>
+        <input id="soundSlider" type="range" min="0" max="100" value="72">
+      </div>
+    </label>
+
+    <!-- Bottom floating mini pills -->
+    <div class="tahoe-cc-foot">
       <button type="button" id="ccQuickMission">Mission Control</button>
-      <button type="button" id="ccQuickLock">Lock</button>
+      <button type="button" id="ccQuickLock">Lock Screen</button>
     </div>
+
+    <!-- Hidden compat hook -->
+    <button id="controlTodToggle" type="button" hidden><small id="controlTodLabel">On</small></button>
+    <div class="control-tiles" hidden></div>
   </div>
   <button class="sidebar-reopen-button" id="showWidgetsButton" type="button" aria-label="Show widgets" title="Show widgets">› <span>Widgets</span></button>
   <button class="mobile-widgets-trigger" id="mobileWidgetsButton" type="button" aria-label="Open widgets" aria-expanded="false">Widgets</button>
